@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Cuaderno Digital Jeanfer Sport · Mery</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    :root {
+      --azul: #0f2947;
+      --verde: #31c58c;
+      --dorado: #fbd46d;
+      --gris: #f4f7fb;
+      --texto: #142539;
+      --max: 1180px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--gris);
+      font-family: "Poppins","Segoe UI",Arial,sans-serif;
+      color: var(--texto);
+      line-height: 1.55;
+    }
+    header {
+      background: linear-gradient(135deg,var(--azul),#12395f);
+      color: #fff;
+      text-align: center;
+      padding: 2.9rem 1.5rem 2.2rem;
+      position: relative;
+      border-bottom-left-radius: 32px;
+      border-bottom-right-radius: 32px;
+      box-shadow: 0 22px 50px rgba(12,39,66,0.32);
+      overflow: hidden;
+    }
+    header::after {
+      content: "";
+      position: absolute;
+      width: 270px;
+      height: 270px;
+      right: -80px;
+      bottom: -90px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.12);
+      filter: blur(6px);
+    }
+    header h1 {
+      margin: 0;
+      font-size: clamp(2.25rem,5vw,3.3rem);
+      letter-spacing: .015em;
+    }
+    header p {
+      margin: 1rem auto 0;
+      font-size: 1.05rem;
+      max-width: 640px;
+    }
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(244,247,251,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(15,41,71,0.12);
+    }
+    .nav-inner {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: .55rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: .8rem;
+      justify-content: center;
+    }
+    .nav-btn {
+      border: none;
+      padding: .68rem 1.35rem;
+      border-radius: 999px;
+      background: rgba(15,41,71,0.08);
+      color: var(--azul);
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .2s, box-shadow .2s, background .2s;
+    }
+    .nav-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(15,41,71,0.18); }
+    .nav-btn.active { background: var(--verde); color: var(--azul); }
+    main {
+      max-width: var(--max);
+      margin: -2rem auto 4rem;
+      padding: 0 1.3rem 4rem;
+    }
+    section.panel {
+      background: #fff;
+      border-radius: 24px;
+      padding: 2.4rem clamp(1.3rem,4vw,2.7rem);
+      box-shadow: 0 22px 48px rgba(15,41,71,0.18);
+      margin-top: 2.6rem;
+      display: none;
+    }
+    section.panel.active { display: block; }
+    .panel h2 {
+      margin: 0;
+      font-size: clamp(1.7rem,3vw,2.1rem);
+      color: var(--azul);
+      display: flex;
+      align-items: center;
+      gap: .75rem;
+    }
+    .panel h2 span {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--verde);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(230px,1fr));
+      gap: 1rem;
+      margin-top: 1.4rem;
+    }
+    .kpi {
+      background: linear-gradient(135deg,#ffffff,#eef6ff);
+      border-radius: 18px;
+      padding: 1.2rem 1.5rem;
+      border: 1px solid rgba(15,41,71,0.1);
+      box-shadow: 0 16px 34px rgba(15,41,71,0.12);
+      display: grid;
+      gap: .45rem;
+    }
+    .kpi span { font-size: .8rem; letter-spacing: .05em; text-transform: uppercase; color: rgba(15,41,71,0.6); }
+    .kpi strong { font-size: 1.55rem; color: var(--azul); }
+    .toolbar {
+      margin: 1.8rem 0 1.2rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: .9rem;
+    }
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: .9rem 1.7rem;
+      background: var(--verde);
+      color: var(--azul);
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 12px 26px rgba(49,197,140,0.3);
+      transition: transform .2s, box-shadow .2s;
+    }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 18px 32px rgba(49,197,140,0.35); }
+    .btn.secondary { background: rgba(15,41,71,0.08); color: var(--azul); box-shadow: none; }
+    .btn.danger { background: #ff7675; color: #fff; box-shadow: 0 12px 24px rgba(255,118,117,0.35); }
+    .card {
+      background: rgba(15,41,71,0.03);
+      border: 1px solid rgba(15,41,71,0.08);
+      border-radius: 18px;
+      padding: 1.6rem;
+      display: grid;
+      gap: 1rem;
+      margin-top: 1.3rem;
+    }
+    label { font-weight: 600; font-size: .95rem; color: var(--azul); }
+    input, select, textarea {
+      width: 100%;
+      border-radius: 14px;
+      padding: .85rem 1rem;
+      border: 1px solid rgba(15,41,71,0.2);
+      font-size: 1rem;
+      background: #fff;
+      box-shadow: inset 0 2px 6px rgba(15,41,71,0.08);
+    }
+    textarea { resize: vertical; min-height: 90px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1.4rem;
+      font-size: .97rem;
+    }
+    th, td {
+      border: 1px solid rgba(15,41,71,0.08);
+      padding: .85rem 1rem;
+      text-align: left;
+    }
+    th {
+      background: rgba(15,41,71,0.08);
+      color: var(--azul);
+      font-size: .9rem;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    tr:nth-child(even) { background: rgba(15,41,71,0.03); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: .35rem .72rem;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: .82rem;
+    }
+    .nuevo { background: #e4f0ff; color: #0f61d1; }
+    .proceso { background: #fff3d4; color: #c27b03; }
+    .listo { background: #dff9ec; color: #17995f; }
+    .entregado { background: #efefef; color: #585858; }
+    .acciones {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .6rem;
+    }
+    .acciones button {
+      border: none;
+      background: rgba(15,41,71,0.12);
+      padding: .45rem .9rem;
+      border-radius: 12px;
+      font-weight: 600;
+      color: var(--azul);
+      cursor: pointer;
+    }
+    .acciones button:hover { background: rgba(15,41,71,0.2); }
+    .acciones button.danger { background: rgba(255,118,117,0.2); color: #a33; }
+    .item-row {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 1fr auto;
+      gap: .7rem;
+      align-items: center;
+    }
+    .item-row span.subtotal { font-weight: 700; color: var(--azul); text-align: right; }
+    .empty {
+      background: rgba(15,41,71,0.08);
+      padding: 1.2rem;
+      border-radius: 16px;
+      font-style: italic;
+    }
+    .resaltado {
+      background: linear-gradient(120deg,var(--dorado),#ffe9a6);
+      border-radius: 18px;
+      padding: 1.15rem 1.4rem;
+      margin-top: 1.4rem;
+    }
+    .buscador {
+      margin: 1.4rem 0 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: .8rem;
+      align-items: center;
+    }
+    .buscador input {
+      flex: 1 1 240px;
+      padding: .8rem 1rem;
+      border-radius: 14px;
+      border: 1px solid rgba(15,41,71,0.2);
+    }
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(10,20,30,0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.2rem;
+      z-index: 100;
+    }
+    .modal.show { display: flex; }
+    .modal-content {
+      width: min(860px, 100%);
+      background: #fff;
+      border-radius: 22px;
+      padding: 1.8rem;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 28px 60px rgba(12,39,66,0.4);
+      position: relative;
+    }
+    .modal-close {
+      position: absolute;
+      right: 1.1rem;
+      top: 1.1rem;
+      background: none;
+      border: none;
+      font-size: 1.6rem;
+      color: #888;
+      cursor: pointer;
+    }
+    .modal-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .6rem;
+      align-items: baseline;
+    }
+    .modal-header h3 { margin: 0; color: var(--azul); }
+    .timeline {
+      border-left: 3px solid rgba(15,41,71,0.12);
+      padding-left: 1rem;
+      margin-top: 1.2rem;
+    }
+    .timeline div {
+      margin-bottom: .7rem;
+      position: relative;
+    }
+    .timeline div::before {
+      content: "";
+      position: absolute;
+      left: -1.25rem;
+      top: .2rem;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--verde);
+    }
+    .qr-box {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 1.2rem;
+      padding: 1rem;
+      border-radius: 16px;
+      background: rgba(49,197,140,0.08);
+      border: 1px solid rgba(49,197,140,0.2);
+    }
+    .notas-grid {
+      margin-top: 1.3rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(240px,1fr));
+      gap: 1rem;
+    }
+    .nota {
+      background: linear-gradient(135deg,#fff,#f3f1ff);
+      border-radius: 18px;
+      padding: 1rem 1.2rem;
+      border: 1px solid rgba(15,41,71,0.12);
+      position: relative;
+    }
+    .nota button {
+      position: absolute;
+      right: .8rem;
+      top: .7rem;
+      border: none;
+      background: none;
+      font-size: 1.2rem;
+      color: #c54545;
+      cursor: pointer;
+    }
+    .ajustes-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(270px,1fr));
+      gap: 1rem;
+      margin-top: 1.6rem;
+    }
+    .ajuste-card {
+      background: #fff;
+      border: 1px solid rgba(15,41,71,0.12);
+      border-radius: 18px;
+      padding: 1rem 1.2rem;
+      box-shadow: 0 14px 28px rgba(15,41,71,0.1);
+    }
+    .ajuste-card h4 { margin: 0 0 .6rem; color: var(--azul); }
+    .ajuste-card ul { padding-left: 1rem; margin: 0; list-style: none; }
+    .ajuste-card li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: .35rem 0;
+    }
+    .ajuste-card li input {
+      width: 110px;
+      padding: .35rem .5rem;
+      border: 1px solid rgba(15,41,71,0.2);
+      border-radius: 8px;
+      font-size: .92rem;
+    }
+    @media (max-width: 720px) {
+      nav { position: sticky; }
+      .item-row { grid-template-columns: repeat(2,1fr); grid-auto-rows: minmax(52px,auto); }
+      .item-row span.subtotal { text-align: left; }
+      .modal-content { padding: 1.2rem; border-radius: 18px; }
+      .modal-header { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Cuaderno Digital de Mery</h1>
+  <p>Pedidos, recibos, cotizaciones, abonos, citas y notas en un mismo sitio. Todo se guarda automáticamente en este dispositivo.</p>
+</header>
+
+<nav>
+  <div class="nav-inner">
+    <button class="nav-btn active" data-view="inicio">Resumen</button>
+    <button class="nav-btn" data-view="pedidos">Pedidos & Recibos</button>
+    <button class="nav-btn" data-view="cotizador">Cotizador</button>
+    <button class="nav-btn" data-view="inventario">Inventario</button>
+    <button class="nav-btn" data-view="ajustes">Ajustes</button>
+    <button class="nav-btn" data-view="notas">Notas & Citas</button>
+  </div>
+</nav>
+
+<main>
+  <!-- Panel de Resumen -->
+  <section class="panel active" id="panel-inicio">
+    <h2><span></span> Resumen del día</h2>
+    <div class="kpi-grid">
+      <div class="kpi"><span>Pedidos activos</span><strong id="kpi-pedidos">0</strong><small>Pedidos que no han sido entregados.</small></div>
+      <div class="kpi"><span>Citas programadas hoy</span><strong id="kpi-citas">0</strong><small>Visitas al local pendientes.</small></div>
+      <div class="kpi"><span>Abonos recibidos hoy</span><strong id="kpi-abonos">$0</strong><small>Dinero ingresado hoy.</small></div>
+      <div class="kpi"><span>Saldo pendiente</span><strong id="kpi-saldo">$0</strong><small>Total por cobrar.</small></div>
+    </div>
+    <div class="toolbar">
+      <button class="btn" onclick="mostrarVista('pedidos'); mostrarFormularioPedido(true);">Registrar nuevo pedido</button>
+      <button class="btn" onclick="mostrarVista('cotizador');">Generar cotización</button>
+      <button class="btn secondary" onclick="mostrarVista('inventario');">Revisar inventario</button>
+      <button class="btn secondary" onclick="mostrarVista('notas');">Ver notas y agenda</button>
+    </div>
+    <div id="resumen-citas"></div>
+    <div id="resumen-alertas"></div>
+  </section>
+
+  <!-- Pedidos y Recibos -->
+  <section class="panel" id="panel-pedidos">
+    <h2><span></span> Pedidos, recibos y abonos</h2>
+    <div class="toolbar">
+      <button class="btn" onclick="mostrarFormularioPedido(true)">Registrar nuevo pedido</button>
+      <button class="btn secondary" onclick="mostrarFormularioPedido(false)">Cerrar formulario</button>
+    </div>
+    <div class="card" id="formulario-pedido" style="display:none;">
+      <form class="card" id="form-pedido">
+        <input type="hidden" id="pedido-id">
+        <div style="display:flex;flex-wrap:wrap;gap:1rem;">
+          <div style="flex:1 1 170px;">
+            <label>Número de recibo *</label>
+            <input type="text" id="pedido-recibo" required>
+          </div>
+          <div style="flex:1 1 220px;">
+            <label>Cliente habitual</label>
+            <select id="pedido-cliente-existente" onchange="rellenarClienteExistente(this.value)">
+              <option value="">-- Cliente nuevo --</option>
+            </select>
+          </div>
+          <div style="flex:2 1 260px;">
+            <label>Nombre del cliente *</label>
+            <input type="text" id="pedido-cliente" required>
+          </div>
+          <div style="flex:1 1 220px;">
+            <label>Teléfono *</label>
+            <input type="tel" id="pedido-telefono" required>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:1rem;">
+          <div style="flex:1 1 220px;">
+            <label>Fecha de entrega / cita *</label>
+            <input type="date" id="pedido-cita" required>
+          </div>
+          <div style="flex:1 1 220px;">
+            <label>Tipo de entrega *</label>
+            <select id="pedido-entrega" required>
+              <option value="">Selecciona</option>
+              <option>Recoger en local</option>
+              <option>Domicilio</option>
+            </select>
+          </div>
+          <div style="flex:1 1 220px;">
+            <label>Anticipo recibido (COP)</label>
+            <input type="number" id="pedido-anticipo" min="0" step="1000">
+          </div>
+          <div style="flex:1 1 220px;">
+            <label>Estado actual</label>
+            <select id="pedido-estado">
+              <option>Nuevo</option>
+              <option>En confección</option>
+              <option>Listo para entregar</option>
+              <option>Entregado</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label>Prendas del pedido *</label>
+          <div id="items-container"></div>
+          <button type="button" class="btn secondary" onclick="agregarFilaItem()">+ Agregar prenda</button>
+        </div>
+        <div>
+          <label>Notas especiales</label>
+          <textarea id="pedido-notas" placeholder="Bordar nombre, cliente antiguo, entregar antes del 15..."></textarea>
+        </div>
+        <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:center;">
+          <button type="submit" class="btn" id="pedido-submit">Guardar pedido</button>
+          <button type="button" class="btn secondary" onclick="mostrarFormularioPedido(false)">Cancelar</button>
+          <div><strong>Total:</strong> <span id="pedido-total">$0</span> · <strong>Saldo:</strong> <span id="pedido-saldo">$0</span></div>
+        </div>
+      </form>
+    </div>
+    <div class="resaltado">
+      <strong>Consejo:</strong> Busca por número de recibo, nombre o teléfono para hallar pedidos anteriores, ver abonos o imprimir recibo.
+    </div>
+    <div class="buscador">
+      <input type="text" id="buscar-pedido" placeholder="Buscar por recibo, nombre o teléfono" oninput="renderPedidos()">
+      <select id="filtro-estado" onchange="renderPedidos()">
+        <option value="">Todos los estados</option>
+        <option>Nuevo</option>
+        <option>En confección</option>
+        <option>Listo para entregar</option>
+        <option>Entregado</option>
+      </select>
+    </div>
+    <div id="pedidos-lista"></div>
+  </section>
+
+  <!-- Cotizador -->
+  <section class="panel" id="panel-cotizador">
+    <h2><span></span> Cotizaciones rápidas</h2>
+    <div class="card" id="cotizador-form">
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+        <div style="flex:1 1 240px;"><label>Nombre del cliente</label><input type="text" id="cotizacion-cliente"></div>
+        <div style="flex:1 1 240px;"><label>Correo o WhatsApp</label><input type="text" id="cotizacion-contacto"></div>
+        <div style="flex:1 1 200px;"><label>Fecha objetivo</label><input type="date" id="cotizacion-fecha"></div>
+      </div>
+      <div>
+        <label>Prendas para cotizar</label>
+        <div id="cotizador-items"></div>
+        <button type="button" class="btn secondary" onclick="agregarFilaCotizacion()">+ Agregar prenda</button>
+      </div>
+      <div><strong>Total estimado:</strong> <span id="cotizacion-total">$0</span></div>
+      <div class="toolbar">
+        <button class="btn" onclick="guardarCotizacion()">Guardar cotización</button>
+        <button class="btn secondary" onclick="compartirCotizacion('whatsapp')">Enviar por WhatsApp</button>
+        <button class="btn secondary" onclick="compartirCotizacion('email')">Enviar por correo</button>
+        <button class="btn secondary" onclick="mostrarCotizadorQR()">Ver QR</button>
+      </div>
+      <div class="qr-box" id="cotizacion-qr" style="display:none;">
+        <img id="cotizacion-qr-img" alt="Código QR" width="180" height="180">
+        <div>
+          <strong>Escanea para ver la cotización en tu celular.</strong>
+          <p id="cotizacion-qr-texto" style="white-space:pre-line;"></p>
+        </div>
+      </div>
+    </div>
+    <div id="cotizacion-historial"></div>
+  </section>
+
+  <!-- Inventario -->
+  <section class="panel" id="panel-inventario">
+    <h2><span></span> Inventario por prenda y talla</h2>
+    <div class="toolbar">
+      <button class="btn secondary" onclick="agregarFilaInventario()">+ Agregar fila</button>
+      <button class="btn secondary" onclick="resetearInventario()">Restaurar valores iniciales</button>
+    </div>
+    <div id="inventario-tabla"></div>
+  </section>
+
+  <!-- Ajustes -->
+  <section class="panel" id="panel-ajustes">
+    <h2><span></span> Ajustes de precios</h2>
+    <p>Actualiza los precios por prenda y talla. Las cotizaciones y pedidos nuevos usarán estos valores automáticamente.</p>
+    <div class="ajustes-grid" id="ajustes-precios"></div>
+    <button class="btn" onclick="guardarPrecios()">Guardar ajustes</button>
+  </section>
+
+  <!-- Notas y Citas -->
+  <section class="panel" id="panel-notas">
+    <h2><span></span> Notas y recordatorios</h2>
+    <form class="card" id="form-nota">
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+        <div style="flex:2 1 260px;"><label>Título *</label><input type="text" id="nota-titulo" required></div>
+        <div style="flex:1 1 200px;"><label>Fecha objetivo</label><input type="date" id="nota-fecha"></div>
+      </div>
+      <div><label>Detalle *</label><textarea id="nota-detalle" required></textarea></div>
+      <button class="btn" type="submit">Guardar nota</button>
+    </form>
+    <div class="notas-grid" id="notas-lista"></div>
+  </section>
+</main>
+
+<!-- Modal -->
+<div class="modal" id="pedido-modal">
+  <div class="modal-content" id="modal-contenido">
+    <button class="modal-close" onclick="cerrarModal()">×</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+  const defaultPrices = {
+    "Sudadera completa": { "10": 109000, "12": 111000, "14": 116000, "S": 124000, "M": 130000, "L": 134000, "XL": 138000, "XXL": 141000 },
+    "Chaqueta sudadera": { "10": 68000, "12": 70000, "14": 72000, "S": 78000, "M": 82000, "L": 84000, "XL": 84000, "XXL": 85000 },
+    "Pantalón sudadera": { "10": 44000, "12": 45000, "14": 48000, "S": 52000, "M": 54000, "L": 56000, "XL": 57000, "XXL": 58000 },
+    "Chaqueta diario": { "10": 76000, "12": 78000, "14": 78000, "S": 82000, "M": 84000, "L": 86000, "XL": 88000, "XXL": 96000 },
+    "Saco azul": { "10": 62000, "12": 62000, "14": 63000, "S": 65000, "M": 68000, "L": 68000, "XL": 69000, "XXL": 70000 },
+    "Jardinera": { "10": 77000, "12": 77000, "14": 77000, "S": 79000, "M": 80000, "L": 80000, "XL": 81000, "XXL": 83000 },
+    "Camiseta polo": { "10": 25000, "12": 26000, "14": 27000, "16": 30000, "S": 31000, "M": 32000, "L": 33000, "XL": 34000, "XXL": 35000 },
+    "Camiseta deportiva": { "10": 20000, "12": 20000, "14": 22000, "16": 23000, "S": 24000, "M": 25000, "L": 26000, "XL": 26000, "XXL": 27000 },
+    "Pantalón taslan": { "10": 20000, "12": 22000, "14": 24000, "16": 26000, "S": 28000, "M": 29000, "L": 31000, "XL": 32000, "XXL": 37000 },
+    "Pantalón negro lino": { "10": 39000, "12": 39000, "14": 40000, "16": 41000, "S": 42000, "M": 43000, "L": 43000, "XL": 44000, "XXL": 45000 },
+    "Saco niña": { "10": 69000, "12": 69000, "14": 69000, "16": 70000, "S": 72000, "M": 73000, "L": 73000, "XL": 73000, "XXL": 74000 },
+    "Camisa": { "10": 36000, "12": 36000, "14": 37000, "16": 38000, "S": 39000, "M": 40000, "L": 41000, "XL": 41000, "XXL": 42000 },
+    "Overol": { "Única": 68000 },
+    "Ortesis": { "Única": 52000 },
+    "Bata azul": { "12": 71000, "14": 72000, "16": 73000 },
+    "Bata blanca": { "12": 39000, "14": 40000, "16": 41000 }
+  };
+
+  const defaultInventory = [
+    { id: "inv1", prenda: "Sudadera completa", talla: "10", stock: 40, minimo: 25 },
+    { id: "inv2", prenda: "Sudadera completa", talla: "12", stock: 40, minimo: 25 },
+    { id: "inv3", prenda: "Camiseta polo", talla: "S", stock: 60, minimo: 35 },
+    { id: "inv4", prenda: "Jardinera", talla: "10", stock: 25, minimo: 18 },
+    { id: "inv5", prenda: "Chaqueta diario", talla: "M", stock: 22, minimo: 15 },
+    { id: "inv6", prenda: "Pantalón negro lino", talla: "L", stock: 35, minimo: 20 },
+    { id: "inv7", prenda: "Bata blanca", talla: "14", stock: 18, minimo: 10 }
+  ];
+
+  const state = {
+    orders: JSON.parse(localStorage.getItem("mery-orders") || "[]"),
+    payments: JSON.parse(localStorage.getItem("mery-payments") || "[]"),
+    inventory: JSON.parse(localStorage.getItem("mery-inventory") || JSON.stringify(defaultInventory)),
+    notes: JSON.parse(localStorage.getItem("mery-notes") || "[]"),
+    prices: JSON.parse(localStorage.getItem("mery-prices") || JSON.stringify(defaultPrices)),
+    quotes: JSON.parse(localStorage.getItem("mery-quotes") || "[]"),
+    customers: JSON.parse(localStorage.getItem("mery-customers") || "[]")
+  };
+
+  const productCatalog = Object.keys(state.prices).map(name => ({ name, sizes: Object.keys(state.prices[name]) }));
+  let editingOrderId = null;
+  let currentModalOrder = null;
+
+  document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => mostrarVista(btn.dataset.view)));
+
+  function mostrarVista(view) {
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+    document.querySelectorAll("section.panel").forEach(sec => sec.classList.remove("active"));
+    document.getElementById(`panel-${view}`).classList.add("active");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function guardarEstado() {
+    localStorage.setItem("mery-orders", JSON.stringify(state.orders));
+    localStorage.setItem("mery-payments", JSON.stringify(state.payments));
+    localStorage.setItem("mery-inventory", JSON.stringify(state.inventory));
+    localStorage.setItem("mery-notes", JSON.stringify(state.notes));
+    localStorage.setItem("mery-prices", JSON.stringify(state.prices));
+    localStorage.setItem("mery-quotes", JSON.stringify(state.quotes));
+    localStorage.setItem("mery-customers", JSON.stringify(state.customers));
+    renderApp();
+  }
+
+  function renderApp() {
+    renderResumen();
+    renderPedidos();
+    renderInventario();
+    renderNotas();
+    renderAjustes();
+    renderCotizador();
+    actualizarClientesSelect();
+  }
+
+  function renderResumen() {
+    const activos = state.orders.filter(o => o.status !== "Entregado");
+    const saldoPendiente = activos.reduce((acc, o) => acc + Math.max(0, o.total - o.paid), 0);
+    const hoy = new Date().toISOString().split("T")[0];
+    const abonosHoy = state.payments.filter(p => p.date === hoy).reduce((sum, p) => sum + p.amount, 0);
+    const citasHoy = state.orders.filter(o => o.appointmentDate === hoy && o.status !== "Entregado");
+
+    document.getElementById("kpi-pedidos").textContent = activos.length;
+    document.getElementById("kpi-citas").textContent = citasHoy.length;
+    document.getElementById("kpi-abonos").textContent = "$" + abonosHoy.toLocaleString("es-CO");
+    document.getElementById("kpi-saldo").textContent = "$" + saldoPendiente.toLocaleString("es-CO");
+
+    document.getElementById("resumen-citas").innerHTML = citasHoy.length
+      ? `<div class="resaltado"><strong>Citas de hoy:</strong><ul>${citasHoy.map(c => `<li>Recibo ${c.receipt} · ${c.customer} · ${c.phone}</li>`).join("")}</ul></div>`
+      : `<div class="empty">Hoy no hay citas en el local.</div>`;
+
+    const bajos = state.inventory.filter(item => item.stock <= item.minimo);
+    document.getElementById("resumen-alertas").innerHTML = bajos.length
+      ? `<div class="resaltado"><strong>Stock bajo:</strong> ${bajos.map(b => `${b.prenda} (${b.talla})`).join(", ")}.</div>`
+      : "";
+  }
+
+  function actualizarClientesSelect() {
+    const select = document.getElementById("pedido-cliente-existente");
+    const clientes = [...state.customers].sort((a,b) => a.name.localeCompare(b.name));
+    select.innerHTML = `<option value="">-- Cliente nuevo --</option>${clientes.map(c => `<option value="${c.name}///${c.phone}">${c.name} · ${c.phone}</option>`).join("")}`;
+  }
+
+  function rellenarClienteExistente(valor) {
+    if (!valor) return;
+    const [nombre, telefono] = valor.split("///");
+    document.getElementById("pedido-cliente").value = nombre;
+    document.getElementById("pedido-telefono").value = telefono;
+  }
+
+  function mostrarFormularioPedido(show) {
+    document.getElementById("formulario-pedido").style.display = show ? "block" : "none";
+    if (!show) resetFormulario();
+  }
+
+  function resetFormulario() {
+    editingOrderId = null;
+    document.getElementById("form-pedido").reset();
+    document.getElementById("items-container").innerHTML = "";
+    agregarFilaItem();
+    recalcularPedido();
+    document.getElementById("pedido-submit").textContent = "Guardar pedido";
+  }
+
+  function agregarFilaItem(item = null) {
+    const row = document.createElement("div");
+    row.className = "item-row";
+
+    const prodSelect = document.createElement("select");
+    prodSelect.innerHTML = `<option value="">Prenda</option>${productCatalog.map(p => `<option value="${p.name}">${p.name}</option>`).join("")}`;
+    prodSelect.required = true;
+
+    const sizeSelect = document.createElement("select");
+    sizeSelect.innerHTML = `<option value="">Talla</option>`;
+    sizeSelect.required = true;
+
+    const qtyInput = document.createElement("input");
+    qtyInput.type = "number"; qtyInput.min = "1"; qtyInput.step = "1"; qtyInput.value = item?.quantity || 1;
+
+    const priceInput = document.createElement("input");
+    priceInput.type = "number"; priceInput.min = "0"; priceInput.step = "1000"; priceInput.value = item?.price || 0;
+
+    const subtotalSpan = document.createElement("span");
+    subtotalSpan.className = "subtotal";
+    subtotalSpan.textContent = "$0";
+
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.className = "btn secondary";
+    removeBtn.style.padding = ".4rem .8rem";
+    removeBtn.textContent = "Quitar";
+    removeBtn.onclick = () => { row.remove(); recalcularPedido(); };
+
+    prodSelect.onchange = () => {
+      sizeSelect.innerHTML = `<option value="">Talla</option>`;
+      const producto = productCatalog.find(p => p.name === prodSelect.value);
+      if (producto) producto.sizes.forEach(t => sizeSelect.innerHTML += `<option>${t}</option>`);
+      priceInput.value = obtenerPrecio(prodSelect.value, sizeSelect.value);
+      recalcularPedido();
+    };
+
+    sizeSelect.onchange = () => {
+      priceInput.value = obtenerPrecio(prodSelect.value, sizeSelect.value);
+      recalcularPedido();
+    };
+
+    qtyInput.oninput = recalcularPedido;
+    priceInput.oninput = recalcularPedido;
+
+    row.append(prodSelect, sizeSelect, qtyInput, priceInput, subtotalSpan, removeBtn);
+    document.getElementById("items-container").appendChild(row);
+
+    if (item) {
+      prodSelect.value = item.product; prodSelect.dispatchEvent(new Event("change"));
+      sizeSelect.value = item.size;
+      qtyInput.value = item.quantity;
+      priceInput.value = item.price;
+    }
+    recalcularPedido();
+  }
+
+  function obtenerPrecio(producto, talla) {
+    if (!producto) return 0;
+    const lista = state.prices[producto] || {};
+    return lista[talla] ?? lista["Única"] ?? 0;
+  }
+
+  function recopilarItems() {
+    const rows = document.querySelectorAll("#items-container .item-row");
+    const items = [];
+    rows.forEach(row => {
+      const [prod, size, qty, price] = row.querySelectorAll("select, input");
+      const cantidad = parseInt(qty.value || "0", 10);
+      const valor = parseInt(price.value || "0", 10);
+      if (prod.value && size.value && cantidad > 0) {
+        items.push({ product: prod.value, size: size.value, quantity: cantidad, price: valor, subtotal: cantidad * valor });
+      }
+    });
+    return items;
+  }
+
+  function recalcularPedido() {
+    const items = recopilarItems();
+    const total = items.reduce((acc, item) => acc + item.subtotal, 0);
+    const anticipo = parseInt(document.getElementById("pedido-anticipo").value || "0", 10);
+    const saldo = Math.max(0, total - anticipo);
+    document.getElementById("pedido-total").textContent = "$" + total.toLocaleString("es-CO");
+    document.getElementById("pedido-saldo").textContent = "$" + saldo.toLocaleString("es-CO");
+    document.querySelectorAll("#items-container .item-row").forEach((row, idx) => {
+      row.querySelector(".subtotal").textContent = "$" + (items[idx]?.subtotal || 0).toLocaleString("es-CO");
+    });
+  }
+
+  document.getElementById("pedido-anticipo").addEventListener("input", recalcularPedido);
+
+  document.getElementById("form-pedido").addEventListener("submit", e => {
+    e.preventDefault();
+    const receipt = document.getElementById("pedido-recibo").value.trim();
+    const customer = document.getElementById("pedido-cliente").value.trim();
+    const phone = document.getElementById("pedido-telefono").value.trim();
+    const appointment = document.getElementById("pedido-cita").value;
+    const delivery = document.getElementById("pedido-entrega").value;
+    const anticipo = parseInt(document.getElementById("pedido-anticipo").value || "0", 10);
+    const status = document.getElementById("pedido-estado").value;
+    const notes = document.getElementById("pedido-notas").value.trim();
+    const items = recopilarItems();
+
+    if (!receipt || !customer || !phone || !appointment || !delivery || items.length === 0) {
+      alert("Completa todos los campos obligatorios y agrega prendas.");
+      return;
+    }
+
+    const total = items.reduce((acc, item) => acc + item.subtotal, 0);
+    const id = editingOrderId || Date.now();
+    const existing = state.orders.find(o => o.id === id);
+    const history = existing ? existing.history : [];
+    history.push({ date: new Date().toISOString(), note: existing ? "Pedido actualizado" : "Pedido creado", status });
+
+    const orderData = {
+      id,
+      receipt,
+      customer,
+      phone,
+      appointmentDate: appointment,
+      delivery,
+      status,
+      notes,
+      items,
+      total,
+      paid: existing ? existing.paid : 0,
+      createdAt: existing ? existing.createdAt : new Date().toISOString(),
+      history
+    };
+
+    if (existing) {
+      Object.assign(existing, orderData);
+      if (anticipo > 0) registrarAbonoInterno(id, anticipo, "Anticipo adicional");
+    } else {
+      orderData.paid = anticipo;
+      state.orders.push(orderData);
+      if (anticipo > 0) registrarAbonoInterno(id, anticipo, "Anticipo inicial");
+    }
+
+    if (!state.customers.some(c => c.name === customer && c.phone === phone)) {
+      state.customers.push({ name: customer, phone });
+    }
+
+    guardarEstado();
+    mostrarFormularioPedido(false);
+  });
+
+  function renderPedidos() {
+    const lista = document.getElementById("pedidos-lista");
+    const texto = document.getElementById("buscar-pedido").value.toLowerCase();
+    const estado = document.getElementById("filtro-estado").value;
+
+    const pedidos = state.orders.filter(o => {
+      const coincideTexto = o.receipt.toLowerCase().includes(texto) || o.customer.toLowerCase().includes(texto) || o.phone.toLowerCase().includes(texto);
+      const coincideEstado = !estado || o.status === estado;
+      return coincideTexto && coincideEstado;
+    }).sort((a,b) => b.id - a.id);
+
+    if (!pedidos.length) {
+      lista.innerHTML = `<div class="empty">No hay pedidos. Usa “Registrar nuevo pedido”.</div>`;
+      return;
+    }
+
+    const clase = e => ({ "Nuevo": "nuevo", "En confección": "proceso", "Listo para entregar": "listo", "Entregado": "entregado" }[e] || "nuevo");
+
+    lista.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Recibo</th>
+            <th>Cliente</th>
+            <th>Prendas</th>
+            <th>Entrega</th>
+            <th>Total</th>
+            <th>Pagado</th>
+            <th>Saldo</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          ${pedidos.map(o => `
+            <tr>
+              <td><strong>${o.receipt}</strong></td>
+              <td>${o.customer}<br><small>${o.phone}</small></td>
+              <td>${o.items.map(i => `${i.quantity}× ${i.product} (${i.size})`).join("<br>")}</td>
+              <td>${new Date(o.appointmentDate).toLocaleDateString("es-CO")}<br><small>${o.delivery}</small></td>
+              <td>$${o.total.toLocaleString("es-CO")}</td>
+              <td>$${(o.paid || 0).toLocaleString("es-CO")}</td>
+              <td>$${Math.max(0,o.total-(o.paid||0)).toLocaleString("es-CO")}</td>
+              <td><span class="badge ${clase(o.status)}">${o.status}</span></td>
+              <td class="acciones">
+                <button onclick="abrirPedido(${o.id})">Ver / Abonos</button>
+                <button onclick="editarPedido(${o.id})">Editar</button>
+                <button class="danger" onclick="eliminarPedido(${o.id})">Eliminar</button>
+              </td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function abrirPedido(id) {
+    const pedido = state.orders.find(o => o.id === id);
+    if (!pedido) return;
+    currentModalOrder = pedido;
+    const pagos = state.payments.filter(p => p.orderId === id).sort((a,b) => new Date(b.date) - new Date(a.date));
+    const saldo = Math.max(0, pedido.total - (pedido.paid || 0));
+    const timeline = pedido.history.map(h => `<div>${new Date(h.date).toLocaleString("es-CO")} · <strong>${h.status}</strong> · ${h.note}</div>`).join("");
+
+    document.getElementById("modal-body").innerHTML = `
+      <div class="modal-header">
+        <h3>Recibo ${pedido.receipt}</h3>
+        <span>Cliente: <strong>${pedido.customer}</strong> · ${pedido.phone}</span>
+        <span>Cita: ${new Date(pedido.appointmentDate).toLocaleDateString("es-CO")} · ${pedido.delivery}</span>
+      </div>
+      <div style="margin-top:1rem;">
+        <table>
+          <thead><tr><th>Prenda</th><th>Talla</th><th>Cant.</th><th>Precio</th><th>Subtotal</th></tr></thead>
+          <tbody>${pedido.items.map(i => `<tr><td>${i.product}</td><td>${i.size}</td><td>${i.quantity}</td><td>$${i.price.toLocaleString("es-CO")}</td><td>$${i.subtotal.toLocaleString("es-CO")}</td></tr>`).join("")}</tbody>
+        </table>
+      </div>
+      <div class="toolbar">
+        <span><strong>Total:</strong> $${pedido.total.toLocaleString("es-CO")} · <strong>Pagado:</strong> $${(pedido.paid||0).toLocaleString("es-CO")} · <strong>Saldo:</strong> $${saldo.toLocaleString("es-CO")}</span>
+        <button class="btn" onclick="imprimirRecibo(${pedido.id})">Imprimir / Guardar</button>
+        <button class="btn secondary" onclick="actualizarEstadoModal(${pedido.id})">Cambiar estado</button>
+        ${saldo<=0 ? `<button class="btn secondary" onclick="enviarReciboWhatsApp(${pedido.id})">Enviar por WhatsApp</button>` : ""}
+      </div>
+      <div class="card">
+        <h4>Registrar abono</h4>
+        <form id="modal-abono-form">
+          <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+            <div style="flex:1 1 200px;"><label>Fecha</label><input type="date" id="modal-abono-fecha" value="${new Date().toISOString().split("T")[0]}"></div>
+            <div style="flex:1 1 200px;"><label>Valor (COP)</label><input type="number" id="modal-abono-valor" min="1000" step="1000"></div>
+            <div style="flex:1 1 200px;"><label>Forma</label>
+              <select id="modal-abono-forma"><option>Transferencia</option><option>Nequi</option><option>Daviplata</option><option>Efectivo</option></select>
+            </div>
+            <div style="flex:1 1 200px;display:flex;align-items:flex-end;"><button type="submit" class="btn">Añadir abono</button></div>
+          </div>
+        </form>
+        <div style="margin-top:1rem;">
+          ${pagos.length ? `
+            <table>
+              <thead><tr><th>Fecha</th><th>Valor</th><th>Forma</th><th></th></tr></thead>
+              <tbody>${pagos.map(p => `<tr><td>${new Date(p.date).toLocaleDateString("es-CO")}</td><td>$${p.amount.toLocaleString("es-CO")}</td><td>${p.method}</td><td><button class="btn secondary" style="padding:.3rem .7rem;" onclick="eliminarAbono(${p.id})">Eliminar</button></td></tr>`).join("")}</tbody>
+            </table>` : `<div class="empty">Aún no hay abonos registrados.</div>`}
+        </div>
+      </div>
+      <div class="card">
+        <h4>Historial</h4>
+        <div class="timeline">${timeline}</div>
+      </div>
+    `;
+
+    document.getElementById("modal-abono-form").addEventListener("submit", registrarAbonoDesdeModal);
+    document.getElementById("pedido-modal").classList.add("show");
+  }
+
+  function cerrarModal() {
+    document.getElementById("pedido-modal").classList.remove("show");
+    currentModalOrder = null;
+  }
+  document.getElementById("pedido-modal").addEventListener("click", e => { if (e.target.id === "pedido-modal") cerrarModal(); });
+
+  function registrarAbonoInterno(orderId, amount, method) {
+    const order = state.orders.find(o => o.id === orderId);
+    if (!order) return;
+    state.payments.push({ id: Date.now(), orderId, amount, date: new Date().toISOString().split("T")[0], method });
+    order.paid = (order.paid || 0) + amount;
+    order.history.push({ date: new Date().toISOString(), note: `Abono de $${amount.toLocaleString("es-CO")} (${method})`, status: order.status });
+  }
+
+  function registrarAbono(orderId, amount, date, method) {
+    const order = state.orders.find(o => o.id === orderId);
+    if (!order) return;
+    state.payments.push({ id: Date.now(), orderId, amount, date, method });
+    order.paid = (order.paid || 0) + amount;
+    order.history.push({ date: new Date().toISOString(), note: `Abono de $${amount.toLocaleString("es-CO")} (${method})`, status: order.status });
+  }
+
+  function registrarAbonoDesdeModal(e) {
+    e.preventDefault();
+    if (!currentModalOrder) return;
+    const fecha = document.getElementById("modal-abono-fecha").value;
+    const valor = parseInt(document.getElementById("modal-abono-valor").value || "0", 10);
+    const forma = document.getElementById("modal-abono-forma").value;
+    if (!fecha || valor <= 0) {
+      alert("Indica fecha y valor del abono.");
+      return;
+    }
+    registrarAbono(currentModalOrder.id, valor, fecha, forma);
+    guardarEstado();
+    abrirPedido(currentModalOrder.id);
+  }
+
+  function eliminarAbono(id) {
+    if (!confirm("¿Eliminar este abono?")) return;
+    const pago = state.payments.find(p => p.id === id);
+    if (!pago) return;
+    const order = state.orders.find(o => o.id === pago.orderId);
+    if (order) order.paid = Math.max(0, (order.paid || 0) - pago.amount);
+    state.payments = state.payments.filter(p => p.id !== id);
+    guardarEstado();
+    if (currentModalOrder) abrirPedido(currentModalOrder.id);
+  }
+
+  function actualizarEstadoModal(id) {
+    const order = state.orders.find(o => o.id === id);
+    if (!order) return;
+    const nuevo = prompt("Nuevo estado (Nuevo, En confección, Listo para entregar, Entregado):", order.status);
+    if (!nuevo) return;
+    order.status = nuevo;
+    order.history.push({ date: new Date().toISOString(), note: "Estado actualizado manualmente", status: nuevo });
+    guardarEstado();
+    abrirPedido(id);
+  }
+
+  function enviarReciboWhatsApp(id) {
+    const order = state.orders.find(o => o.id === id);
+    if (!order) return;
+    const saldo = Math.max(0, order.total - (order.paid || 0));
+    const texto = `Jeanfer Sport - Recibo ${order.receipt}%0ACliente: ${order.customer}%0ASaldo: $${saldo.toLocaleString("es-CO")}`;
+    window.open(`https://wa.me/?text=${texto}`, "_blank");
+  }
+
+  function imprimirRecibo(id) {
+    const order = state.orders.find(o => o.id === id);
+    if (!order) return;
+    const payments = state.payments.filter(p => p.orderId === id);
+    const saldo = Math.max(0, order.total - (order.paid || 0));
+    const tabla = order.items.map(i => `<tr><td>${i.product}</td><td>${i.size}</td><td>${i.quantity}</td><td>$${i.price.toLocaleString("es-CO")}</td><td>$${i.subtotal.toLocaleString("es-CO")}</td></tr>`).join("");
+    const pagosHtml = payments.length ? `<h4>Abonos</h4><ul>${payments.map(p => `<li>${new Date(p.date).toLocaleDateString("es-CO")} · $${p.amount.toLocaleString("es-CO")} (${p.method})</li>`).join("")}</ul>` : "<p>No hay abonos registrados.</p>";
+
+    const printWindow = window.open("", "_blank", "width=900,height=650");
+    const printScript = "<script>window.print(); window.close();<\\/script>";
+    printWindow.document.write(`
+      <html>
+      <head><title>Recibo ${order.receipt}</title>
+      <style>
+        body { font-family: Arial, sans-serif; padding: 2rem; color:#222; }
+        h1 { text-align:center; }
+        table { width:100%; border-collapse: collapse; margin-top: 1rem; }
+        th,td { border:1px solid #333; padding:.6rem; }
+      </style></head>
+      <body>
+        <h1>Jeanfer Sport · Recibo ${order.receipt}</h1>
+        <p><strong>Cliente:</strong> ${order.customer} · ${order.phone}</p>
+        <p><strong>Entrega:</strong> ${new Date(order.appointmentDate).toLocaleDateString("es-CO")} · ${order.delivery}</p>
+        <table>
+          <thead><tr><th>Prenda</th><th>Talla</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th></tr></thead>
+          <tbody>${tabla}</tbody>
+        </table>
+        <p><strong>Total:</strong> $${order.total.toLocaleString("es-CO")}<br>
+           <strong>Pagado:</strong> $${(order.paid || 0).toLocaleString("es-CO")}<br>
+           <strong>Saldo:</strong> $${saldo.toLocaleString("es-CO")}</p>
+        ${pagosHtml}
+        <p><em>Notas:</em> ${order.notes || "-"}</p>
+        <hr>
+        <p>Firma cliente: ______________________</p>
+        ${printScript}
+      </body>
+      </html>
+    `);
+    printWindow.document.close();
+  }
+
+  function eliminarPedido(id) {
+    if (!confirm("¿Eliminar este pedido y sus abonos?")) return;
+    state.orders = state.orders.filter(o => o.id !== id);
+    state.payments = state.payments.filter(p => p.orderId !== id);
+    guardarEstado();
+  }
+
+  function editarPedido(id) {
+    const order = state.orders.find(o => o.id === id);
+    if (!order) return;
+    mostrarFormularioPedido(true);
+    editingOrderId = id;
+    document.getElementById("pedido-submit").textContent = "Guardar cambios";
+    document.getElementById("pedido-recibo").value = order.receipt;
+    document.getElementById("pedido-cliente").value = order.customer;
+    document.getElementById("pedido-telefono").value = order.phone;
+    document.getElementById("pedido-cita").value = order.appointmentDate;
+    document.getElementById("pedido-entrega").value = order.delivery;
+    document.getElementById("pedido-estado").value = order.status;
+    document.getElementById("pedido-notas").value = order.notes;
+    document.getElementById("pedido-anticipo").value = 0;
+    document.getElementById("items-container").innerHTML = "";
+    order.items.forEach(item => agregarFilaItem(item));
+    recalcularPedido();
+  }
+
+  /* ------ Cotizador ------ */
+  function renderCotizador() {
+    document.getElementById("cotizador-items").innerHTML = "";
+    agregarFilaCotizacion();
+    recalcularCotizacion();
+    actualizarHistorialCotizaciones();
+    document.getElementById("cotizacion-qr").style.display = "none";
+  }
+
+  function agregarFilaCotizacion(item = null) {
+    const row = document.createElement("div"); row.className = "item-row";
+    const prod = document.createElement("select");
+    prod.innerHTML = `<option value="">Prenda</option>${productCatalog.map(p => `<option value="${p.name}">${p.name}</option>`).join("")}`;
+    const size = document.createElement("select");
+    size.innerHTML = `<option value="">Talla</option>`;
+    const qty = document.createElement("input");
+    qty.type = "number"; qty.min = "1"; qty.step = "1"; qty.value = item?.quantity || 1;
+    const price = document.createElement("input");
+    price.type = "number"; price.min = "0"; price.step = "1000"; price.value = item?.price || 0;
+    const subtotal = document.createElement("span");
+    subtotal.className = "subtotal"; subtotal.textContent = "$0";
+    const remove = document.createElement("button");
+    remove.type = "button"; remove.className = "btn secondary"; remove.style.padding = ".4rem .8rem"; remove.textContent = "Quitar";
+    remove.onclick = () => { row.remove(); recalcularCotizacion(); };
+
+    prod.onchange = () => {
+      size.innerHTML = `<option value="">Talla</option>`;
+      const info = productCatalog.find(p => p.name === prod.value);
+      if (info) info.sizes.forEach(s => size.innerHTML += `<option>${s}</option>`);
+      price.value = obtenerPrecio(prod.value, size.value);
+      recalcularCotizacion();
+    };
+    size.onchange = () => {
+      price.value = obtenerPrecio(prod.value, size.value);
+      recalcularCotizacion();
+    };
+    qty.oninput = recalcularCotizacion;
+    price.oninput = recalcularCotizacion;
+
+    row.append(prod,size,qty,price,subtotal,remove);
+    document.getElementById("cotizador-items").appendChild(row);
+
+    if (item) {
+      prod.value = item.product; prod.dispatchEvent(new Event("change"));
+      size.value = item.size;
+      qty.value = item.quantity;
+      price.value = item.price;
+    }
+    recalcularCotizacion();
+  }
+
+  function recopilarCotizacion() {
+    const rows = document.querySelectorAll("#cotizador-items .item-row");
+    const items = [];
+    rows.forEach(row => {
+      const [prod, size, qty, price] = row.querySelectorAll("select, input");
+      const cant = parseInt(qty.value || "0", 10);
+      const valor = parseInt(price.value || "0", 10);
+      if (prod.value && size.value && cant > 0) items.push({ product: prod.value, size: size.value, quantity: cant, price: valor, subtotal: cant * valor });
+    });
+    return items;
+  }
+
+  function recalcularCotizacion() {
+    const items = recopilarCotizacion();
+    const total = items.reduce((acc, item) => acc + item.subtotal, 0);
+    document.getElementById("cotizacion-total").textContent = "$" + total.toLocaleString("es-CO");
+    document.querySelectorAll("#cotizador-items .item-row").forEach((row, idx) => {
+      row.querySelector(".subtotal").textContent = "$" + (items[idx]?.subtotal || 0).toLocaleString("es-CO");
+    });
+  }
+
+  function guardarCotizacion() {
+    const cliente = document.getElementById("cotizacion-cliente").value.trim() || "Cliente";
+    const contacto = document.getElementById("cotizacion-contacto").value.trim();
+    const fecha = document.getElementById("cotizacion-fecha").value;
+    const items = recopilarCotizacion();
+    if (!items.length) return alert("Agrega al menos una prenda.");
+    const total = items.reduce((acc, item) => acc + item.subtotal, 0);
+    state.quotes.unshift({ id: Date.now(), cliente, contacto, fecha, items, total, createdAt: new Date().toISOString() });
+    if (state.quotes.length > 10) state.quotes.pop();
+    guardarEstado();
+    alert("Cotización guardada.");
+  }
+
+  function compartirCotizacion(medio) {
+    const items = recopilarCotizacion();
+    if (!items.length) return alert("Agrega prendas primero.");
+    const cliente = document.getElementById("cotizacion-cliente").value.trim() || "Cliente";
+    const total = items.reduce((acc, item) => acc + item.subtotal, 0);
+    const texto = [
+      "Jeanfer Sport - Cotización",
+      `Cliente: ${cliente}`,
+      document.getElementById("cotizacion-fecha").value ? `Fecha: ${new Date(document.getElementById("cotizacion-fecha").value).toLocaleDateString("es-CO")}` : "",
+      "",
+      ...items.map(i => `${i.quantity}× ${i.product} (${i.size}) → $${i.subtotal.toLocaleString("es-CO")}`),
+      "",
+      `Total estimado: $${total.toLocaleString("es-CO")}`,
+      "Local: Av. Cra 36 # 23A-51 Local 6"
+    ].filter(Boolean).join("\n");
+
+    if (medio === "whatsapp") {
+      window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, "_blank");
+    } else if (medio === "email") {
+      window.location.href = `mailto:${document.getElementById("cotizacion-contacto").value || ""}?subject=Cotización Jeanfer Sport&body=${encodeURIComponent(texto)}`;
+    }
+  }
+
+  function mostrarCotizadorQR() {
+    const items = recopilarCotizacion();
+    if (!items.length) return alert("Agrega prendas primero.");
+    const cliente = document.getElementById("cotizacion-cliente").value.trim() || "Cliente";
+    const total = items.reduce((acc, item) => acc + item.subtotal, 0);
+    const texto = `${cliente}\n${items.map(i => `${i.quantity}× ${i.product} (${i.size}) - $${i.subtotal.toLocaleString("es-CO")}`).join("\n")}\nTotal: $${total.toLocaleString("es-CO")}`;
+    document.getElementById("cotizacion-qr-img").src = `https://chart.googleapis.com/chart?chs=220x220&cht=qr&chl=${encodeURIComponent(texto)}`;
+    document.getElementById("cotizacion-qr-texto").textContent = texto;
+    document.getElementById("cotizacion-qr").style.display = "flex";
+  }
+
+  function actualizarHistorialCotizaciones() {
+    const cont = document.getElementById("cotizacion-historial");
+    if (!state.quotes.length) {
+      cont.innerHTML = `<div class="empty">No hay cotizaciones guardadas.</div>`;
+      return;
+    }
+    cont.innerHTML = `
+      <div class="resaltado">
+        <strong>Cotizaciones guardadas:</strong>
+        <ul>${state.quotes.map(q => `<li><strong>${q.cliente}</strong> · ${new Date(q.createdAt).toLocaleString("es-CO")} · $${q.total.toLocaleString("es-CO")} <button class="btn secondary" style="padding:.35rem .7rem;" onclick="cargarCotizacion(${q.id})">Usar</button></li>`).join("")}</ul>
+      </div>
+    `;
+  }
+
+  function cargarCotizacion(id) {
+    const cot = state.quotes.find(c => c.id === id);
+    if (!cot) return;
+    document.getElementById("cotizacion-cliente").value = cot.cliente;
+    document.getElementById("cotizacion-contacto").value = cot.contacto || "";
+    document.getElementById("cotizacion-fecha").value = cot.fecha || "";
+    document.getElementById("cotizador-items").innerHTML = "";
+    cot.items.forEach(item => agregarFilaCotizacion(item));
+    recalcularCotizacion();
+    document.getElementById("cotizacion-qr").style.display = "none";
+  }
+
+  /* ------ Inventario ------ */
+  function renderInventario() {
+    const cont = document.getElementById("inventario-tabla");
+    if (!state.inventory.length) {
+      cont.innerHTML = `<div class="empty">Sin filas. Pulsa “Agregar fila”.</div>`;
+      return;
+    }
+    cont.innerHTML = `
+      <table>
+        <thead><tr><th>Prenda</th><th>Talla</th><th>Stock</th><th>Mínimo</th><th></th></tr></thead>
+        <tbody>${state.inventory.map((item, idx) => `
+          <tr>
+            <td><select onchange="actualizarInventarioCampo(${idx}, 'prenda', this.value)">${productCatalog.map(p => `<option value="${p.name}" ${p.name===item.prenda?"selected":""}>${p.name}</option>`).join("")}</select></td>
+            <td><input type="text" value="${item.talla}" onchange="actualizarInventarioCampo(${idx}, 'talla', this.value)"></td>
+            <td><input type="number" min="0" value="${item.stock}" onchange="actualizarInventarioCampo(${idx}, 'stock', this.value)"></td>
+            <td><input type="number" min="0" value="${item.minimo}" onchange="actualizarInventarioCampo(${idx}, 'minimo', this.value)"></td>
+            <td><button class="btn secondary" style="padding:.35rem .7rem;" onclick="eliminarInventario(${idx})">Eliminar</button></td>
+          </tr>`).join("")}
+        </tbody>
+      </table>`;
+  }
+
+  function actualizarInventarioCampo(index, campo, valor) {
+    if (campo === "stock" || campo === "minimo") state.inventory[index][campo] = Math.max(0, parseInt(valor || "0", 10));
+    else state.inventory[index][campo] = valor;
+    guardarEstado();
+  }
+
+  function eliminarInventario(index) {
+    state.inventory.splice(index, 1);
+    guardarEstado();
+  }
+
+  function agregarFilaInventario() {
+    state.inventory.push({ id: Date.now(), prenda: "Camiseta polo", talla: "S", stock: 0, minimo: 0 });
+    guardarEstado();
+  }
+
+  function resetearInventario() {
+    if (!confirm("¿Restaurar valores iniciales?")) return;
+    state.inventory = JSON.parse(JSON.stringify(defaultInventory));
+    guardarEstado();
+  }
+
+  /* ------ Notas ------ */
+  document.getElementById("form-nota").addEventListener("submit", e => {
+    e.preventDefault();
+    const titulo = document.getElementById("nota-titulo").value.trim();
+    const fecha = document.getElementById("nota-fecha").value;
+    const detalle = document.getElementById("nota-detalle").value.trim();
+    if (!titulo || !detalle) return alert("Completa título y detalle.");
+    state.notes.push({ id: Date.now(), titulo, fecha, detalle });
+    e.target.reset();
+    guardarEstado();
+  });
+
+  function renderNotas() {
+    const cont = document.getElementById("notas-lista");
+    if (!state.notes.length) {
+      cont.innerHTML = `<div class="empty">Sin notas todavía.</div>`;
+      return;
+    }
+    cont.innerHTML = state.notes.map(n => `<div class="nota"><button onclick="eliminarNota(${n.id})">×</button><h4>${n.titulo}</h4><p>${n.detalle}</p>${n.fecha?`<small>Para: ${new Date(n.fecha).toLocaleDateString("es-CO")}</small>`:""}</div>`).join("");
+  }
+
+  function eliminarNota(id) { state.notes = state.notes.filter(n => n.id !== id); guardarEstado(); }
+
+  /* ------ Ajustes ------ */
+  function renderAjustes() {
+    const cont = document.getElementById("ajustes-precios");
+    cont.innerHTML = Object.entries(state.prices).map(([producto,tallas]) => `
+      <div class="ajuste-card">
+        <h4>${producto}</h4>
+        <ul>${Object.entries(tallas).map(([talla,valor]) => `<li>${talla}<input type="number" min="0" step="1000" value="${valor}" data-producto="${producto}" data-talla="${talla}"></li>`).join("")}</ul>
+      </div>
+    `).join("");
+  }
+
+  function guardarPrecios() {
+    document.querySelectorAll("#ajustes-precios input").forEach(input => {
+      const prod = input.dataset.producto;
+      const talla = input.dataset.talla;
+      state.prices[prod][talla] = parseInt(input.value || "0", 10);
+    });
+    guardarEstado();
+    alert("Precios actualizados.");
+  }
+
+  /* Inicialización */
+  agregarFilaItem();
+  renderApp();
+
+  window.mostrarVista = mostrarVista;
+  window.mostrarFormularioPedido = mostrarFormularioPedido;
+  window.agregarFilaItem = agregarFilaItem;
+  window.agregarFilaCotizacion = agregarFilaCotizacion;
+  window.eliminarPedido = eliminarPedido;
+  window.abrirPedido = abrirPedido;
+  window.editarPedido = editarPedido;
+  window.cerrarModal = cerrarModal;
+  window.eliminarAbono = eliminarAbono;
+  window.actualizarInventarioCampo = actualizarInventarioCampo;
+  window.eliminarInventario = eliminarInventario;
+  window.agregarFilaInventario = agregarFilaInventario;
+  window.resetearInventario = resetearInventario;
+  window.guardarCotizacion = guardarCotizacion;
+  window.compartirCotizacion = compartirCotizacion;
+  window.mostrarCotizadorQR = mostrarCotizadorQR;
+  window.cargarCotizacion = cargarCotizacion;
+  window.guardarPrecios = guardarPrecios;
+  window.actualizarEstadoModal = actualizarEstadoModal;
+  window.enviarReciboWhatsApp = enviarReciboWhatsApp;
+  window.imprimirRecibo = imprimirRecibo;
+</script>
+</body>
+</html>
