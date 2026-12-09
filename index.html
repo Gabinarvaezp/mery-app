@@ -1059,8 +1059,14 @@ function ajustesHoja(){
       ${gasEstado?`<div class="note" style="margin-top:10px">${esc(gasEstado)}</div>`:''}
       ${gasHoja?`<a class="btn sec sm" style="margin-top:10px" href="${esc(gasHoja)}" target="_blank" rel="noopener">Abrir la hoja</a>`:''}
       ${gasURL?`<button type="button" class="btn danger sm" id="hjOff" style="margin-top:10px;margin-left:6px">Desconectar este equipo</button>`:''}
-      <div class="note" style="margin-top:10px">Esta URL es como una llave: compártala solo con quien vaya a usar la app.</div></div></div>
+      <div class="note" style="margin-top:10px">Esta URL es como una llave: compártala solo con quien vaya a usar la app.</div></div>
+    ${gasURL?`<div class="step"><div class="step-h"><b>Lectura automática de recibos</b>${gasIA?'<span class="pl ok" style="margin-left:8px">Activa</span>':''}</div>
+      <p style="margin:0 0 10px">Para que la app lea sola las fotos de los recibos. Entre a <b>aistudio.google.com/apikey</b> con su cuenta de Google, toque <b>Crear clave de API</b>, cópiela y péguela aquí. Es gratis.</p>
+      <div style="display:flex;gap:8px"><input id="hjKey" type="password" placeholder="${gasIA?'Ya hay una clave guardada':'Pegue la clave de Gemini'}" autocomplete="off"><button type="button" class="btn navy" id="hjKeyGo" style="flex:none">${gasIA?'Cambiar':'Activar'}</button></div>
+      <div class="note" style="margin-top:8px">La clave queda guardada en su hoja de Google, no en la app. Las fotos se guardan en su Google Drive, carpeta “Recibos Uniformes Mery Calderón”.</div></div>`:''}</div>
     <div class="sh-foot"><span></span><button type="button" class="btn" id="hjGo">Conectar</button></div>`,'hoja');
+  if($('#hjKeyGo')) $('#hjKeyGo').onclick=async()=>{ const k=$('#hjKey').value.trim(); if(k.length<20){ toast('Pegue la clave completa'); return; }
+    try{ const r=await fetch(gasURL,{method:'POST',body:JSON.stringify({op:'clave',v:k})}); const d=await r.json(); if(!d.ok) throw 0; gasIA=true; toast('Lectura automática activada'); ajustesHoja(); }catch(e){ toast('No se pudo guardar la clave. Revise internet.'); } };
   $('#hjCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(GAS_CODE); toast('Código copiado'); }catch(e){ const t=document.createElement('textarea'); t.value=GAS_CODE; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); toast('Código copiado'); } };
   if($('#hjOff')) $('#hjOff').onclick=e=>confirmar(e.currentTarget,()=>{ gasURL=''; try{ localStorage.removeItem(GAS_KEY); }catch(_){} closeModal(); gasNota('Guardado solo en este dispositivo.'); });
   $('#hjGo').onclick=async()=>{ const u=$('#hjUrl').value.trim(); if(!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u)){ toast('Pegue la URL que termina en /exec'); return; }
