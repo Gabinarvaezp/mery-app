@@ -294,6 +294,8 @@ h1{position:relative;padding-bottom:8px}h1::after{content:"";position:absolute;l
 .agdia{font:800 17px 'Barlow Condensed',sans-serif;color:var(--navy);margin:10px 2px 0;padding-bottom:4px;border-bottom:2px solid var(--line)}
 .agdia::first-letter{text-transform:uppercase}.agdia.hoy{color:var(--red);border-bottom-color:var(--red)}.agdia.tarde{color:var(--warn)}
 .watxt{width:100%;border:1.5px solid #D6D1C9;border-radius:12px;padding:12px;font:15px/1.45 'Barlow',sans-serif;resize:vertical;background:#F3FBF5}
+.dudoso{border-color:#E0A800!important;background:#FFF8E1!important;box-shadow:0 0 0 3px rgba(224,168,0,.18)}
+.ci.dudoso{outline:2px solid #E0A800;outline-offset:2px;border-radius:10px;background:#FFF8E1}
 </style>
 <style id="printCss">
 @page{size:letter;margin:12mm}
@@ -409,8 +411,10 @@ function medioChip(m){ m=m||'Efectivo'; return `<span class="mchip ${esc(m.slice
 function tels(o){ return [o.telefono,o.telefono2].filter(Boolean).join(' / '); }
 function gradoTxt(o){ return (o.grado||'')+(o.curso?(o.grado?' · ':'')+'Curso '+o.curso:''); }
 function gradoDeCurso(c){ const d=soloDig(c); if(d.length<3||d.length>4) return ''; const n=Number(d.slice(0,d.length-2)); return n>=1&&n<=11?n+'°':''; }
+function apellidos(n){ const t=String(n||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/\s+/).filter(w=>w.length>=4); return t.slice(1); }
+function mismaFamilia(a,b){ const ta=[a.telefono,a.telefono2].map(soloDig).filter(t=>t.length>=7), tb=[b.telefono,b.telefono2].map(soloDig).filter(t=>t.length>=7); if(ta.some(t=>tb.includes(t))) return true; const aa=apellidos(a.cliente), ab=apellidos(b.cliente); return aa.some(x=>ab.includes(x)) && !!a.fecha && a.fecha===b.fecha; }
 function hermanosDe(o){ const mis=new Set([o.telefono,o.telefono2].map(soloDig).filter(t=>t.length>=7)); const recs=new Set((o.hermanos||[]).map(soloDig).filter(Boolean));
-  return [...S.pedidos.values()].filter(x=>x.id!==o.id && ( (x.recibo&&recs.has(soloDig(x.recibo))) || ((x.hermanos||[]).map(soloDig).includes(soloDig(o.recibo))&&o.recibo) || [x.telefono,x.telefono2].map(soloDig).some(t=>t.length>=7&&mis.has(t)) )); }
+  return [...S.pedidos.values()].filter(x=>x.id!==o.id && ( (x.recibo&&recs.has(soloDig(x.recibo))) || ((x.hermanos||[]).map(soloDig).includes(soloDig(o.recibo))&&o.recibo) || [x.telefono,x.telefono2].map(soloDig).some(t=>t.length>=7&&mis.has(t)) || mismaFamilia(o,x) )); }
 function pendientesTexto(o){
   return (o.items||[]).filter(i=>num(i.cant)>num(i.entregado)).map(i=>`${num(i.cant)-num(i.entregado)} ${i.nombre} T${i.talla}`).join(', ');
 }
@@ -627,6 +631,7 @@ function formPedido(){
     </div></div>
     <div class="sh-foot"><div class="tot"><div class="l">Total</div><div class="v" id="fTotal">$0</div></div>${D._borrador&&rl.length>1?`<button type="button" class="btn sec" id="fSkip">Saltar</button>`:''}<button type="button" class="btn" id="fSave" style="min-width:170px">${D._borrador?(rl.length>1?'Guardar y siguiente':'Guardar'):'Guardar pedido'}</button></div>`, 'form');
   hidratarFotos($('#sheet'));
+  if(D._inseguro&&D._inseguro.length){ const mp={cliente:'fCliente',telefono:'fTel',telefono2:'fTel2',curso:'fCurso',recibo:'fRecibo',fecha:'fFecha',descuento:'fDesc',direccion:'fDir'}; D._inseguro.forEach(k=>{ const el=mp[k]&&$('#'+mp[k]); if(el){ el.classList.add('dudoso'); el.title='Revise este dato contra la foto'; } }); }
   if($('#fFoto')) $('#fFoto').onclick=()=>$('#fFoto').classList.toggle('big');
   const sigRev=()=>{ const l=revisionLista(); if(!l.length){ toast('Revisión terminada'); return; } const i=Math.max(0,rpos); const nx=l[i]||l[0]; revisarBorrador(nx.id); };
   if($('#fSkip')) $('#fSkip').onclick=()=>{ const l=revisionLista(); const nx=l[(rpos+1)%l.length]; closeModal(); revisarBorrador(nx.id); };
@@ -644,7 +649,7 @@ function formPedido(){
       <div class="sizes">${ts.map(t=>`<button type="button" class="size ${F.talla===t?'on':''}" data-t="${esc(t)}"><b>${esc(t)}</b><small>${p.tallas[t]?money(p.tallas[t]):'Precio a mano'}</small></button>`).join('')}</div>
       <div class="pick-row"><div class="qty"><button type="button" data-q="-1" aria-label="Menos">−</button><span>${F.cant}</span><button type="button" data-q="1" aria-label="Más">+</button></div>
       <button type="button" class="btn" id="fAdd" ${F.talla?'':'disabled style="opacity:.45"'}>Agregar al pedido</button></div></div>`; };
-  const cart=()=>{ $('#fCart').innerHTML = D.items.length ? '<span class="lbl" style="margin:4px 0 0">En este pedido</span>'+D.items.map((i,ix)=>`<div class="ci" data-ix="${ix}">${icon(iconoDe(i.prenda))}<div><div class="nm">${esc(i.nombre)}<small>Talla ${esc(i.talla)} · c/u</small></div><input class="pr" inputmode="numeric" data-pr value="${num(i.precio)?num(i.precio).toLocaleString('es-CO'):''}" placeholder="Escriba precio" aria-label="Precio por unidad"></div>
+  const cart=()=>{ $('#fCart').innerHTML = D.items.length ? '<span class="lbl" style="margin:4px 0 0">En este pedido</span>'+D.items.map((i,ix)=>`<div class="ci${i._dudoso?' dudoso':''}" data-ix="${ix}">${icon(iconoDe(i.prenda))}<div><div class="nm">${esc(i.nombre)}<small>Talla ${esc(i.talla)} · c/u</small></div><input class="pr" inputmode="numeric" data-pr value="${num(i.precio)?num(i.precio).toLocaleString('es-CO'):''}" placeholder="Escriba precio" aria-label="Precio por unidad"></div>
       <div class="right"><b>${money(num(i.cant)*num(i.precio))}</b><div class="qty"><button type="button" data-cq="-1" aria-label="Menos">−</button><span>${num(i.cant)}</span><button type="button" data-cq="1" aria-label="Más">+</button></div><button type="button" class="pmk ${i.pendiente?'on':''}" data-pend title="Pendiente">P</button><button type="button" class="rmx" data-rm>Quitar</button></div></div>`).join('') : ''; };
   const pago=()=>{ if(!F.nuevo) return; document.querySelectorAll('#fPago button').forEach(b=>b.classList.toggle('on',b.dataset.p===F.pago));
     const c=calc(D); $('#fAbonoBox').innerHTML = F.pago==='no' ? '' : `${F.pago==='abono'?`<div><label for="fAbono">Valor del abono</label><input id="fAbono" inputmode="numeric" value="${F.abono?F.abono.toLocaleString('es-CO'):''}" placeholder="$0"></div>`:`<div><span class="lbl">Valor</span><div style="font-weight:800;font-size:20px;padding:10px 0">${money(c.total)}</div></div>`}
@@ -681,7 +686,7 @@ function formPedido(){
     if(!D.items.length){ toast('Agregue al menos una prenda'); return; }
     if(D.items.some(i=>!num(i.precio))){ toast('Hay una prenda sin precio'); return; }
     if(F.nuevo){ const c=calc(D); const ab=F.pago==='todo'?c.total:(F.pago==='abono'?F.abono:0); if(ab>0) D.pagos.push({id:uid('g'),fecha:D.fecha,valor:ab,medio:F.medio}); }
-    const o=D; D=null; const bid=o._borrador; delete o._borrador; delete o._dudas; delete o._bid; o.revisar=false; closeModal(); guardarPedido(o); if(bid){ borrarBorrador(bid); toast((o.recibo?'Recibo '+o.recibo:'Pedido #'+o.num)+' guardado'); sigRev(); return; } toast((o.recibo?'Recibo '+o.recibo:'Pedido #'+o.num)+' guardado'); };
+    const o=D; D=null; const bid=o._borrador; delete o._borrador; delete o._dudas; delete o._bid; delete o._inseguro; (o.items||[]).forEach(i=>delete i._dudoso); o.revisar=false; closeModal(); guardarPedido(o); if(bid){ borrarBorrador(bid); toast((o.recibo?'Recibo '+o.recibo:'Pedido #'+o.num)+' guardado'); sigRev(); return; } toast((o.recibo?'Recibo '+o.recibo:'Pedido #'+o.num)+' guardado'); };
   if(F.nuevo) setTimeout(()=>{ const f=$('#fCliente'); if(f) f.focus(); },60);
 }
 
@@ -852,7 +857,19 @@ function chequeos(D, d){
   L.push(!r?{ok:0,t:'Falta el número del recibo'}:dup?{ok:0,t:'El recibo '+D.recibo+' ya está guardado'}:dupB?{ok:0,t:'Hay otra foto del recibo '+D.recibo+' por revisar: guarde una y descarte la otra'}:{ok:1,t:'Recibo '+D.recibo+' sin repetir'});
   L.push(D.cliente?{ok:1,t:'Cliente: '+D.cliente}:{ok:0,t:'Falta el nombre del cliente'});
   const tl=soloDig(D.telefono); if(!tl) L.push({ok:0,t:'Falta el celular'}); else if(tl.length!==10) L.push({ok:0,t:'El celular '+D.telefono+' no tiene 10 dígitos'});
+  if(num(d.total_familia)>0 || num(d.facturas_familia)>1){
+    const yo={cliente:D.cliente,telefono:D.telefono,telefono2:D.telefono2,fecha:D.fecha};
+    const otrosP=[...S.pedidos.values()].filter(o=>mismaFamilia(yo,o)).map(o=>({n:o.recibo||'#'+o.num,v:calc(o).subtotal}));
+    const otrosB=[...S.borradores.values()].filter(x=>x.id!==D._borrador&&x.estado==='leido'&&mismaFamilia(yo,{cliente:(x.datos||{}).cliente,telefono:(x.datos||{}).telefono,telefono2:(x.datos||{}).telefono2,fecha:(x.datos||{}).fecha||D.fecha})).map(x=>({n:(x.datos||{}).recibo||'foto',v:num((x.datos||{}).total)}));
+    const otros=otrosP.concat(otrosB); const nf=Math.max(2,num(d.facturas_familia)); const tf=num(d.total_familia);
+    const mio=(D.items||[]).reduce((a,i)=>a+num(i.cant)*num(i.precio),0); const suma=mio+otros.reduce((a,x)=>a+x.v,0);
+    if(!otros.length) L.push({ok:0,t:`El recibo dice ${nf} facturas${tf?' por '+money(tf):''} (hermanos). Falta subir o guardar la otra factura de la familia.`});
+    else if(tf && suma!==tf) L.push({ok:0,t:`Con ${otros.map(x=>'recibo '+x.n).join(', ')} la familia suma ${money(suma)}, pero el recibo dice ${money(tf)}`});
+    else L.push({ok:1,t:`Familia: este recibo + ${otros.map(x=>'recibo '+x.n).join(', ')}${tf?' suman '+money(tf):''}`});
+    if(num(D.descuento)) L.push({ok:1,t:`Descuento por hermanos de ${money(D.descuento)} aplicado en este recibo`});
+  }
   if(d.dudas) L.push({ok:0,t:'Dudas al leer: '+d.dudas});
+  if(D._inseguro&&D._inseguro.length) L.push({ok:0,t:'Revise contra la foto lo marcado en amarillo'});
   return L;
 }
 function chequeosHtml(L){ const mal=L.filter(c=>!c.ok).length; return `<div class="chk ${mal?'':'allok'}"><div class="chk-h">${mal?(mal===1?'1 cosa por revisar':mal+' cosas por revisar'):'Todo cuadra con el recibo'}</div>${L.map(c=>`<div class="chk-r ${c.ok?'ok':'no'}"><i>${c.ok?'✓':'!'}</i><span>${esc(c.t)}</span></div>`).join('')}</div>`; }
@@ -861,7 +878,7 @@ function perfecto(b){ if(b.estado!=='leido') return false; const {D:x}=armarBorr
 function guardarPerfectos(){ let n=0;
   revisionLista().forEach(b=>{ if(b.estado!=='leido') return; const {D:o,F:f}=armarBorrador(b); if(!chequeos(o,b.datos).every(c=>c.ok)) return;
     const c=calc(o); const ab=f.pago==='todo'?c.total:(f.pago==='abono'?f.abono:0); if(ab>0) o.pagos.push({id:uid('g'),fecha:o.fecha,valor:ab,medio:f.medio});
-    delete o._borrador; delete o._dudas; delete o._bid; o.revisar=false; guardarPedido(o); borrarBorrador(b.id); n++; });
+    delete o._borrador; delete o._dudas; delete o._bid; delete o._inseguro; (o.items||[]).forEach(i=>delete i._dudoso); o.revisar=false; guardarPedido(o); borrarBorrador(b.id); n++; });
   toast(n?n+' recibo(s) guardados':'No hay recibos perfectos para guardar'); }
 function revisarBorrador(id){
   const b=S.borradores.get(id); if(!b) return;
@@ -869,10 +886,11 @@ function revisarBorrador(id){
 }
 function aplicarBorrador(b,D,F){ const d=b.datos||{};
   {
+    D._inseguro=Array.isArray(d.inseguro)?d.inseguro.map(x=>String(x).toLowerCase().trim()):[];
     D._borrador=b.id; D._bid=b.id; D.foto=b.foto||''; D.fotoD=b.fotoD||''; D.hash=b.hash||''; D._dudas=(b.estado!=='leido'?'No se entendió bien la letra de este recibo. Páselo mirando la foto. ':'')+(d.dudas?'Dudas: '+d.dudas:'');
     D.recibo=String(d.recibo||''); if(/^\d{4}-\d{2}-\d{2}$/.test(d.fecha||'')) D.fecha=d.fecha; D.cliente=String(d.cliente||''); D.telefono=String(d.telefono||''); D.telefono2=String(d.telefono2||''); D.curso=soloDig(d.curso); D.direccion=String(d.direccion||''); if(!D.telefono2 && /^3\d{9}$/.test(soloDig(D.direccion))){ D.telefono2=D.direccion; D.direccion=''; } D.descuento=num(d.descuento); D.vendedor=String(d.vendedor||''); D.grado=GRADOS.includes(d.grado)?d.grado:(gradoDeCurso(D.curso)||''); D.notas=String(d.notas||''); if(num(d.facturas_familia)>1) D.notas=(D.notas?D.notas+' · ':'')+'Descuento por '+num(d.facturas_familia)+' facturas (hermanos)'+(num(d.total_familia)?' que suman '+money(num(d.total_familia)):'');
-    D.items=(Array.isArray(d.items)?d.items:[]).map(it=>{ const p=prenda(it.prenda); const talla=String(it.talla||''); const cant=Math.max(1,num(it.cantidad)||1); const precio=num(it.precio)|| (p?precioDe(p.id,talla):0);
-      return {id:uid('i'),prenda:p?p.id:'otro',nombre:p?p.nombre:(String(it.texto||'Prenda')),talla,cant,precio,pendiente:!!it.pendiente,entregado:(d.entregado||!it.pendiente)?cant:0,fechaEntrega:(d.entregado||!it.pendiente)?D.fecha:''}; });
+    D.items=(Array.isArray(d.items)?d.items:[]).map((it,ix)=>{ const p=prenda(it.prenda); const talla=String(it.talla||''); const cant=Math.max(1,num(it.cantidad)||1); const precio=num(it.precio)|| (p?precioDe(p.id,talla):0);
+      return {id:uid('i'),prenda:p?p.id:'otro',nombre:p?p.nombre:(String(it.texto||'Prenda')),talla,cant,precio,_dudoso:(Array.isArray(d.inseguro)?d.inseguro:[]).map(x=>String(x).toLowerCase().replace(/\s+/g,' ').trim()).includes('item '+(ix+1)),pendiente:!!it.pendiente,entregado:(d.entregado||!it.pendiente)?cant:0,fechaEntrega:(d.entregado||!it.pendiente)?D.fecha:''}; });
     if(d.cancelado){ F.pago='todo'; } else if(num(d.abono)>0){ F.pago='abono'; F.abono=num(d.abono); }
     F.medio=['Efectivo','Nequi','Daviplata'].includes(d.medio)?d.medio:'Efectivo';
     if(!D.grado && d.grado) D.notas=(D.notas?D.notas+' · ':'')+'Grado escrito: '+d.grado;
@@ -880,8 +898,8 @@ function aplicarBorrador(b,D,F){ const d=b.datos||{};
 }
 function catalogoTexto(){ return S.catalogo.map(p=>`${p.id}: ${p.nombre}${p.linea==='viejo'?' (uniforme viejo)':''} — tallas ${sortTallas(Object.keys(p.tallas||{})).join(', ')}`).join('\n'); }
 async function achicar(file){
-  try{ const bmp=await createImageBitmap(file); const m=1800, s=Math.min(1,m/Math.max(bmp.width,bmp.height)); const c=document.createElement('canvas'); c.width=Math.round(bmp.width*s); c.height=Math.round(bmp.height*s); c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
-    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',0.88)); }catch(e){ return file; }
+  try{ const bmp=await createImageBitmap(file); const m=2400, s=Math.min(1,m/Math.max(bmp.width,bmp.height)); const c=document.createElement('canvas'); c.width=Math.round(bmp.width*s); c.height=Math.round(bmp.height*s); c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',0.92)); }catch(e){ return file; }
 }
 async function huella(file){ try{ const buf=await file.arrayBuffer(); const h=await crypto.subtle.digest('SHA-256',buf); return [...new Uint8Array(h)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join(''); }catch(e){ return ''; } }
 async function leerRecibo(file, nota){
@@ -900,8 +918,8 @@ ${catalogoTexto()}
 Grados posibles: ${GRADOS.join(', ')}.
 Abreviaturas comunes: pant = pantalón, sud = sudadera, chaq = chaqueta, jard = jardinera, cami = camibuso, cam = camiseta, T = talla, ab = abono, canc = cancelado, deb = debe, entr = entregado.
 Responda SOLO con un objeto JSON con esta forma:
-{"legible": true, "recibo": "número del recibo o del talonario", "fecha": "AAAA-MM-DD", "cliente": "", "telefono": "", "direccion": "", "vendedor": "nombre o firma del vendedor si se lee", "telefono2": "", "curso": "número del curso, ej 601", "grado": "uno de los grados posibles o lo escrito", "items": [{"prenda": "id del catálogo", "texto": "lo que dice el recibo", "talla": "", "cantidad": 1, "precio": 0, "pendiente": false}], "total": 0, "suma_renglones": 0, "descuento": 0, "facturas_familia": 0, "total_familia": 0, "abono": 0, "medio": "Efectivo|Nequi|Daviplata|", "cancelado": false, "entregado": false, "notas": "", "dudas": "qué no se pudo leer con seguridad"}
-Reglas: use el id del catálogo que mejor corresponda; si no corresponde a ninguno deje "prenda" vacío y copie lo escrito en "texto". Montos en pesos como número entero sin puntos (85.000 → 85000; 85 → 85000 si es claramente un precio en miles). Si no aparece el año use ${today().slice(0,4)}. Si un dato no se lee con seguridad déjelo vacío y explíquelo en "dudas". Ponga "legible": false si no puede leer la mayor parte del recibo. "Cancelado" o "Pagado" quiere decir que pagó todo: cancelado true y abono igual al total. "Entregado" quiere decir entregado true. Si dice "Abono" use ese valor como abono. Si "Vr UNIT" está vacío, use Vr TOTAL dividido por la cantidad. Revise que la suma de los renglones dé el TOTAL; si no da, explíquelo en "dudas". "pendiente": true solo en los renglones que tienen la P al lado. El grado sale del curso: 601 → 6°, 1102 → 11°, 305 → 3°. Si el descuento se refiere al total de varias facturas, ponga en "descuento" el valor del descuento, en "facturas_familia" cuántas facturas y en "total_familia" lo que suman. Copie en "notas" lo que esté escrito cruzado. No invente datos.`;
+{"legible": true, "recibo": "número del recibo o del talonario", "fecha": "AAAA-MM-DD", "cliente": "", "telefono": "", "direccion": "", "vendedor": "nombre o firma del vendedor si se lee", "telefono2": "", "curso": "número del curso, ej 601", "grado": "uno de los grados posibles o lo escrito", "items": [{"prenda": "id del catálogo", "texto": "lo que dice el recibo", "talla": "", "cantidad": 1, "precio": 0, "pendiente": false}], "total": 0, "suma_renglones": 0, "descuento": 0, "facturas_familia": 0, "total_familia": 0, "abono": 0, "medio": "Efectivo|Nequi|Daviplata|", "cancelado": false, "entregado": false, "notas": "", "dudas": "qué no se pudo leer con seguridad", "inseguro": ["campos que leyó con poca seguridad, por ejemplo: cliente, telefono, telefono2, curso, recibo, fecha, total, descuento, item 3"]}
+Reglas: use el id del catálogo que mejor corresponda; si no corresponde a ninguno deje "prenda" vacío y copie lo escrito en "texto". Montos en pesos como número entero sin puntos (85.000 → 85000; 85 → 85000 si es claramente un precio en miles). Si no aparece el año use ${today().slice(0,4)}. Si un dato no se lee con seguridad déjelo vacío y explíquelo en "dudas". Ponga "legible": false si no puede leer la mayor parte del recibo. "Cancelado" o "Pagado" quiere decir que pagó todo: cancelado true y abono igual al total. "Entregado" quiere decir entregado true. Si dice "Abono" use ese valor como abono. Si "Vr UNIT" está vacío, use Vr TOTAL dividido por la cantidad. Lea la tabla renglón por renglón, de arriba hacia abajo, sin saltarse ninguno: para cada renglón lea CANT., el ARTÍCULO con su talla y el Vr TOTAL; si hay Vr UNIT revise que cantidad × Vr UNIT = Vr TOTAL. En "precio" ponga el valor POR UNIDAD. En "inseguro" liste solo los campos o renglones ("item N", contando desde 1) donde la letra no es clara; si todo se lee bien, deje la lista vacía. Revise que la suma de los renglones dé el TOTAL; si no da, explíquelo en "dudas". "pendiente": true solo en los renglones que tienen la P al lado. El grado sale del curso: 601 → 6°, 1102 → 11°, 305 → 3°. Si el descuento se refiere al total de varias facturas, ponga en "descuento" el valor del descuento, en "facturas_familia" cuántas facturas y en "total_familia" lo que suman. Copie en "notas" lo que esté escrito cruzado. No invente datos.`;
   if(viaGas){
     try{ const r=await fetch(gasURL,{method:'POST',body:JSON.stringify({op:'leer',img:await blobB64(img),prompt,nombre:(file.name||'recibo').replace(/\.[^.]+$/,'')})}); const x=await r.json();
       if(x.foto) b.fotoD=x.foto;
