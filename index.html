@@ -298,6 +298,18 @@ h1{position:relative;padding-bottom:8px}h1::after{content:"";position:absolute;l
 .ci.dudoso{outline:2px solid #E0A800;outline-offset:2px;border-radius:10px;background:#FFF8E1}
 .pq{display:flex;flex-direction:column;align-items:flex-end;gap:4px;margin:4px 0}.pq span{font-size:11.5px;font-weight:700;color:var(--warn)}
 .pq button{border:1.5px solid #E0A800;background:#fff;color:var(--warn);border-radius:8px;font:800 12.5px 'Barlow Condensed',sans-serif;padding:3px 8px;cursor:pointer;white-space:nowrap}
+.estseg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 12px}
+.estseg button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;text-align:left;border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 14px;cursor:pointer;font:inherit;color:inherit;box-shadow:var(--shadow)}
+.estseg b{grid-row:1/3;font:800 34px/1 'Barlow Condensed',sans-serif}
+.estseg span{font:800 17px/1.1 'Barlow Condensed',sans-serif}.estseg small{font-size:12px;color:var(--muted);font-weight:600}
+.estseg .pend b,.estseg .pend span{color:#B86E00}.estseg .done b,.estseg .done span{color:var(--ok)}
+.estseg .pend.on{border-color:#E0A800;background:#FFF8E1}.estseg .done.on{border-color:#9BD3B0;background:#F1FAF4}
+.oc.pend{border-left-color:#E0A800}
+.oc.done{border-left-color:#1F9D55;background:#FBFDFB}.oc.done .nm,.oc.done .amt b{opacity:.75}
+.items.falta{border-top:1px dashed #F0C36D;font-weight:700;color:#5C3B00}
+.items.falta .fl{display:block;font:800 12px 'Barlow',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#B86E00;margin-bottom:2px}
+.items.yaent{border-top:0;padding-top:0;font-size:13px;color:var(--muted)}
+.items.ok-line{color:var(--ok);font-weight:700;border-top-color:#CFE9D9}
 </style>
 <style id="printCss">
 @page{size:letter;margin:12mm}
@@ -375,7 +387,7 @@ const KITS = [{"id": "k0", "nombre": "Diario niña 0° a 2°", "piezas": ["bata"
 const TALLAS_COT = ['4','6','8','10','12','14','16','S','M','L','XL','XXL'];
 function tallaPara(pid, t){ const p=prenda(pid); if(!p) return null; if(p.tallas[t]!=null && Number(p.tallas[t])>0) return t; const m={S:'28',M:'30',L:'32',XL:'34',XXL:'36'}[t]; return m && p.tallas[m]!=null && Number(p.tallas[m])>0 ? m : null; }
 function cotizar(kit, t){ const lineas=[]; for(const pid of kit.piezas){ const p=prenda(pid); const tt=tallaPara(pid,t); if(!p||!tt) return null; lineas.push({prenda:pid,nombre:p.nombre,talla:tt,precio:Number(p.tallas[tt])}); } return {lineas,total:lineas.reduce((a,l)=>a+l.precio,0)}; }
-const S = { cotTalla:'10', pedidos:new Map(), catalogo:clone(CATALOGO_BASE), stock:{}, tab:'pedidos', filtro:'todos', q:'', desde:today(), hasta:today(), modalId:null, modalKind:null };
+const S = { cotTalla:'10', pedidos:new Map(), catalogo:clone(CATALOGO_BASE), stock:{}, tab:'pedidos', filtro:'entregar', q:'', desde:today(), hasta:today(), modalId:null, modalKind:null };
 let db = null, downloads = null, sampleFn = null, assetsCap = null, canImages = false, mcpCap = null;
 S.gs = {};
 S.borradores = new Map();
@@ -497,11 +509,13 @@ function viewPedidos(){
       <div id="revision"></div>
       <div class="stats" id="stats"></div>
       <div class="search">${IC_SEARCH}<input type="search" id="q" placeholder="Buscar nombre, teléfono, grado o número" aria-label="Buscar"></div>
-      <div class="chips" id="chips">${[['todos','Todos'],['agenda','Agenda'],['entregar','Por entregar'],['saldo','Deben'],['hoy','De hoy'],['entregados','Entregados']].map(([k,l])=>`<button type="button" class="chip" data-f="${k}">${l}</button>`).join('')}</div>
+      <div class="estseg" id="estSeg"></div>
+      <div class="chips" id="chips">${[['agenda','Agenda'],['saldo','Deben'],['hoy','De hoy'],['todos','Todos']].map(([k,l])=>`<button type="button" class="chip" data-f="${k}">${l}</button>`).join('')}</div>
       <div class="list" id="lista"></div>
       <div style="margin-top:16px" class="toolbar"><button type="button" class="btn sec sm" id="btnPrint2">Imprimir pedidos</button><button type="button" class="btn sec sm" id="btnExcel">Descargar informe en Excel</button><button type="button" class="btn sec sm" id="btnGS">Google Sheets</button></div></div>`;
     $('#q').value=S.q;
     $('#q').addEventListener('input', e=>{ S.q=e.target.value; listaPedidos(); });
+    $('#estSeg').addEventListener('click', e=>{ const b=e.target.closest('[data-f]'); if(b){ S.filtro=b.dataset.f; listaPedidos(); } });
     $('#chips').addEventListener('click', e=>{ const b=e.target.closest('[data-f]'); if(b){ S.filtro=b.dataset.f; listaPedidos(); } });
     $('#btnNuevo').onclick=()=>nuevoPedido(); $('#btnPrint2').onclick=menuImprimir; $('#btnExcel').onclick=informeExcel; $('#btnGS').onclick=ajustesSheets; $('#btnFotos').onclick=subirRecibos;
   }
@@ -515,16 +529,22 @@ function filtrar(list,f,q){ const h=today(); q=(q||'').trim().toLowerCase(); ret
   if(f==='agenda'&&!(o.recoger&&o.recoger.fecha&&c.entrega!=='Entregado')) return false;
   if(f==='entregar'&&c.entrega==='Entregado') return false; if(f==='saldo'&&c.saldo<=0) return false; if(f==='entregados'&&c.entrega!=='Entregado') return false; if(f==='hoy'&&o.fecha!==h) return false;
   if(q){ const hay=[o.cliente,o.telefono,o.telefono2,o.curso,o.grado,'#'+o.num,'recibo '+(o.recibo||''),o.recibo||''].join(' ').toLowerCase(); if(!hay.includes(q)) return false; } return true; }); }
+function diasDesde(f){ if(!f) return 0; const [y,m,d]=String(f).split('-').map(Number); return Math.max(0,Math.round((new Date(new Date().toDateString())-new Date(y,m-1,d))/864e5)); }
 function listaPedidos(){
   document.querySelectorAll('#chips .chip').forEach(b=>b.classList.toggle('on', b.dataset.f===S.filtro));
-  let list=filtrar(ordenados(),S.filtro,S.q); const el=$('#lista');
+  const todos=ordenados(); const nP=todos.filter(o=>calc(o).entrega!=='Entregado').length, nE=todos.length-nP;
+  const nPr=todos.reduce((a,o)=>a+(o.items||[]).reduce((x,i)=>x+Math.max(0,num(i.cant)-num(i.entregado)),0),0);
+  if($('#estSeg')) $('#estSeg').innerHTML=`<button type="button" data-f="entregar" class="pend ${S.filtro==='entregar'?'on':''}"><b>${nP}</b><span>Pendientes</span><small>${nPr} prenda${nPr===1?'':'s'} por entregar</small></button><button type="button" data-f="entregados" class="done ${S.filtro==='entregados'?'on':''}"><b>${nE}</b><span>Entregados</span><small>completos</small></button>`;
+  let list=filtrar(todos,S.filtro,S.q); const el=$('#lista');
+  if(S.filtro==='entregar') list.sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))||num(a.num)-num(b.num));
   if(S.filtro==='agenda'){ list.sort((a,b)=>String(a.recoger.fecha).localeCompare(String(b.recoger.fecha))); if(!list.length){ el.innerHTML='<div class="empty"><b>Agenda vacía</b>Cuando avise por WhatsApp que un pedido está listo y ponga el día para recoger, aparece aquí por fecha.</div>'; return; } }
   if(!list.length){ el.innerHTML = S.pedidos.size ? '<div class="empty"><b>Nada por aquí</b>No hay pedidos con ese filtro.</div>' : '<div class="empty"><b>Todavía no hay pedidos</b>Toque “Nuevo pedido” para anotar el primero.</div>'; return; }
   let ultimoDia='';
-  el.innerHTML = list.map(o=>{ const c=calc(o); let cab=''; if(S.filtro==='agenda'&&o.recoger.fecha!==ultimoDia){ ultimoDia=o.recoger.fecha; const h=today(); cab=`<div class="agdia ${ultimoDia<h?'tarde':ultimoDia===h?'hoy':''}">${ultimoDia===h?'Hoy · ':''}${esc(fechaLarga(ultimoDia))}${ultimoDia<h?' · ya pasó':''}</div>`; } return cab+`<button type="button" class="oc" data-id="${esc(o.id)}">
+  el.innerHTML = list.map(o=>{ const c=calc(o); let cab=''; if(S.filtro==='agenda'&&o.recoger.fecha!==ultimoDia){ ultimoDia=o.recoger.fecha; const h=today(); cab=`<div class="agdia ${ultimoDia<h?'tarde':ultimoDia===h?'hoy':''}">${ultimoDia===h?'Hoy · ':''}${esc(fechaLarga(ultimoDia))}${ultimoDia<h?' · ya pasó':''}</div>`; } const ent=c.entrega==='Entregado'; const dd=diasDesde(o.fecha); return cab+`<button type="button" class="oc ${ent?'done':'pend'}" data-id="${esc(o.id)}">
     <div><div class="nm"><small>${o.recibo?"Recibo "+esc(o.recibo):"#"+esc(o.num)}</small>${esc(o.cliente)}${o.revisar?' <span class="pl warn">Revisar</span>':''}</div><div class="meta">${esc(gradoTxt(o)||'Sin grado')} · ${esc(tels(o)||'Sin teléfono')} · ${esc(fdate(o.fecha))}</div></div>
     <div class="amt"><b>${money(c.total)}</b><div style="color:${c.saldo>0?'var(--red)':'var(--ok)'}">${c.saldo>0?'Debe '+money(c.saldo):'Pagado'}</div></div>
-    <div class="items">${(o.items||[]).map(i=>(num(i.entregado)<num(i.cant)&&i.pendiente?'<b class="pmark">P</b> ':'')+esc(num(i.cant)+' '+i.nombre+' T'+i.talla)).join(' · ')}</div>
+    ${ent?`<div class="items ok-line">✓ Todo entregado${(()=>{ const fs=(o.items||[]).map(i=>i.fechaEntrega).filter(Boolean).sort(); return fs.length?' · '+esc(fdate(fs[fs.length-1])):''; })()}</div>`
+      :`<div class="items falta"><span class="fl">Falta entregar${dd>0?` · hace ${dd} día${dd===1?'':'s'}`:' · de hoy'}</span>${esc(pendientesTexto(o))}</div>${(o.items||[]).some(i=>num(i.entregado)>0)?`<div class="items yaent">Ya entregado: ${esc((o.items||[]).filter(i=>num(i.entregado)>0).map(i=>num(i.entregado)+' '+i.nombre+' T'+i.talla).join(', '))}</div>`:''}`}
     <div class="pills">${pills(c)}${hermanosDe(o).length?'<span class="pl fam">Hermanos</span>':''}${o.recoger&&o.recoger.fecha&&c.entrega!=='Entregado'?`<span class="pl cal">Recoge ${esc(fechaCorta(o.recoger.fecha))}</span>`:''}</div></button>`; }).join('');
 }
 function textoCot(kit,t,q){ return 'Uniformes Mery Calderón · Centro Don Bosco\n'+kit.nombre+' · talla '+t+'\n'+q.lineas.map(l=>'- '+l.nombre+' (T'+l.talla+'): '+money(l.precio)).join('\n')+'\nTotal: '+money(q.total)+'\nSepare con abono · Efectivo, Nequi o Daviplata\nWhatsApp 317 470 3740 · 311 269 4261'; }
@@ -840,7 +860,7 @@ function revisionView(){
     <details ${n<=6?'open':''}><summary>Ver la lista</summary><div class="list" style="margin-top:10px">${bs.map(b=>{ const d=b.datos||{}; const st=b.estado==='leyendo'?'<span class="pl n">Leyendo la foto…</span>':b.estado==='leido'?'<span class="pl ok">Listo para revisar</span>':b.estado==='ilegible'?'<span class="pl bad">No se entendió la letra</span>':b.estado==='manual'?'<span class="pl warn">Pasar a mano</span>':'<span class="pl bad">No se pudo leer</span>';
       return `<div class="ci" style="grid-template-columns:64px minmax(0,1fr);background:#FFFDF7;border:1px solid var(--line)">${imgTag(b,'width:64px;height:64px;object-fit:cover;border-radius:8px','Recibo')||'<div style="width:64px;height:64px;border-radius:8px;background:var(--soft)"></div>'}
         <div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(d.recibo?'Recibo '+d.recibo:(b.archivo||'Recibo'))}</b>${st}</div>
-        <div class="meta" style="color:var(--muted);font-size:13px">${esc([d.cliente,d.grado,(d.items||[]).length?((d.items.length===1?'1 prenda':d.items.length+' prendas')):'',d.total?'Total '+money(d.total):''].filter(Boolean).join(' · '))}</div>${(()=>{ if(b.estado!=='leido') return d.dudas?`<div class="meta" style="font-size:12.5px;color:var(--warn)">${esc(d.dudas)}</div>`:''; const sm=(d.items||[]).reduce((a,it)=>a+num(it.precio)*Math.max(1,num(it.cantidad)||1),0); return num(d.total)?`<div class="meta" style="font-size:12.5px;font-weight:700;color:${sm===num(d.total)?'var(--ok)':'var(--warn)'}">${sm===num(d.total)?'✓ La suma cuadra con el total':'! Las prendas suman '+money(sm)}</div>`:''; })()}
+        <div class="meta" style="color:var(--muted);font-size:13px">${esc([d.cliente,d.grado,(d.items||[]).length?((d.items.length===1?'1 prenda':d.items.length+' prendas')):'',d.total?'Total '+money(d.total):''].filter(Boolean).join(' · '))}</div>${(()=>{ if(b.estado!=='leido') return d.dudas?`<div class="meta" style="font-size:12.5px;color:var(--warn)">${esc(d.dudas)}</div>`:''; const sm=(d.items||[]).reduce((a,it)=>a+num(it.precio)*Math.max(1,num(it.cantidad)||1),0); const np=(d.items||[]).filter(it=>!entDe(it,d)).length; return (num(d.total)?`<div class="meta" style="font-size:12.5px;font-weight:700;color:${sm===num(d.total)?'var(--ok)':'var(--warn)'}">${sm===num(d.total)?'✓ La suma cuadra con el total':'! Las prendas suman '+money(sm)}</div>`:'')+((d.items||[]).length?(np?`<span class="pl warn" style="margin-top:4px;display:inline-block">Pendiente: ${np} prenda${np===1?'':'s'}</span>`:`<span class="pl ok" style="margin-top:4px;display:inline-block">Todo entregado</span>`):''); })()}
         ${b.estado==='leyendo'?'':`<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${pset.has(b.id)?'<span class="pl ok">Perfecto</span>':''}<button type="button" class="btn sm" data-rev="${esc(b.id)}">${b.estado==='leido'?'Revisar':'Pasar a mano'}</button><button type="button" class="btn danger sm" data-desc="${esc(b.id)}">Descartar</button></div>`}</div></div>`; }).join('')}</div></details></section>`;
   hidratarFotos(el);
   if($('#revStart')) $('#revStart').onclick=()=>{ const l=revisionLista(); const first=l.find(b=>!pset.has(b.id))||l[0]; if(first) revisarBorrador(first.id); };
