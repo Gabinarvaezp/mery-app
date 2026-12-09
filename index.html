@@ -428,10 +428,10 @@ function pills(c){
 }
 
 /* ---------- Guardado ---------- */
-function guardarPedido(o){ o.actualizado=new Date().toISOString(); S.pedidos.set(o.id,o); render(); programarSync(); if(db) return enqueue('p/'+o.id, ()=>db.collection('pedidos').doc(o.id).set(clone(o))); saveLocal(); }
-function borrarPedido(id){ S.pedidos.delete(id); render(); if(db) return enqueue('p/'+id, ()=>db.collection('pedidos').doc(id).delete()); saveLocal(); }
-function guardarStock(){ programarSync(); if(db) return enqueue('stock', ()=>db.doc('config/existencias').set({stock:clone(S.stock)})); saveLocal(); }
-function guardarCatalogo(){ if(db) return enqueue('precios', ()=>db.doc('config/precios2027').set({catalogo:clone(S.catalogo)})); saveLocal(); }
+function guardarPedido(o){ o.actualizado=new Date().toISOString(); S.pedidos.set(o.id,o); render(); programarSync(); if(gasURL&&!db){ gasPush({op:'put',k:'p:'+o.id,v:clone(o)}); } if(db) return enqueue('p/'+o.id, ()=>db.collection('pedidos').doc(o.id).set(clone(o))); saveLocal(); }
+function borrarPedido(id){ S.pedidos.delete(id); render(); if(gasURL&&!db){ gasPush({op:'del',k:'p:'+id}); } if(db) return enqueue('p/'+id, ()=>db.collection('pedidos').doc(id).delete()); saveLocal(); }
+function guardarStock(){ programarSync(); if(gasURL&&!db){ gasPush({op:'put',k:'stock',v:clone(S.stock)}); } if(db) return enqueue('stock', ()=>db.doc('config/existencias').set({stock:clone(S.stock)})); saveLocal(); }
+function guardarCatalogo(){ if(gasURL&&!db){ gasPush({op:'put',k:'catalogo',v:clone(S.catalogo)}); } if(db) return enqueue('precios', ()=>db.doc('config/precios2027').set({catalogo:clone(S.catalogo)})); saveLocal(); }
 
 /* ---------- Vistas ---------- */
 function render(){
@@ -929,6 +929,7 @@ async function sincronizar(manual){
   finally{ syncing=false; if(S.modalKind==='gs') ajustesSheets(); }
 }
 function ajustesSheets(){
+  if(!mcpCap) return ajustesHoja();
   const g=S.gs||{};
   openModal(top('Google Sheets')+`<div class="sh-body">
     <div class="step"><p style="margin:0 0 10px">La app copia todo a una hoja de Google: resumen, pedidos, prendas, pagos, pendientes, inventario y precios. Así lo puede ver desde cualquier lado.</p>
@@ -942,6 +943,60 @@ function ajustesSheets(){
     <div class="sh-foot"><span></span><button type="button" class="btn" id="gsGo">Sincronizar ahora</button></div>`,'gs');
   $('#gsGo').onclick=()=>{ const id=sheetsIdDe($('#gsLink').value); if(!id){ toast('Pegue el enlace completo de la hoja de Google'); return; }
     if(!S.gs||S.gs.id!==id) S.gs={id,rows:{}}; S.gs.auto=$('#gsAuto').checked; guardarSheetsCfg(); sincronizar(true); };
+}
+
+
+/* ---------- Conexión con hoja de Google (versión GitHub) ---------- */
+const GAS_CODE = "/* Uniformes Mery Calder\u00f3n \u00b7 conexi\u00f3n de la app con esta hoja de Google.\n   Pegue este c\u00f3digo en Extensiones > Apps Script, guarde e implemente como \"Aplicaci\u00f3n web\". */\nconst DATOS = '_datos';\nconst ORDEN = ['Resumen','Pedidos','Pendientes','Prendas','Pagos','Inventario','Precios'];\n\nfunction hoja_(n) { const ss = SpreadsheetApp.getActive(); return ss.getSheetByName(n) || ss.insertSheet(n); }\n\nfunction leer_() {\n  const sh = hoja_(DATOS);\n  if (!sh.isSheetHidden()) sh.hideSheet();\n  const v = sh.getLastRow() ? sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues() : [];\n  const out = { pedidos: [], stock: null, catalogo: null };\n  v.forEach(r => {\n    const k = String(r[0] || ''); if (!k) return;\n    try {\n      const o = JSON.parse(r.slice(1).join(''));\n      if (k.indexOf('p:') === 0) out.pedidos.push(o);\n      else if (k === 'stock') out.stock = o;\n      else if (k === 'catalogo') out.catalogo = o;\n    } catch (e) {}\n  });\n  return out;\n}\n\nfunction fila_(sh, k) {\n  const n = sh.getLastRow(); if (!n) return 0;\n  const ks = sh.getRange(1, 1, n, 1).getValues();\n  for (let i = 0; i < n; i++) if (String(ks[i][0]) === k) return i + 1;\n  return 0;\n}\n\nfunction poner_(k, v) {\n  const sh = hoja_(DATOS); const j = JSON.stringify(v); const partes = [];\n  for (let i = 0; i < j.length; i += 40000) partes.push(j.slice(i, i + 40000));\n  const r = fila_(sh, k) || sh.getLastRow() + 1;\n  if (sh.getLastColumn() > 1) sh.getRange(r, 2, 1, sh.getLastColumn() - 1).clearContent();\n  sh.getRange(r, 1, 1, partes.length + 1).setValues([[k].concat(partes)]);\n}\n\nfunction quitar_(k) { const sh = hoja_(DATOS); const r = fila_(sh, k); if (r) sh.deleteRow(r); }\n\nfunction tablas_(t) {\n  const ss = SpreadsheetApp.getActive();\n  ORDEN.forEach((nombre, i) => {\n    const filas = t[nombre]; if (!filas || !filas.length) return;\n    const w = Math.max.apply(null, filas.map(f => f.length));\n    const vals = filas.map(f => { const x = f.map(c => c == null ? '' : c); while (x.length < w) x.push(''); return x; });\n    let sh = ss.getSheetByName(nombre); const nueva = !sh;\n    if (nueva) sh = ss.insertSheet(nombre, i);\n    sh.clearContents();\n    sh.getRange(1, 1, vals.length, w).setValues(vals);\n    if (nueva) {\n      sh.getRange(1, 1, 1, w).setFontWeight('bold').setFontColor('#FFFFFF').setBackground('#14254A');\n      sh.setFrozenRows(1); sh.setTabColor('#C8102E');\n    }\n  });\n  const h1 = ss.getSheetByName('Hoja 1') || ss.getSheetByName('Sheet1');\n  if (h1 && h1.getLastRow() === 0 && ss.getSheets().length > 2) ss.deleteSheet(h1);\n}\n\nfunction json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\n\nfunction doGet() {\n  const d = leer_(); d.ok = true; d.url = SpreadsheetApp.getActive().getUrl(); return json_(d);\n}\n\nfunction doPost(e) {\n  const lock = LockService.getScriptLock(); lock.waitLock(20000);\n  try {\n    const b = JSON.parse(e.postData.contents);\n    (b.ops || [b]).forEach(op => {\n      if (op.op === 'put') poner_(op.k, op.v);\n      else if (op.op === 'del') quitar_(op.k);\n      else if (op.op === 'tablas') tablas_(op.v || {});\n    });\n    return json_({ ok: true });\n  } catch (err) {\n    return json_({ ok: false, error: String(err) });\n  } finally { lock.releaseLock(); }\n}\n";
+const GAS_KEY='umc_gas_url', OUT_KEY='umc_gas_outbox';
+let gasURL = (()=>{ try{ return localStorage.getItem(GAS_KEY)||''; }catch(e){ return ''; } })();
+let gasOut = (()=>{ try{ return JSON.parse(localStorage.getItem(OUT_KEY)||'[]'); }catch(e){ return []; } })();
+let gasBusy=false, gasTabT=null, gasHoja='', gasEstado='';
+function gasGuardarOut(){ try{ localStorage.setItem(OUT_KEY, JSON.stringify(gasOut)); }catch(e){} }
+function gasNota(t){ gasEstado=t; const n=$('#syncNote'); if(n) n.textContent=t; }
+function gasPush(op){ gasOut=gasOut.filter(x=>!(x.k&&x.k===op.k)); gasOut.push(op); gasGuardarOut(); gasFlush(); clearTimeout(gasTabT); gasTabT=setTimeout(()=>gasPushTablas(),6000); }
+function gasPushTablas(){ if(!gasURL) return; gasOut=gasOut.filter(x=>x.op!=='tablas'); gasOut.push({op:'tablas',v:tablasSheets()}); gasGuardarOut(); gasFlush(); }
+async function gasFlush(){
+  if(!gasURL||gasBusy||!gasOut.length) return; gasBusy=true; const lote=gasOut.slice();
+  try{ const r=await fetch(gasURL,{method:'POST',body:JSON.stringify({ops:lote})}); const d=await r.json(); if(!d.ok) throw new Error(d.error||'error');
+    gasOut=gasOut.filter(x=>!lote.includes(x)); gasGuardarOut(); gasNota('Guardado en la hoja de Google · '+new Date().toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'})); }
+  catch(e){ gasNota('Sin conexión con la hoja: se guarda en este equipo y se envía apenas haya internet.'); }
+  finally{ gasBusy=false; if(gasOut.length && !gasOut.every(x=>lote.includes(x))) setTimeout(gasFlush,500); }
+}
+async function gasCargar(primera){
+  if(!gasURL||gasOut.length||gasBusy) return;
+  try{ const r=await fetch(gasURL+(gasURL.includes('?')?'&':'?')+'t='+Date.now()); const d=await r.json(); if(!d.ok) throw new Error('respuesta');
+    gasHoja=d.url||gasHoja;
+    if(primera && !(d.pedidos||[]).length && S.pedidos.size){ S.pedidos.forEach(o=>gasOut.push({op:'put',k:'p:'+o.id,v:clone(o)})); gasOut.push({op:'put',k:'stock',v:clone(S.stock)},{op:'put',k:'catalogo',v:clone(S.catalogo)}); gasGuardarOut(); gasFlush(); gasPushTablas(); gasNota('Subiendo los pedidos de este equipo a la hoja…'); return; }
+    if(gasOut.length||gasBusy) return;
+    S.pedidos=new Map((d.pedidos||[]).map(o=>[o.id,o])); if(d.stock) S.stock=d.stock; if(Array.isArray(d.catalogo)&&d.catalogo.length) S.catalogo=d.catalogo;
+    saveLocal(); gasNota('Conectado a la hoja de Google · al día');
+    if(!S.modalKind && !(document.activeElement&&document.activeElement.matches('input,select'))) render();
+    if(primera) gasPushTablas();
+  }catch(e){ gasNota('No se pudo leer la hoja de Google. Revise internet.'); }
+}
+function gasIniciar(){ gasCargar(true); setInterval(()=>{ if(gasOut.length) gasFlush(); else gasCargar(false); },30000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) gasCargar(false); }); }
+function ajustesHoja(){
+  openModal(top('Conectar con hoja de Google')+`<div class="sh-body">
+    <div class="step"><p style="margin:0 0 12px">Cada pedido, abono, entrega y cambio de inventario queda guardado en una hoja de Google. Se ve igual en todos los celulares que usen la app y la hoja siempre está al día.</p>
+      <ol style="margin:0 0 14px;padding-left:20px;line-height:1.7">
+        <li>Cree una hoja nueva en <b>sheets.google.com</b> (ej. “Pedidos Uniformes”).</li>
+        <li>En la hoja: <b>Extensiones › Apps Script</b>. Borre lo que aparece y pegue el código (botón de abajo). Toque <b>Guardar</b>.</li>
+        <li><b>Implementar › Nueva implementación</b>. En tipo elija <b>Aplicación web</b>. “Ejecutar como”: <b>Yo</b>. “Quién tiene acceso”: <b>Cualquier usuario</b>. Toque <b>Implementar</b> y acepte los permisos.</li>
+        <li>Copie la <b>URL de la aplicación web</b> (termina en /exec) y péguela aquí.</li></ol>
+      <button type="button" class="btn navy wide" id="hjCopy">Copiar código</button></div>
+    <div class="step"><label for="hjUrl">URL de la aplicación web</label><input id="hjUrl" value="${esc(gasURL)}" placeholder="https://script.google.com/macros/s/…/exec">
+      ${gasEstado?`<div class="note" style="margin-top:10px">${esc(gasEstado)}</div>`:''}
+      ${gasHoja?`<a class="btn sec sm" style="margin-top:10px" href="${esc(gasHoja)}" target="_blank" rel="noopener">Abrir la hoja</a>`:''}
+      ${gasURL?`<button type="button" class="btn danger sm" id="hjOff" style="margin-top:10px;margin-left:6px">Desconectar este equipo</button>`:''}
+      <div class="note" style="margin-top:10px">Esta URL es como una llave: compártala solo con quien vaya a usar la app.</div></div></div>
+    <div class="sh-foot"><span></span><button type="button" class="btn" id="hjGo">Conectar</button></div>`,'hoja');
+  $('#hjCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(GAS_CODE); toast('Código copiado'); }catch(e){ const t=document.createElement('textarea'); t.value=GAS_CODE; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); toast('Código copiado'); } };
+  if($('#hjOff')) $('#hjOff').onclick=e=>confirmar(e.currentTarget,()=>{ gasURL=''; try{ localStorage.removeItem(GAS_KEY); }catch(_){} closeModal(); gasNota('Guardado solo en este dispositivo.'); });
+  $('#hjGo').onclick=async()=>{ const u=$('#hjUrl').value.trim(); if(!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u)){ toast('Pegue la URL que termina en /exec'); return; }
+    $('#hjGo').textContent='Conectando…';
+    try{ const r=await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now()); const d=await r.json(); if(!d.ok) throw 0; }catch(e){ $('#hjGo').textContent='Conectar'; toast('No respondió. Revise que el acceso sea “Cualquier usuario”.'); return; }
+    const nuevo=!gasURL; gasURL=u; try{ localStorage.setItem(GAS_KEY,u); }catch(e){} closeModal(); toast('Conectado a la hoja de Google'); if(nuevo) gasIniciar(); else gasCargar(true); };
 }
 
 /* ---------- Inventario fácil ---------- */
@@ -1060,7 +1115,7 @@ function menuImprimir(){
   $('#iExcel').onclick=informeExcel;
   $('#iCue').onclick=()=>{ S.desde=$('#iDesde').value||today(); S.hasta=$('#iHasta').value||today(); imprimir(htmlCuentas()); };
 }
-async function descargar(nombre, data){ if(!downloads){ toast('La descarga no está disponible aquí.'); return; } try{ await downloads.save({filename:nombre, data}); }catch(e){ toast('No se descargó el archivo.'); } }
+async function descargar(nombre, data){ if(!downloads){ try{ const b=data instanceof Blob?data:new Blob([data],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=nombre; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500); }catch(e){ toast('No se descargó el archivo.'); } return; } try{ await downloads.save({filename:nombre, data}); }catch(e){ toast('No se descargó el archivo.'); } }
 
 document.querySelector('.nav').addEventListener('click', e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; S.tab=b.dataset.tab; $('#view').innerHTML=''; render(); window.scrollTo(0,0); });
 document.addEventListener('click', e=>{ const pr=e.target.closest('[data-print]'); if(pr){ const k=pr.dataset.print; imprimir(k==='produccion'?htmlInventario():k==='cuentas'?htmlCuentas():k==='cotizaciones'?htmlCotizaciones():htmlPrecios()); return; }
@@ -1073,7 +1128,7 @@ async function init(){
   const [cap, dl, sm, as, mc] = await Promise.all([use('db'), use('downloads'), use('sample'), use('assets'), use('mcp')]); downloads=dl; sampleFn=sm; assetsCap=as; mcpCap=mc;
   if(sampleFn){ try{ const lim=await sampleFn.limits(); canImages=!!(lim&&lim.images); }catch(e){ canImages=false; } }
   const note=$('#syncNote');
-  if(!cap){ loadLocal(); note.textContent='Guardado solo en este dispositivo.'; render(); return; }
+  if(!cap){ loadLocal(); note.textContent=gasURL?'Conectando con la hoja de Google…':'Guardado solo en este dispositivo.'; render(); if(gasURL) gasIniciar(); return; }
   db=cap; const timer=setTimeout(()=>{ note.textContent='Todavía no se pudo conectar. Los datos pueden no estar al día.'; },10000);
   db.collection('pedidos').onSnapshot(snap=>{ S.pedidos=new Map(snap.docs.map(d=>[d.id,{...clone(d.data()),id:d.id}])); if(!snap.metadata.fromCache){ clearTimeout(timer); note.textContent=''; } if(S.modalKind!=='form') render(); else if(S.tab==='pedidos') viewPedidos(); },
     err=>{ clearTimeout(timer); note.textContent='No se pudieron cargar los pedidos.'; });
