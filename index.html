@@ -251,6 +251,20 @@ h1{position:relative;padding-bottom:8px}h1::after{content:"";position:absolute;l
 .ht{border:1.5px solid #EBBAC3;background:#FFF7F8;border-radius:10px;padding:7px 10px;display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:0 8px}
 .ht .tt{font:800 19px/1 'Barlow Condensed',sans-serif;color:var(--navy)}.ht .tn{font:800 19px/1 'Barlow Condensed',sans-serif;color:var(--red);text-align:right}
 .ht .tq{grid-column:1/-1;font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.25}
+.revfoto{position:sticky;top:-1px;z-index:6;background:#2B2B2B;border-radius:12px;margin:-4px 0 12px;overflow:hidden;cursor:zoom-in;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.revfoto img{display:block;width:100%;max-height:34vh;object-fit:contain;transition:max-height .2s}
+.revfoto.big img{max-height:78vh}.revfoto.big{cursor:zoom-out}
+.revfoto .zoom{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px}
+.chk{border:1.5px solid #F0C36D;background:#FFFAEE;border-radius:12px;padding:10px 12px;margin-bottom:14px}.chk.allok{border-color:#9BD3B0;background:#F1FAF4}
+.chk-h{font:800 17px 'Barlow Condensed',sans-serif;color:var(--warn);margin-bottom:6px}.chk.allok .chk-h{color:var(--ok)}
+.chk-r{display:flex;gap:8px;align-items:flex-start;font-size:14px;padding:3px 0}.chk-r i{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;margin-top:1px}
+.chk-r.ok i{background:var(--ok-bg);color:var(--ok)}.chk-r.no i{background:#FFE3B3;color:var(--warn)}.chk-r.no span{font-weight:600}
+.revbox{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:0 0 14px;margin-bottom:18px;overflow:hidden}
+.revbox>*:not(.rev-h){margin-left:16px;margin-right:16px}
+.rev-h{background:#B86E00;color:#fff;padding:12px 16px;margin-bottom:12px}.rev-h .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;opacity:.85}.rev-h h3{margin:0;font:800 22px/1.1 'Barlow Condensed',sans-serif;color:#fff}
+.rev-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.rev-stats div{border:1px solid var(--line);border-radius:12px;padding:8px 12px}.rev-stats b{display:block;font:800 26px/1 'Barlow Condensed',sans-serif;color:var(--navy)}.rev-stats span{font-size:12.5px;color:var(--muted);font-weight:600}
+.rev-acts{display:flex;gap:8px;flex-wrap:wrap}.rev-acts .btn{flex:1}
+.revbox summary{cursor:pointer;font-weight:700;color:var(--navy)}
 </style>
 <style id="printCss">
 @page{size:letter;margin:12mm}
@@ -547,11 +561,13 @@ const top = (t, extra='') => `<div class="sh-top"><h2>${t}</h2><div style="displ
 
 /* Nuevo / editar pedido */
 let D=null, F=null;
-function nuevoPedido(pre, extra){ D={id:uid('p'),num:siguienteNum(),recibo:'',fecha:today(),cliente:'',telefono:'',telefono2:'',curso:'',hermanos:[],direccion:'',vendedor:'',grado:'',notas:'',descuento:0,items:(pre||[]).map(l=>({id:uid('i'),prenda:l.prenda,nombre:l.nombre,talla:l.talla,cant:1,precio:l.precio,entregado:0,fechaEntrega:''})),pagos:[],creado:new Date().toISOString()}; F={nuevo:true,grupo:'kits',sel:null,talla:null,cant:1,pago:'no',abono:0,medio:'Efectivo'}; if(extra) extra(D,F); formPedido(); }
+function nuevoPedido(pre, extra, sinForm){ D={id:uid('p'),num:siguienteNum(),recibo:'',fecha:today(),cliente:'',telefono:'',telefono2:'',curso:'',hermanos:[],direccion:'',vendedor:'',grado:'',notas:'',descuento:0,items:(pre||[]).map(l=>({id:uid('i'),prenda:l.prenda,nombre:l.nombre,talla:l.talla,cant:1,precio:l.precio,entregado:0,fechaEntrega:''})),pagos:[],creado:new Date().toISOString()}; F={nuevo:true,grupo:'kits',sel:null,talla:null,cant:1,pago:'no',abono:0,medio:'Efectivo'}; if(extra) extra(D,F); if(!sinForm) formPedido(); }
 function editarPedido(id){ const o=S.pedidos.get(id); if(!o) return; D=clone(o); F={nuevo:false,grupo:'kits',sel:null,talla:null,cant:1,pago:'no',abono:0,medio:'Efectivo'}; formPedido(); }
 function formPedido(){
-  openModal(top((F.nuevo?'Nuevo pedido':'Editar pedido')+' #'+esc(D.num)) + `<div class="sh-body">
-    ${D.foto?`<div class="step"><div class="step-h"><b>Foto del recibo</b></div><a href="/_blob/${esc(D.foto)}" target="_blank" rel="noopener"><img src="/_blob/${esc(D.foto)}" alt="Foto del recibo" style="width:100%;max-height:360px;object-fit:contain;border-radius:10px;background:#F2EFEA"></a>${D._dudas?`<div class="note" style="margin:8px 0 0;color:var(--warn)">${esc(D._dudas)}</div>`:''}</div>`:''}
+  const rl=D._borrador?revisionLista():[]; const rpos=rl.findIndex(b=>b.id===D._borrador);
+  openModal(top(D._borrador?'Revisar recibo '+(rpos+1)+' de '+rl.length:(F.nuevo?'Nuevo pedido':'Editar pedido')+' #'+esc(D.num)) + `<div class="sh-body">
+    ${(D.foto||D.fotoD||fotoUrl(D))?`<div class="revfoto" id="fFoto" title="Toque para agrandar">${imgTag(D,'')}<span class="zoom">Toque para agrandar</span></div>`:''}
+    ${D._borrador?`<div id="fChecks"></div>`:''}${D._dudas&&!D._borrador?`<div class="note" style="color:var(--warn)">${esc(D._dudas)}</div>`:''}
     <div class="step"><div class="step-h"><span class="n">1</span><b>Cliente</b></div>
       <div class="g2" style="margin-bottom:12px"><div><label for="fRecibo">N° de recibo</label><input id="fRecibo" inputmode="numeric" value="${esc(D.recibo||'')}" placeholder="Número del talonario"></div><div><label for="fVend">Vendedor</label><input id="fVend" value="${esc(D.vendedor||'')}" autocomplete="off" placeholder="Quién atendió"></div></div>
       <div class="g2"><div><label for="fCliente">Nombre</label><input id="fCliente" value="${esc(D.cliente)}" autocomplete="off" placeholder="Nombre del acudiente o estudiante"></div>
@@ -576,7 +592,11 @@ function formPedido(){
       <div style="margin-top:12px"><label for="fNotas">Notas</label><input id="fNotas" value="${esc(D.notas)}" placeholder="Ej: recoge el sábado"></div>
       <div class="sum" id="fSum"></div>
     </div></div>
-    <div class="sh-foot"><div class="tot"><div class="l">Total</div><div class="v" id="fTotal">$0</div></div><button type="button" class="btn" id="fSave" style="min-width:170px">Guardar pedido</button></div>`, 'form');
+    <div class="sh-foot"><div class="tot"><div class="l">Total</div><div class="v" id="fTotal">$0</div></div>${D._borrador&&rl.length>1?`<button type="button" class="btn sec" id="fSkip">Saltar</button>`:''}<button type="button" class="btn" id="fSave" style="min-width:170px">${D._borrador?(rl.length>1?'Guardar y siguiente':'Guardar'):'Guardar pedido'}</button></div>`, 'form');
+  hidratarFotos($('#sheet'));
+  if($('#fFoto')) $('#fFoto').onclick=()=>$('#fFoto').classList.toggle('big');
+  const sigRev=()=>{ const l=revisionLista(); if(!l.length){ toast('Revisión terminada'); return; } const i=Math.max(0,rpos); const nx=l[i]||l[0]; revisarBorrador(nx.id); };
+  if($('#fSkip')) $('#fSkip').onclick=()=>{ const l=revisionLista(); const nx=l[(rpos+1)%l.length]; closeModal(); revisarBorrador(nx.id); };
   const leer=()=>{ D.recibo=$('#fRecibo').value.trim(); D.cliente=$('#fCliente').value.trim(); D.telefono=$('#fTel').value.trim(); D.telefono2=($('#fTel2')||{value:''}).value.trim(); D.curso=($('#fCurso')||{value:''}).value.trim(); D.hermanos=String(($('#fHer')||{value:''}).value).split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean); D.direccion=($('#fDir')||{value:''}).value.trim(); D.vendedor=($('#fVend')||{value:''}).value.trim(); D.fecha=$('#fFecha').value||today(); D.descuento=num($('#fDesc').value); D.notas=$('#fNotas').value.trim(); if($('#fAbono')) F.abono=num($('#fAbono').value); };
   const grupos=()=>{ document.querySelectorAll('#fGrupos button').forEach(b=>b.classList.toggle('on',b.dataset.gr===F.grupo));
     if(F.grupo==='kits'){ $('#fTiles').innerHTML=KITS.map(k=>`<button type="button" class="tile ${F.sel==='kit:'+k.id?'on':''}" data-p="kit:${k.id}">${icon(iconoDe(k.piezas[0]))}<span>${esc(k.nombre)}</span></button>`).join(''); return; }
@@ -597,7 +617,7 @@ function formPedido(){
     const c=calc(D); $('#fAbonoBox').innerHTML = F.pago==='no' ? '' : `${F.pago==='abono'?`<div><label for="fAbono">Valor del abono</label><input id="fAbono" inputmode="numeric" value="${F.abono?F.abono.toLocaleString('es-CO'):''}" placeholder="$0"></div>`:`<div><span class="lbl">Valor</span><div style="font-weight:800;font-size:20px;padding:10px 0">${money(c.total)}</div></div>`}
       <div><span class="lbl">Medio de pago</span><div class="seg" id="fMedio" style="margin:0"><button type="button" data-m="Efectivo" class="${F.medio==='Efectivo'?'on':''}">Efectivo</button><button type="button" data-m="Nequi" class="${F.medio==='Nequi'?'on':''}">Nequi</button><button type="button" data-m="Daviplata" class="${F.medio==='Daviplata'?'on':''}">Daviplata</button></div></div>`; };
   const totales=()=>{ leer(); const c=calc(D); const ab = F.nuevo ? (F.pago==='todo'?c.total:(F.pago==='abono'?F.abono:0)) : 0; const pagado=c.pagado+ab, saldo=c.total-pagado;
-    $('#fTotal').textContent=money(c.total);
+    $('#fTotal').textContent=money(c.total); if($('#fChecks')){ const b=S.borradores.get(D._borrador); $('#fChecks').innerHTML=chequeosHtml(chequeos(D,b&&b.datos)); }
     $('#fSum').innerHTML=`<div><span>Subtotal</span><span>${money(c.subtotal)}</span></div>${c.desc?`<div><span>Descuento</span><span>− ${money(c.desc)}</span></div>`:''}<div class="big"><span>Total</span><span>${money(c.total)}</span></div><div><span>Pagado</span><span>${money(pagado)}</span></div><div class="${saldo>0?'due':''}"><span>${saldo>0?'Queda debiendo':'Saldo'}</span><span>${money(Math.max(0,saldo))}</span></div>`; };
   grupos(); picker(); cart(); pago(); totales();
   const sh=$('#sheet');
@@ -628,7 +648,7 @@ function formPedido(){
     if(!D.items.length){ toast('Agregue al menos una prenda'); return; }
     if(D.items.some(i=>!num(i.precio))){ toast('Hay una prenda sin precio'); return; }
     if(F.nuevo){ const c=calc(D); const ab=F.pago==='todo'?c.total:(F.pago==='abono'?F.abono:0); if(ab>0) D.pagos.push({id:uid('g'),fecha:D.fecha,valor:ab,medio:F.medio}); }
-    const o=D; D=null; const bid=o._borrador; delete o._borrador; delete o._dudas; o.revisar=false; closeModal(); guardarPedido(o); if(bid) borrarBorrador(bid); toast((o.recibo?'Recibo '+o.recibo:'Pedido #'+o.num)+' guardado'); };
+    const o=D; D=null; const bid=o._borrador; delete o._borrador; delete o._dudas; delete o._bid; o.revisar=false; closeModal(); guardarPedido(o); if(bid){ borrarBorrador(bid); toast((o.recibo?'Recibo '+o.recibo:'Pedido #'+o.num)+' guardado'); sigRev(); return; } toast((o.recibo?'Recibo '+o.recibo:'Pedido #'+o.num)+' guardado'); };
   if(F.nuevo) setTimeout(()=>{ const f=$('#fCliente'); if(f) f.focus(); },60);
 }
 
@@ -637,7 +657,7 @@ function detalle(id, refresh){
   const o=S.pedidos.get(id); if(!o){ if(refresh) closeModal(); return; }
   const c=calc(o); const tel=String(o.telefono||'').replace(/\D/g,'');
   const html = top('Pedido #'+esc(o.num), `<button type="button" class="btn sec sm" id="dEdit">Editar</button>`) + `<div class="sh-body">
-    <div class="step"><div class="det-h">${o.recibo?`<div style="font:800 15px 'Barlow Condensed',sans-serif;color:var(--red)">RECIBO N° ${esc(o.recibo)}</div>`:''}<div style="font-weight:700;font-size:20px">${esc(o.cliente)}</div><div class="meta">${esc(gradoTxt(o)||'Sin grado')} · ${esc(tels(o)||'Sin teléfono')} · Pedido del ${esc(fdate(o.fecha))}</div>${o.direccion?`<div class="meta">${esc(o.direccion)}</div>`:''}${o.vendedor?`<div class="meta">Atendió: ${esc(o.vendedor)}</div>`:''}${o.notas?`<div class="meta">${esc(o.notas)}</div>`:''}<div class="pills" style="margin-top:6px">${pills(c)}</div>${o.foto?`<a href="/_blob/${esc(o.foto)}" target="_blank" rel="noopener" style="margin-top:8px"><img src="/_blob/${esc(o.foto)}" alt="Foto del recibo" style="width:120px;height:120px;object-fit:cover;border-radius:10px"></a>`:''}</div></div>
+    <div class="step"><div class="det-h">${o.recibo?`<div style="font:800 15px 'Barlow Condensed',sans-serif;color:var(--red)">RECIBO N° ${esc(o.recibo)}</div>`:''}<div style="font-weight:700;font-size:20px">${esc(o.cliente)}</div><div class="meta">${esc(gradoTxt(o)||'Sin grado')} · ${esc(tels(o)||'Sin teléfono')} · Pedido del ${esc(fdate(o.fecha))}</div>${o.direccion?`<div class="meta">${esc(o.direccion)}</div>`:''}${o.vendedor?`<div class="meta">Atendió: ${esc(o.vendedor)}</div>`:''}${o.notas?`<div class="meta">${esc(o.notas)}</div>`:''}<div class="pills" style="margin-top:6px">${pills(c)}</div>${(o.foto||o.fotoD)?`<a href="${esc(fotoUrl(o)||'#')}" target="_blank" rel="noopener" style="margin-top:8px;display:inline-block">${imgTag(o,'width:120px;height:120px;object-fit:cover;border-radius:10px')}</a>`:''}</div></div>
     <div class="step"><div class="step-h"><b>Entrega</b></div>
       ${(o.items||[]).map((i,ix)=>{ const done=num(i.entregado)>=num(i.cant); return `<div class="deliv">${icon(iconoDe(i.prenda))}<div><b>${i.pendiente&&!done?'<span class="pmark">P</span> ':''}${num(i.cant)} × ${esc(i.nombre)}</b><small>Talla ${esc(i.talla)} · ${money(num(i.cant)*num(i.precio))}${done&&i.fechaEntrega?' · entregado el '+esc(fdate(i.fechaEntrega)):''}</small></div><button type="button" class="tg ${done?'on':''}" data-tg="${ix}">${done?'Entregado':'Entregar'}</button></div>`; }).join('')}
       ${c.entrega!=='Entregado'?'<button type="button" class="btn navy wide" id="dAll" style="margin-top:12px">Entregar todo hoy</button>':''}
@@ -763,32 +783,65 @@ function htmlListaPendientes(){
 }
 
 /* ---------- Fotos de recibos ---------- */
-function guardarBorrador(b){ S.borradores.set(b.id,b); if(S.tab==='pedidos') revisionView(); if(db) return enqueue('b/'+b.id, ()=>db.collection('borradores').doc(b.id).set(clone(b))); }
-function borrarBorrador(id){ S.borradores.delete(id); if(S.tab==='pedidos') revisionView(); if(db) return enqueue('b/'+id, ()=>db.collection('borradores').doc(id).delete()); }
+function guardarBorrador(b){ S.borradores.set(b.id,b); if(S.tab==='pedidos') revisionView(); if(gasURL&&!db&&b.estado!=='leyendo'){ gasPush({op:'put',k:'b:'+b.id,v:clone(b)}); } if(db) return enqueue('b/'+b.id, ()=>db.collection('borradores').doc(b.id).set(clone(b))); }
+function borrarBorrador(id){ S.borradores.delete(id); delete FOTOS[id]; if(S.tab==='pedidos') revisionView(); if(gasURL&&!db){ gasPush({op:'del',k:'b:'+id}); } if(db) return enqueue('b/'+id, ()=>db.collection('borradores').doc(id).delete()); }
 function revisionView(){
   const el=$('#revision'); if(!el) return;
   const bs=[...S.borradores.values()].sort((a,b)=>String(a.creado).localeCompare(String(b.creado)));
   if(!bs.length){ el.innerHTML=''; return; }
-  const n=bs.filter(b=>b.estado!=='leyendo').length;
-  el.innerHTML=`<div class="panel" style="border-color:#E8C27A"><h3>Recibos por revisar (${n})</h3><p class="sub" style="margin:0 0 10px">Revise cada uno contra la foto antes de guardarlo. Los que no se entendieron se pasan a mano.</p>
-    <div class="list">${bs.map(b=>{ const d=b.datos||{}; const st=b.estado==='leyendo'?'<span class="pl n">Leyendo la foto…</span>':b.estado==='leido'?'<span class="pl ok">Listo para revisar</span>':b.estado==='ilegible'?'<span class="pl bad">No se entendió la letra</span>':b.estado==='manual'?'<span class="pl warn">Pasar a mano</span>':'<span class="pl bad">No se pudo leer</span>';
-      return `<div class="ci" style="grid-template-columns:64px minmax(0,1fr);background:#FFFDF7;border:1px solid var(--line)">${b.foto?`<img src="/_blob/${esc(b.foto)}" alt="Recibo" style="width:64px;height:64px;object-fit:cover;border-radius:8px">`:'<div style="width:64px;height:64px;border-radius:8px;background:var(--soft)"></div>'}
+  const n=bs.filter(b=>b.estado!=='leyendo').length, ley=bs.length-n; const perf=bs.filter(perfecto); const pset=new Set(perf.map(b=>b.id));
+  el.innerHTML=`<section class="revbox"><div class="rev-h"><div><span class="k">Recibos por revisar</span><h3>${n===1?'1 recibo':n+' recibos'} para revisar${ley?` · ${ley} leyendo…`:''}</h3></div></div>
+    <div class="rev-stats"><div><b>${perf.length}</b><span>${perf.length===1?'perfecto':'perfectos'}</span></div><div><b>${n-perf.length}</b><span>con algo por revisar</span></div></div>
+    <div class="rev-acts">${n?`<button type="button" class="btn" id="revStart">Revisar uno por uno</button>`:''}${perf.length?`<button type="button" class="btn navy" id="revPerf">${perf.length===1?'Guardar el perfecto':'Guardar los '+perf.length+' perfectos'}</button>`:''}</div>
+    <p class="note" style="margin:10px 0 12px">“Perfectos” son los que la suma da el total, todas las prendas y tallas se reconocieron, tienen número de recibo sin repetir, nombre y celular. Los demás los revisa con la foto al lado.</p>
+    <details ${n<=6?'open':''}><summary>Ver la lista</summary><div class="list" style="margin-top:10px">${bs.map(b=>{ const d=b.datos||{}; const st=b.estado==='leyendo'?'<span class="pl n">Leyendo la foto…</span>':b.estado==='leido'?'<span class="pl ok">Listo para revisar</span>':b.estado==='ilegible'?'<span class="pl bad">No se entendió la letra</span>':b.estado==='manual'?'<span class="pl warn">Pasar a mano</span>':'<span class="pl bad">No se pudo leer</span>';
+      return `<div class="ci" style="grid-template-columns:64px minmax(0,1fr);background:#FFFDF7;border:1px solid var(--line)">${imgTag(b,'width:64px;height:64px;object-fit:cover;border-radius:8px','Recibo')||'<div style="width:64px;height:64px;border-radius:8px;background:var(--soft)"></div>'}
         <div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(d.recibo?'Recibo '+d.recibo:(b.archivo||'Recibo'))}</b>${st}</div>
         <div class="meta" style="color:var(--muted);font-size:13px">${esc([d.cliente,d.grado,(d.items||[]).length?(d.items.length+' prenda(s)'):'',d.total?money(d.total):''].filter(Boolean).join(' · '))}</div>
-        ${b.estado==='leyendo'?'':`<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-rev="${esc(b.id)}">${b.estado==='leido'?'Revisar y guardar':'Pasar a mano'}</button><button type="button" class="btn danger sm" data-desc="${esc(b.id)}">Descartar</button></div>`}</div></div>`; }).join('')}</div></div>`;
+        ${b.estado==='leyendo'?'':`<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${pset.has(b.id)?'<span class="pl ok">Perfecto</span>':''}<button type="button" class="btn sm" data-rev="${esc(b.id)}">${b.estado==='leido'?'Revisar':'Pasar a mano'}</button><button type="button" class="btn danger sm" data-desc="${esc(b.id)}">Descartar</button></div>`}</div></div>`; }).join('')}</div></details></section>`;
+  hidratarFotos(el);
+  if($('#revStart')) $('#revStart').onclick=()=>{ const l=revisionLista(); const first=l.find(b=>!pset.has(b.id))||l[0]; if(first) revisarBorrador(first.id); };
+  if($('#revPerf')) $('#revPerf').onclick=e=>confirmar(e.currentTarget, guardarPerfectos);
   el.onclick=e=>{ const r=e.target.closest('[data-rev]'); if(r){ revisarBorrador(r.dataset.rev); return; } const d=e.target.closest('[data-desc]'); if(d) confirmar(d, ()=>borrarBorrador(d.dataset.desc)); };
 }
+function revisionLista(){ return [...S.borradores.values()].filter(b=>b.estado!=='leyendo').sort((a,b)=>String(a.creado).localeCompare(String(b.creado))); }
+function chequeos(D, d){
+  d=d||{}; const L=[]; const sub=(D.items||[]).reduce((a,i)=>a+num(i.cant)*num(i.precio),0); const t=num(d.total);
+  if(!(D.items||[]).length) L.push({ok:0,t:'No hay prendas'});
+  else if(t) L.push(sub===t?{ok:1,t:'Las prendas suman el total del recibo: '+money(t)}:{ok:0,t:'Las prendas suman '+money(sub)+' y el recibo dice '+money(t)});
+  else L.push({ok:0,t:'No se leyó el total del recibo para comparar'});
+  const sinP=(D.items||[]).filter(i=>!prenda(i.prenda)); L.push(sinP.length?{ok:0,t:'Prenda sin reconocer: '+sinP.map(i=>i.nombre).join(', ')}:{ok:1,t:'Todas las prendas reconocidas'});
+  const sinPr=(D.items||[]).filter(i=>!num(i.precio)); if(sinPr.length) L.push({ok:0,t:sinPr.length+' prenda(s) sin precio'});
+  const sinT=(D.items||[]).filter(i=>!String(i.talla||'').trim()); if(sinT.length) L.push({ok:0,t:sinT.length+' prenda(s) sin talla'});
+  const r=soloDig(D.recibo); const dup=r&&[...S.pedidos.values()].some(o=>o.id!==D.id&&soloDig(o.recibo)===r);
+  L.push(!r?{ok:0,t:'Falta el número del recibo'}:dup?{ok:0,t:'El recibo '+D.recibo+' ya está guardado'}:{ok:1,t:'Recibo '+D.recibo+' sin repetir'});
+  L.push(D.cliente?{ok:1,t:'Cliente: '+D.cliente}:{ok:0,t:'Falta el nombre del cliente'});
+  const tl=soloDig(D.telefono); if(!tl) L.push({ok:0,t:'Falta el celular'}); else if(tl.length!==10) L.push({ok:0,t:'El celular '+D.telefono+' no tiene 10 dígitos'});
+  if(d.dudas) L.push({ok:0,t:'Dudas al leer: '+d.dudas});
+  return L;
+}
+function chequeosHtml(L){ const mal=L.filter(c=>!c.ok).length; return `<div class="chk ${mal?'':'allok'}"><div class="chk-h">${mal?(mal===1?'1 cosa por revisar':mal+' cosas por revisar'):'Todo cuadra con el recibo'}</div>${L.map(c=>`<div class="chk-r ${c.ok?'ok':'no'}"><i>${c.ok?'✓':'!'}</i><span>${esc(c.t)}</span></div>`).join('')}</div>`; }
+function armarBorrador(b){ const sD=D, sF=F; nuevoPedido(null,(D,F)=>aplicarBorrador(b,D,F),true); const r={D,F}; D=sD; F=sF; return r; }
+function perfecto(b){ if(b.estado!=='leido') return false; const {D:x}=armarBorrador(b); return chequeos(x,b.datos).every(c=>c.ok); }
+function guardarPerfectos(){ let n=0;
+  revisionLista().forEach(b=>{ if(b.estado!=='leido') return; const {D:o,F:f}=armarBorrador(b); if(!chequeos(o,b.datos).every(c=>c.ok)) return;
+    const c=calc(o); const ab=f.pago==='todo'?c.total:(f.pago==='abono'?f.abono:0); if(ab>0) o.pagos.push({id:uid('g'),fecha:o.fecha,valor:ab,medio:f.medio});
+    delete o._borrador; delete o._dudas; delete o._bid; o.revisar=false; guardarPedido(o); borrarBorrador(b.id); n++; });
+  toast(n?n+' recibo(s) guardados':'No hay recibos perfectos para guardar'); }
 function revisarBorrador(id){
-  const b=S.borradores.get(id); if(!b) return; const d=b.datos||{};
-  nuevoPedido(null,(D,F)=>{
-    D._borrador=b.id; D.foto=b.foto||''; D._dudas=(b.estado!=='leido'?'No se entendió bien la letra de este recibo. Páselo mirando la foto. ':'')+(d.dudas?'Dudas: '+d.dudas:'');
+  const b=S.borradores.get(id); if(!b) return;
+  nuevoPedido(null,(D,F)=>aplicarBorrador(b,D,F));
+}
+function aplicarBorrador(b,D,F){ const d=b.datos||{};
+  {
+    D._borrador=b.id; D._bid=b.id; D.foto=b.foto||''; D.fotoD=b.fotoD||''; D._dudas=(b.estado!=='leido'?'No se entendió bien la letra de este recibo. Páselo mirando la foto. ':'')+(d.dudas?'Dudas: '+d.dudas:'');
     D.recibo=String(d.recibo||''); if(/^\d{4}-\d{2}-\d{2}$/.test(d.fecha||'')) D.fecha=d.fecha; D.cliente=String(d.cliente||''); D.telefono=String(d.telefono||''); D.telefono2=String(d.telefono2||''); D.curso=soloDig(d.curso); D.direccion=String(d.direccion||''); if(!D.telefono2 && /^3\d{9}$/.test(soloDig(D.direccion))){ D.telefono2=D.direccion; D.direccion=''; } D.descuento=num(d.descuento); D.vendedor=String(d.vendedor||''); D.grado=GRADOS.includes(d.grado)?d.grado:(gradoDeCurso(D.curso)||''); D.notas=String(d.notas||''); if(num(d.facturas_familia)>1) D.notas=(D.notas?D.notas+' · ':'')+'Descuento por '+num(d.facturas_familia)+' facturas (hermanos)'+(num(d.total_familia)?' que suman '+money(num(d.total_familia)):'');
     D.items=(Array.isArray(d.items)?d.items:[]).map(it=>{ const p=prenda(it.prenda); const talla=String(it.talla||''); const cant=Math.max(1,num(it.cantidad)||1); const precio=num(it.precio)|| (p?precioDe(p.id,talla):0);
       return {id:uid('i'),prenda:p?p.id:'otro',nombre:p?p.nombre:(String(it.texto||'Prenda')),talla,cant,precio,pendiente:!!it.pendiente,entregado:(d.entregado||!it.pendiente)?cant:0,fechaEntrega:(d.entregado||!it.pendiente)?D.fecha:''}; });
     if(d.cancelado){ F.pago='todo'; } else if(num(d.abono)>0){ F.pago='abono'; F.abono=num(d.abono); }
     F.medio=['Efectivo','Nequi','Daviplata'].includes(d.medio)?d.medio:'Efectivo';
     if(!D.grado && d.grado) D.notas=(D.notas?D.notas+' · ':'')+'Grado escrito: '+d.grado;
-  });
+  }
 }
 function catalogoTexto(){ return S.catalogo.map(p=>`${p.id}: ${p.nombre}${p.linea==='viejo'?' (uniforme viejo)':''} — tallas ${sortTallas(Object.keys(p.tallas||{})).join(', ')}`).join('\n'); }
 async function achicar(file){
@@ -800,7 +853,9 @@ async function leerRecibo(file, nota){
   guardarBorrador(b);
   const img=await achicar(file);
   if(assetsCap){ try{ const up=await assetsCap.upload(img,{type:'image/jpeg'}); b.foto=up.id; }catch(e){} }
-  if(!sampleFn || !canImages){ b.estado='manual'; guardarBorrador(b); return; }
+  try{ FOTOS[b.id]=URL.createObjectURL(img); }catch(e){}
+  const viaGas = !(sampleFn&&canImages) && gasURL && !db;
+  if(!(sampleFn&&canImages) && !viaGas){ b.estado='manual'; guardarBorrador(b); return; }
   const prompt=`Usted pasa a digital los recibos escritos a mano de un negocio de uniformes escolares (Uniformes Mery Calderón, Centro Don Bosco, Bogotá, Colombia). La imagen muestra UN recibo del talonario azul del negocio, escrito a mano. Así es el talonario: arriba dice "Cels.: 311 269 4261 - 317 470 3740" (son los teléfonos del negocio, NO del cliente) y "SIN RECIBO NO SE ENTREGA MERCANCÍA". A la derecha hay tres casillas DÍA, MES, AÑO con la fecha, y debajo el número del recibo impreso en rojo (4 dígitos, por ejemplo 0152). Luego vienen los renglones Cliente, Dirección, Forma de Pago y Tel (el teléfono del cliente). OJO, así los usa el negocio: en el renglón "Forma de Pago" casi siempre escriben el CURSO del estudiante (por ejemplo "Curso 601" = sexto grado, grupo 01; "1102" = once, grupo 02; "305" = tercero), no el medio de pago. Si en ese renglón aparece Nequi, Daviplata o Efectivo, ese sí es el medio. Si no aparece ningún medio de pago en todo el recibo, el medio es "Efectivo". En "Dirección" a veces escriben un segundo número de celular en vez de dirección: si es un número de 10 dígitos que empieza por 3, es "telefono2", no dirección. Al lado izquierdo de la columna CANT., por fuera de la tabla, a veces hay una "P" junto a un renglón: quiere decir que esa prenda quedó PENDIENTE (no se entregó ese día). Los renglones sin P se entregaron en el momento. La tabla tiene columnas CANT., ARTÍCULO, Vr UNIT y Vr TOTAL; en ARTÍCULO la talla se escribe al final con T, por ejemplo "CHAQUETA DIARIO T10" es chaqueta talla 10, "PANTALON SUDADERA T10" es pantalón de sudadera talla 10, "CAMISETA DEPORTIVA T12" es camiseta talla 12. Abajo está el TOTAL y las firmas VENDEDOR y COMPRADOR. A veces escriben cruzado sobre la tabla notas como "Cancelado", "Entregado", "Abono 20.000", "Debe" o el medio de pago (Nequi, Daviplata, Efectivo, "Breve"). También pueden escribir un descuento, por ejemplo "Dcto x total fact 26.000" (descuento de 26000) y "2 fact x 950.000", que quiere decir que el descuento se dio por comprar en 2 facturas (hermanos) que suman 950000 entre las dos.
 Catálogo de prendas (id: nombre — tallas):
 ${catalogoTexto()}
@@ -809,6 +864,15 @@ Abreviaturas comunes: pant = pantalón, sud = sudadera, chaq = chaqueta, jard = 
 Responda SOLO con un objeto JSON con esta forma:
 {"legible": true, "recibo": "número del recibo o del talonario", "fecha": "AAAA-MM-DD", "cliente": "", "telefono": "", "direccion": "", "vendedor": "nombre o firma del vendedor si se lee", "telefono2": "", "curso": "número del curso, ej 601", "grado": "uno de los grados posibles o lo escrito", "items": [{"prenda": "id del catálogo", "texto": "lo que dice el recibo", "talla": "", "cantidad": 1, "precio": 0, "pendiente": false}], "total": 0, "descuento": 0, "facturas_familia": 0, "total_familia": 0, "abono": 0, "medio": "Efectivo|Nequi|Daviplata|", "cancelado": false, "entregado": false, "notas": "", "dudas": "qué no se pudo leer con seguridad"}
 Reglas: use el id del catálogo que mejor corresponda; si no corresponde a ninguno deje "prenda" vacío y copie lo escrito en "texto". Montos en pesos como número entero sin puntos (85.000 → 85000; 85 → 85000 si es claramente un precio en miles). Si no aparece el año use ${today().slice(0,4)}. Si un dato no se lee con seguridad déjelo vacío y explíquelo en "dudas". Ponga "legible": false si no puede leer la mayor parte del recibo. "Cancelado" o "Pagado" quiere decir que pagó todo: cancelado true y abono igual al total. "Entregado" quiere decir entregado true. Si dice "Abono" use ese valor como abono. Si "Vr UNIT" está vacío, use Vr TOTAL dividido por la cantidad. Revise que la suma de los renglones dé el TOTAL; si no da, explíquelo en "dudas". "pendiente": true solo en los renglones que tienen la P al lado. El grado sale del curso: 601 → 6°, 1102 → 11°, 305 → 3°. Si el descuento se refiere al total de varias facturas, ponga en "descuento" el valor del descuento, en "facturas_familia" cuántas facturas y en "total_familia" lo que suman. Copie en "notas" lo que esté escrito cruzado. No invente datos.`;
+  if(viaGas){
+    try{ const r=await fetch(gasURL,{method:'POST',body:JSON.stringify({op:'leer',img:await blobB64(img),prompt,nombre:(file.name||'recibo').replace(/\.[^.]+$/,'')})}); const x=await r.json();
+      if(x.foto) b.fotoD=x.foto;
+      if(x.ok){ b.datos=(x.datos&&typeof x.datos==='object')?x.datos:{}; b.estado=b.datos.legible===false?'ilegible':'leido'; }
+      else if(x.error==='sin_clave'){ b.estado='manual'; b.datos={dudas:'La lectura automática no está activada: agregue la clave de Gemini en Google Sheets.'}; }
+      else { b.estado=x.error==='ilegible'?'ilegible':'error'; b.datos={dudas:x.error==='limite'?'Se alcanzó el límite de lecturas por minuto. Espere un momento y vuelva a subir esta foto.':String(x.error||'')}; } }
+    catch(e){ b.estado='error'; b.datos={dudas:'Sin conexión con la hoja de Google.'}; }
+    guardarBorrador(b); return;
+  }
   try{
     const d=await sampleFn.json(prompt,{images:[img]});
     b.datos=(d&&typeof d==='object')?d:{}; b.estado=b.datos.legible===false?'ilegible':'leido';
@@ -816,7 +880,7 @@ Reglas: use el id del catálogo que mejor corresponda; si no corresponde a ningu
   guardarBorrador(b);
 }
 function subirRecibos(){
-  const auto=sampleFn&&canImages;
+  const auto=(sampleFn&&canImages)||(gasURL&&!db&&gasIA);
   openModal(top('Subir fotos de recibos')+`<div class="sh-body">
     <div class="step"><p style="margin:0 0 12px">Puede escoger muchas fotos a la vez. ${auto?'La app lee cada recibo y lo deja en “Recibos por revisar”: usted revisa contra la foto y guarda. Si no entiende la letra, se lo marca para pasarlo a mano.':'La lectura automática no está disponible en esta vista: las fotos quedan en “Recibos por revisar” para pasarlas a mano mirando la foto.'}</p>
       <label class="btn wide" style="color:#fff;margin:0;cursor:pointer;font-size:16px">Escoger fotos<input type="file" id="fFotos" accept="image/*" multiple hidden></label>
@@ -947,11 +1011,17 @@ function ajustesSheets(){
 
 
 /* ---------- Conexión con hoja de Google (versión GitHub) ---------- */
-const GAS_CODE = "/* Uniformes Mery Calder\u00f3n \u00b7 conexi\u00f3n de la app con esta hoja de Google.\n   Pegue este c\u00f3digo en Extensiones > Apps Script, guarde e implemente como \"Aplicaci\u00f3n web\". */\nconst DATOS = '_datos';\nconst ORDEN = ['Resumen','Pedidos','Pendientes','Prendas','Pagos','Inventario','Precios'];\n\nfunction hoja_(n) { const ss = SpreadsheetApp.getActive(); return ss.getSheetByName(n) || ss.insertSheet(n); }\n\nfunction leer_() {\n  const sh = hoja_(DATOS);\n  if (!sh.isSheetHidden()) sh.hideSheet();\n  const v = sh.getLastRow() ? sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues() : [];\n  const out = { pedidos: [], stock: null, catalogo: null };\n  v.forEach(r => {\n    const k = String(r[0] || ''); if (!k) return;\n    try {\n      const o = JSON.parse(r.slice(1).join(''));\n      if (k.indexOf('p:') === 0) out.pedidos.push(o);\n      else if (k === 'stock') out.stock = o;\n      else if (k === 'catalogo') out.catalogo = o;\n    } catch (e) {}\n  });\n  return out;\n}\n\nfunction fila_(sh, k) {\n  const n = sh.getLastRow(); if (!n) return 0;\n  const ks = sh.getRange(1, 1, n, 1).getValues();\n  for (let i = 0; i < n; i++) if (String(ks[i][0]) === k) return i + 1;\n  return 0;\n}\n\nfunction poner_(k, v) {\n  const sh = hoja_(DATOS); const j = JSON.stringify(v); const partes = [];\n  for (let i = 0; i < j.length; i += 40000) partes.push(j.slice(i, i + 40000));\n  const r = fila_(sh, k) || sh.getLastRow() + 1;\n  if (sh.getLastColumn() > 1) sh.getRange(r, 2, 1, sh.getLastColumn() - 1).clearContent();\n  sh.getRange(r, 1, 1, partes.length + 1).setValues([[k].concat(partes)]);\n}\n\nfunction quitar_(k) { const sh = hoja_(DATOS); const r = fila_(sh, k); if (r) sh.deleteRow(r); }\n\nfunction tablas_(t) {\n  const ss = SpreadsheetApp.getActive();\n  ORDEN.forEach((nombre, i) => {\n    const filas = t[nombre]; if (!filas || !filas.length) return;\n    const w = Math.max.apply(null, filas.map(f => f.length));\n    const vals = filas.map(f => { const x = f.map(c => c == null ? '' : c); while (x.length < w) x.push(''); return x; });\n    let sh = ss.getSheetByName(nombre); const nueva = !sh;\n    if (nueva) sh = ss.insertSheet(nombre, i);\n    sh.clearContents();\n    sh.getRange(1, 1, vals.length, w).setValues(vals);\n    if (nueva) {\n      sh.getRange(1, 1, 1, w).setFontWeight('bold').setFontColor('#FFFFFF').setBackground('#14254A');\n      sh.setFrozenRows(1); sh.setTabColor('#C8102E');\n    }\n  });\n  const h1 = ss.getSheetByName('Hoja 1') || ss.getSheetByName('Sheet1');\n  if (h1 && h1.getLastRow() === 0 && ss.getSheets().length > 2) ss.deleteSheet(h1);\n}\n\nfunction json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\n\nfunction doGet() {\n  const d = leer_(); d.ok = true; d.url = SpreadsheetApp.getActive().getUrl(); return json_(d);\n}\n\nfunction doPost(e) {\n  const lock = LockService.getScriptLock(); lock.waitLock(20000);\n  try {\n    const b = JSON.parse(e.postData.contents);\n    (b.ops || [b]).forEach(op => {\n      if (op.op === 'put') poner_(op.k, op.v);\n      else if (op.op === 'del') quitar_(op.k);\n      else if (op.op === 'tablas') tablas_(op.v || {});\n    });\n    return json_({ ok: true });\n  } catch (err) {\n    return json_({ ok: false, error: String(err) });\n  } finally { lock.releaseLock(); }\n}\n";
+const GAS_CODE = "/* Uniformes Mery Calder\u00f3n \u00b7 conexi\u00f3n de la app con esta hoja de Google.\n   Pegue este c\u00f3digo en Extensiones > Apps Script, guarde e implemente como \"Aplicaci\u00f3n web\". */\nconst DATOS = '_datos';\nconst ORDEN = ['Resumen','Pedidos','Pendientes','Prendas','Pagos','Inventario','Precios'];\n\nfunction hoja_(n) { const ss = SpreadsheetApp.getActive(); return ss.getSheetByName(n) || ss.insertSheet(n); }\n\nfunction leer_() {\n  const sh = hoja_(DATOS);\n  if (!sh.isSheetHidden()) sh.hideSheet();\n  const v = sh.getLastRow() ? sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues() : [];\n  const out = { pedidos: [], borradores: [], stock: null, catalogo: null };\n  v.forEach(r => {\n    const k = String(r[0] || ''); if (!k) return;\n    try {\n      const o = JSON.parse(r.slice(1).join(''));\n      if (k.indexOf('p:') === 0) out.pedidos.push(o);\n      else if (k.indexOf('b:') === 0) out.borradores.push(o);\n      else if (k === 'stock') out.stock = o;\n      else if (k === 'catalogo') out.catalogo = o;\n    } catch (e) {}\n  });\n  return out;\n}\n\nfunction fila_(sh, k) {\n  const n = sh.getLastRow(); if (!n) return 0;\n  const ks = sh.getRange(1, 1, n, 1).getValues();\n  for (let i = 0; i < n; i++) if (String(ks[i][0]) === k) return i + 1;\n  return 0;\n}\n\nfunction poner_(k, v) {\n  const sh = hoja_(DATOS); const j = JSON.stringify(v); const partes = [];\n  for (let i = 0; i < j.length; i += 40000) partes.push(j.slice(i, i + 40000));\n  const r = fila_(sh, k) || sh.getLastRow() + 1;\n  if (sh.getLastColumn() > 1) sh.getRange(r, 2, 1, sh.getLastColumn() - 1).clearContent();\n  sh.getRange(r, 1, 1, partes.length + 1).setValues([[k].concat(partes)]);\n}\n\nfunction quitar_(k) { const sh = hoja_(DATOS); const r = fila_(sh, k); if (r) sh.deleteRow(r); }\n\nfunction tablas_(t) {\n  const ss = SpreadsheetApp.getActive();\n  ORDEN.forEach((nombre, i) => {\n    const filas = t[nombre]; if (!filas || !filas.length) return;\n    const w = Math.max.apply(null, filas.map(f => f.length));\n    const vals = filas.map(f => { const x = f.map(c => c == null ? '' : c); while (x.length < w) x.push(''); return x; });\n    let sh = ss.getSheetByName(nombre); const nueva = !sh;\n    if (nueva) sh = ss.insertSheet(nombre, i);\n    sh.clearContents();\n    sh.getRange(1, 1, vals.length, w).setValues(vals);\n    if (nueva) {\n      sh.getRange(1, 1, 1, w).setFontWeight('bold').setFontColor('#FFFFFF').setBackground('#14254A');\n      sh.setFrozenRows(1); sh.setTabColor('#C8102E');\n    }\n  });\n  const h1 = ss.getSheetByName('Hoja 1') || ss.getSheetByName('Sheet1');\n  if (h1 && h1.getLastRow() === 0 && ss.getSheets().length > 2) ss.deleteSheet(h1);\n}\n\n/* ---- Lectura de recibos con Gemini (opcional) ---- */\nfunction prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }\nfunction carpeta_() {\n  const n = 'Recibos Uniformes Mery Calder\u00f3n'; const it = DriveApp.getFoldersByName(n);\n  return it.hasNext() ? it.next() : DriveApp.createFolder(n);\n}\nfunction leerIA_(b) {\n  let foto = '';\n  try { foto = carpeta_().createFile(Utilities.newBlob(Utilities.base64Decode(b.img), 'image/jpeg', (b.nombre || 'recibo') + '.jpg')).getId(); } catch (e) {}\n  const key = prop_('GEMINI_KEY');\n  if (!key) return { ok: false, foto: foto, error: 'sin_clave' };\n  const modelo = prop_('GEMINI_MODEL') || 'gemini-flash-latest';\n  const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelo + ':generateContent', {\n    method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': key },\n    payload: JSON.stringify({ contents: [{ parts: [{ text: b.prompt }, { inline_data: { mime_type: 'image/jpeg', data: b.img } }] }],\n      generationConfig: { responseMimeType: 'application/json', temperature: 0 } })\n  });\n  const code = res.getResponseCode(); let j = {};\n  try { j = JSON.parse(res.getContentText()); } catch (e) {}\n  if (code !== 200) return { ok: false, foto: foto, error: code === 429 ? 'limite' : ((j.error && j.error.message) || ('error ' + code)) };\n  try {\n    const t = j.candidates[0].content.parts.map(p => p.text || '').join('');\n    return { ok: true, foto: foto, datos: JSON.parse(t.replace(/^```(json)?|```$/g, '').trim()) };\n  } catch (e) { return { ok: false, foto: foto, error: 'ilegible' }; }\n}\nfunction foto_(id) {\n  try { const f = DriveApp.getFileById(id); return { ok: true, data: Utilities.base64Encode(f.getBlob().getBytes()) }; }\n  catch (e) { return { ok: false }; }\n}\n\nfunction json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }\n\nfunction doGet(e) {\n  if (e && e.parameter && e.parameter.foto) return json_(foto_(e.parameter.foto));\n  const d = leer_(); d.ok = true; d.url = SpreadsheetApp.getActive().getUrl(); d.ia = !!prop_('GEMINI_KEY'); return json_(d);\n}\n\nfunction doPost(e) {\n  let b;\n  try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'json' }); }\n  if (b.op === 'leer') return json_(leerIA_(b));\n  if (b.op === 'clave') { PropertiesService.getScriptProperties().setProperty('GEMINI_KEY', String(b.v || '').trim()); return json_({ ok: true, ia: !!b.v }); }\n  const lock = LockService.getScriptLock(); lock.waitLock(20000);\n  try {\n    (b.ops || [b]).forEach(op => {\n      if (op.op === 'put') poner_(op.k, op.v);\n      else if (op.op === 'del') quitar_(op.k);\n      else if (op.op === 'tablas') tablas_(op.v || {});\n    });\n    return json_({ ok: true });\n  } catch (err) {\n    return json_({ ok: false, error: String(err) });\n  } finally { lock.releaseLock(); }\n}\n";
 const GAS_KEY='umc_gas_url', OUT_KEY='umc_gas_outbox';
 let gasURL = (()=>{ try{ return localStorage.getItem(GAS_KEY)||''; }catch(e){ return ''; } })();
 let gasOut = (()=>{ try{ return JSON.parse(localStorage.getItem(OUT_KEY)||'[]'); }catch(e){ return []; } })();
-let gasBusy=false, gasTabT=null, gasHoja='', gasEstado='';
+let gasBusy=false, gasTabT=null, gasHoja='', gasEstado='', gasIA=false;
+const FOTOS={};
+async function gasFoto(id){ if(FOTOS['d:'+id]) return FOTOS['d:'+id]; try{ const r=await fetch(gasURL+(gasURL.includes('?')?'&':'?')+'foto='+encodeURIComponent(id)); const d=await r.json(); if(d.ok){ FOTOS['d:'+id]='data:image/jpeg;base64,'+d.data; return FOTOS['d:'+id]; } }catch(e){} return ''; }
+function fotoUrl(x){ if(!x) return ''; if(x.foto) return '/_blob/'+x.foto; if(x._bid&&FOTOS[x._bid]) return FOTOS[x._bid]; if(x.id&&FOTOS[x.id]) return FOTOS[x.id]; if(x.fotoD&&FOTOS['d:'+x.fotoD]) return FOTOS['d:'+x.fotoD]; return ''; }
+function hidratarFotos(root){ (root||document).querySelectorAll('img[data-fd]').forEach(async im=>{ if(im.getAttribute('src')) return; const u=await gasFoto(im.dataset.fd); if(u){ im.src=u; const a=im.closest('a'); if(a) a.href=u; } }); }
+function imgTag(x, style, alt){ const u=fotoUrl(x); if(u) return `<img src="${esc(u)}" alt="${esc(alt||'Foto del recibo')}" style="${style}">`; if(x&&x.fotoD) return `<img data-fd="${esc(x.fotoD)}" alt="${esc(alt||'Foto del recibo')}" style="${style}">`; return ''; }
+function blobB64(b){ return new Promise((ok,ko)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]); r.onerror=ko; r.readAsDataURL(b); }); }
 function gasGuardarOut(){ try{ localStorage.setItem(OUT_KEY, JSON.stringify(gasOut)); }catch(e){} }
 function gasNota(t){ gasEstado=t; const n=$('#syncNote'); if(n) n.textContent=t; }
 function gasPush(op){ gasOut=gasOut.filter(x=>!(x.k&&x.k===op.k)); gasOut.push(op); gasGuardarOut(); gasFlush(); clearTimeout(gasTabT); gasTabT=setTimeout(()=>gasPushTablas(),6000); }
@@ -969,7 +1039,7 @@ async function gasCargar(primera){
     gasHoja=d.url||gasHoja;
     if(primera && !(d.pedidos||[]).length && S.pedidos.size){ S.pedidos.forEach(o=>gasOut.push({op:'put',k:'p:'+o.id,v:clone(o)})); gasOut.push({op:'put',k:'stock',v:clone(S.stock)},{op:'put',k:'catalogo',v:clone(S.catalogo)}); gasGuardarOut(); gasFlush(); gasPushTablas(); gasNota('Subiendo los pedidos de este equipo a la hoja…'); return; }
     if(gasOut.length||gasBusy) return;
-    S.pedidos=new Map((d.pedidos||[]).map(o=>[o.id,o])); if(d.stock) S.stock=d.stock; if(Array.isArray(d.catalogo)&&d.catalogo.length) S.catalogo=d.catalogo;
+    S.pedidos=new Map((d.pedidos||[]).map(o=>[o.id,o])); gasIA=!!d.ia; { const loc=[...S.borradores.values()].filter(b=>b.estado==='leyendo'); S.borradores=new Map((d.borradores||[]).map(b=>[b.id,b])); loc.forEach(b=>S.borradores.set(b.id,b)); } if(d.stock) S.stock=d.stock; if(Array.isArray(d.catalogo)&&d.catalogo.length) S.catalogo=d.catalogo;
     saveLocal(); gasNota('Conectado a la hoja de Google · al día');
     if(!S.modalKind && !(document.activeElement&&document.activeElement.matches('input,select'))) render();
     if(primera) gasPushTablas();
