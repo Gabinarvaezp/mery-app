@@ -289,6 +289,11 @@ h1{position:relative;padding-bottom:8px}h1::after{content:"";position:absolute;l
   .oc .amt b{font-size:21px}
   table.t td:first-child,table.t th:first-child{position:sticky;left:0;background:#fff;z-index:1;box-shadow:1px 0 0 var(--line)}
 }
+.btn.wa svg{flex:none}
+.pl.cal{background:#EEF2F9;color:var(--navy);border:1px solid #C9D6EE}
+.agdia{font:800 17px 'Barlow Condensed',sans-serif;color:var(--navy);margin:10px 2px 0;padding-bottom:4px;border-bottom:2px solid var(--line)}
+.agdia::first-letter{text-transform:uppercase}.agdia.hoy{color:var(--red);border-bottom-color:var(--red)}.agdia.tarde{color:var(--warn)}
+.watxt{width:100%;border:1.5px solid #D6D1C9;border-radius:12px;padding:12px;font:15px/1.45 'Barlow',sans-serif;resize:vertical;background:#F3FBF5}
 </style>
 <style id="printCss">
 @page{size:letter;margin:12mm}
@@ -486,7 +491,7 @@ function viewPedidos(){
       <div id="revision"></div>
       <div class="stats" id="stats"></div>
       <div class="search">${IC_SEARCH}<input type="search" id="q" placeholder="Buscar nombre, teléfono, grado o número" aria-label="Buscar"></div>
-      <div class="chips" id="chips">${[['todos','Todos'],['entregar','Por entregar'],['saldo','Deben'],['hoy','De hoy'],['entregados','Entregados']].map(([k,l])=>`<button type="button" class="chip" data-f="${k}">${l}</button>`).join('')}</div>
+      <div class="chips" id="chips">${[['todos','Todos'],['agenda','Agenda'],['entregar','Por entregar'],['saldo','Deben'],['hoy','De hoy'],['entregados','Entregados']].map(([k,l])=>`<button type="button" class="chip" data-f="${k}">${l}</button>`).join('')}</div>
       <div class="list" id="lista"></div>
       <div style="margin-top:16px" class="toolbar"><button type="button" class="btn sec sm" id="btnPrint2">Imprimir pedidos</button><button type="button" class="btn sec sm" id="btnExcel">Descargar informe en Excel</button><button type="button" class="btn sec sm" id="btnGS">Google Sheets</button></div></div>`;
     $('#q').value=S.q;
@@ -501,17 +506,20 @@ function viewPedidos(){
   listaPedidos();
 }
 function filtrar(list,f,q){ const h=today(); q=(q||'').trim().toLowerCase(); return list.filter(o=>{ const c=calc(o);
+  if(f==='agenda'&&!(o.recoger&&o.recoger.fecha&&c.entrega!=='Entregado')) return false;
   if(f==='entregar'&&c.entrega==='Entregado') return false; if(f==='saldo'&&c.saldo<=0) return false; if(f==='entregados'&&c.entrega!=='Entregado') return false; if(f==='hoy'&&o.fecha!==h) return false;
   if(q){ const hay=[o.cliente,o.telefono,o.telefono2,o.curso,o.grado,'#'+o.num,'recibo '+(o.recibo||''),o.recibo||''].join(' ').toLowerCase(); if(!hay.includes(q)) return false; } return true; }); }
 function listaPedidos(){
   document.querySelectorAll('#chips .chip').forEach(b=>b.classList.toggle('on', b.dataset.f===S.filtro));
-  const list=filtrar(ordenados(),S.filtro,S.q); const el=$('#lista');
+  let list=filtrar(ordenados(),S.filtro,S.q); const el=$('#lista');
+  if(S.filtro==='agenda'){ list.sort((a,b)=>String(a.recoger.fecha).localeCompare(String(b.recoger.fecha))); if(!list.length){ el.innerHTML='<div class="empty"><b>Agenda vacía</b>Cuando avise por WhatsApp que un pedido está listo y ponga el día para recoger, aparece aquí por fecha.</div>'; return; } }
   if(!list.length){ el.innerHTML = S.pedidos.size ? '<div class="empty"><b>Nada por aquí</b>No hay pedidos con ese filtro.</div>' : '<div class="empty"><b>Todavía no hay pedidos</b>Toque “Nuevo pedido” para anotar el primero.</div>'; return; }
-  el.innerHTML = list.map(o=>{ const c=calc(o); return `<button type="button" class="oc" data-id="${esc(o.id)}">
+  let ultimoDia='';
+  el.innerHTML = list.map(o=>{ const c=calc(o); let cab=''; if(S.filtro==='agenda'&&o.recoger.fecha!==ultimoDia){ ultimoDia=o.recoger.fecha; const h=today(); cab=`<div class="agdia ${ultimoDia<h?'tarde':ultimoDia===h?'hoy':''}">${ultimoDia===h?'Hoy · ':''}${esc(fechaLarga(ultimoDia))}${ultimoDia<h?' · ya pasó':''}</div>`; } return cab+`<button type="button" class="oc" data-id="${esc(o.id)}">
     <div><div class="nm"><small>${o.recibo?"Recibo "+esc(o.recibo):"#"+esc(o.num)}</small>${esc(o.cliente)}${o.revisar?' <span class="pl warn">Revisar</span>':''}</div><div class="meta">${esc(gradoTxt(o)||'Sin grado')} · ${esc(tels(o)||'Sin teléfono')} · ${esc(fdate(o.fecha))}</div></div>
     <div class="amt"><b>${money(c.total)}</b><div style="color:${c.saldo>0?'var(--red)':'var(--ok)'}">${c.saldo>0?'Debe '+money(c.saldo):'Pagado'}</div></div>
     <div class="items">${(o.items||[]).map(i=>(num(i.entregado)<num(i.cant)&&i.pendiente?'<b class="pmark">P</b> ':'')+esc(num(i.cant)+' '+i.nombre+' T'+i.talla)).join(' · ')}</div>
-    <div class="pills">${pills(c)}${hermanosDe(o).length?'<span class="pl fam">Hermanos</span>':''}</div></button>`; }).join('');
+    <div class="pills">${pills(c)}${hermanosDe(o).length?'<span class="pl fam">Hermanos</span>':''}${o.recoger&&o.recoger.fecha&&c.entrega!=='Entregado'?`<span class="pl cal">Recoge ${esc(fechaCorta(o.recoger.fecha))}</span>`:''}</div></button>`; }).join('');
 }
 function textoCot(kit,t,q){ return 'Uniformes Mery Calderón · Centro Don Bosco\n'+kit.nombre+' · talla '+t+'\n'+q.lineas.map(l=>'- '+l.nombre+' (T'+l.talla+'): '+money(l.precio)).join('\n')+'\nTotal: '+money(q.total)+'\nSepare con abono · Efectivo, Nequi o Daviplata\nWhatsApp 317 470 3740 · 311 269 4261'; }
 function viewCotizar(){
@@ -682,7 +690,7 @@ function detalle(id, refresh){
   const o=S.pedidos.get(id); if(!o){ if(refresh) closeModal(); return; }
   const c=calc(o); const tel=String(o.telefono||'').replace(/\D/g,'');
   const html = top('Pedido #'+esc(o.num), `<button type="button" class="btn sec sm" id="dEdit">Editar</button>`) + `<div class="sh-body">
-    <div class="step"><div class="det-h">${o.recibo?`<div style="font:800 15px 'Barlow Condensed',sans-serif;color:var(--red)">RECIBO N° ${esc(o.recibo)}</div>`:''}<div style="font-weight:700;font-size:20px">${esc(o.cliente)}</div><div class="meta">${esc(gradoTxt(o)||'Sin grado')} · ${esc(tels(o)||'Sin teléfono')} · Pedido del ${esc(fdate(o.fecha))}</div>${o.direccion?`<div class="meta">${esc(o.direccion)}</div>`:''}${o.vendedor?`<div class="meta">Atendió: ${esc(o.vendedor)}</div>`:''}${o.notas?`<div class="meta">${esc(o.notas)}</div>`:''}<div class="pills" style="margin-top:6px">${pills(c)}</div>${(o.foto||o.fotoD)?`<a href="${esc(fotoUrl(o)||'#')}" target="_blank" rel="noopener" style="margin-top:8px;display:inline-block">${imgTag(o,'width:120px;height:120px;object-fit:cover;border-radius:10px')}</a>`:''}</div></div>
+    <div class="step"><div class="det-h">${o.recibo?`<div style="font:800 15px 'Barlow Condensed',sans-serif;color:var(--red)">RECIBO N° ${esc(o.recibo)}</div>`:''}<div style="font-weight:700;font-size:20px">${esc(o.cliente)}</div><div class="meta">${esc(gradoTxt(o)||'Sin grado')} · ${esc(tels(o)||'Sin teléfono')} · Pedido del ${esc(fdate(o.fecha))}</div>${o.direccion?`<div class="meta">${esc(o.direccion)}</div>`:''}${o.vendedor?`<div class="meta">Atendió: ${esc(o.vendedor)}</div>`:''}${o.notas?`<div class="meta">${esc(o.notas)}</div>`:''}<div class="pills" style="margin-top:6px">${pills(c)}${o.recoger&&o.recoger.fecha?`<span class="pl fam">Recoge ${esc(fechaLarga(o.recoger.fecha))}${o.recoger.hora?' · '+esc(o.recoger.hora):''}</span>`:''}</div>${(o.mensajes||[]).length?`<div class="meta" style="margin-top:4px">Último aviso: ${esc(o.mensajes[o.mensajes.length-1].tipo)} · ${esc(fdate(o.mensajes[o.mensajes.length-1].fecha))}</div>`:''}${(o.foto||o.fotoD)?`<a href="${esc(fotoUrl(o)||'#')}" target="_blank" rel="noopener" style="margin-top:8px;display:inline-block">${imgTag(o,'width:120px;height:120px;object-fit:cover;border-radius:10px')}</a>`:''}</div></div>
     <div class="step"><div class="step-h"><b>Entrega</b></div>
       ${(o.items||[]).map((i,ix)=>{ const done=num(i.entregado)>=num(i.cant); return `<div class="deliv">${icon(iconoDe(i.prenda))}<div><b>${i.pendiente&&!done?'<span class="pmark">P</span> ':''}${num(i.cant)} × ${esc(i.nombre)}</b><small>Talla ${esc(i.talla)} · ${money(num(i.cant)*num(i.precio))}${done&&i.fechaEntrega?' · entregado el '+esc(fdate(i.fechaEntrega)):''}</small></div><button type="button" class="tg ${done?'on':''}" data-tg="${ix}">${done?'Entregado':'Entregar'}</button></div>`; }).join('')}
       ${c.entrega!=='Entregado'?'<button type="button" class="btn navy wide" id="dAll" style="margin-top:12px">Entregar todo hoy</button>':''}
@@ -696,7 +704,7 @@ function detalle(id, refresh){
       ${c.saldo>0?`<div style="margin-top:14px"><div class="g2"><div><label for="pValor">Nuevo abono</label><input id="pValor" inputmode="numeric" placeholder="${esc(money(c.saldo))}"></div><div><span class="lbl">Medio</span><div class="seg" id="pMedio" style="margin:0"><button type="button" data-pm="Efectivo" class="on"><i class="md efe"></i>Efectivo</button><button type="button" data-pm="Nequi"><i class="md neq"></i>Nequi</button><button type="button" data-pm="Daviplata"><i class="md dav"></i>Daviplata</button></div></div></div>
         <div class="acts" style="margin-top:10px"><button type="button" class="btn" id="pAdd">Registrar abono</button><button type="button" class="btn sec" id="pAll">Pagó el saldo</button></div></div>`:''}
     </div>
-    <div class="acts"><button type="button" class="btn sec" id="dPrint">Imprimir ficha</button>${tel.length>=7?`<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${tel.length===10?'57'+tel:tel}">WhatsApp ${esc(o.telefono)}</a>`:''}${soloDig(o.telefono2).length>=7?`<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${soloDig(o.telefono2).length===10?'57'+soloDig(o.telefono2):soloDig(o.telefono2)}">WhatsApp ${esc(o.telefono2)}</a>`:''}<button type="button" class="btn danger ghost" id="dDel">Eliminar pedido</button></div>
+    <div class="acts"><button type="button" class="btn sec" id="dPrint">Imprimir ficha</button>${(tel.length>=7||soloDig(o.telefono2).length>=7)?`<button type="button" class="btn wa" id="dWa">${IC_WA} Avisar por WhatsApp</button>`:''}<button type="button" class="btn danger ghost" id="dDel">Eliminar pedido</button></div>
   </div>`;
   if(refresh && S.modalKind==='detalle'){ const st=$('#modal').scrollTop; $('#sheet').innerHTML=html; $('#modal').scrollTop=st; } else openModal(html,'detalle',id);
   let medio='Efectivo';
@@ -711,6 +719,7 @@ function detalle(id, refresh){
   if($('#pAll')) $('#pAll').onclick=()=>add(c.saldo);
   if($('#dAll')) $('#dAll').onclick=()=>entregar(o,o.items.map((_,ix)=>ix));
   $('#dEdit').onclick=()=>editarPedido(o.id);
+  if($('#dWa')) $('#dWa').onclick=()=>avisarWA(o.id);
   $('#dPrint').onclick=()=>imprimir(htmlPedidos([o],'Ficha del pedido #'+o.num));
   $('#dDel').onclick=e=>confirmar(e.currentTarget, ()=>{ closeModal(); borrarPedido(o.id); toast('Pedido eliminado'); });
 }
@@ -1098,6 +1107,52 @@ function ajustesHoja(){
     $('#hjGo').textContent='Conectando…';
     try{ const r=await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now()); const d=await r.json(); if(!d.ok) throw 0; }catch(e){ $('#hjGo').textContent='Conectar'; toast('No respondió. Revise que el acceso sea “Cualquier usuario”.'); return; }
     const nuevo=!gasURL; gasURL=u; try{ localStorage.setItem(GAS_KEY,u); }catch(e){} closeModal(); toast('Conectado a la hoja de Google'); if(nuevo) gasIniciar(); else gasCargar(true); };
+}
+
+
+/* ---------- Avisos por WhatsApp ---------- */
+const IC_WA='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.7-1.2 2.2 2.2 0 0 0 .2-1.2c-.1-.1-.3-.2-.5-.3z"/></svg>';
+const LOCAL_DIR='Av. Carrera 36 # 23A-51, Local 6, Comercial Genérica (diagonal a Corferias)';
+function fechaLarga(f){ if(!f) return ''; const [y,m,d]=String(f).split('-').map(Number); const t=new Date(y,m-1,d); return t.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'}); }
+function fechaCorta(f){ if(!f) return ''; const [y,m,d]=String(f).split('-').map(Number); const t=new Date(y,m-1,d); return t.toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,''); }
+function masDias(n){ const d=new Date(); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function horarioLocal(){ try{ return localStorage.getItem('umc_horario')||''; }catch(e){ return ''; } }
+function textoWA(o, tipo, fecha, hora){
+  const c=calc(o); const nombre=String(o.cliente||'').trim().split(/\s+/)[0]||''; const rec=o.recibo?' (recibo '+o.recibo+')':'';
+  const pend=(o.items||[]).filter(i=>num(i.cant)>num(i.entregado)); const lista=(tipo==='listo'&&pend.length?pend:(o.items||[])).map(i=>{ const n=tipo==='listo'&&pend.length?num(i.cant)-num(i.entregado):num(i.cant); return '- '+n+' '+i.nombre+' talla '+i.talla; }).join('\n');
+  const hr=String(hora||'').trim().replace(/\.+$/,''); const cuando=fecha?(fecha===today()?'hoy, '+fechaLarga(fecha):'el '+fechaLarga(fecha))+(hr?', '+hr:''):'';
+  const saldo=c.saldo>0?'Saldo pendiente: '+money(c.saldo)+'. Puede pagar en efectivo, Nequi o Daviplata.':'Su pedido ya está pago.';
+  const pie='Dirección: '+LOCAL_DIR+'.\nRecuerde traer el recibo: sin recibo no se entrega mercancía.\n\nUniformes Mery Calderón · Centro Don Bosco';
+  if(tipo==='listo') return `Hola ${nombre}, le saluda Uniformes Mery Calderón.\n\nSu pedido${rec} ya está listo:\n${lista}\n\n${cuando?'Puede pasar a recogerlo '+cuando+'.\n':''}${saldo}\n\n${pie}`;
+  if(tipo==='recibido') return `Hola ${nombre}, le saluda Uniformes Mery Calderón.\n\nRecibimos su pedido${rec}:\n${lista}\n\nTotal: ${money(c.total)}\nAbonado: ${money(c.pagado)}\n${c.saldo>0?'Saldo: '+money(c.saldo)+'\n':''}\n${cuando?'Puede recogerlo '+cuando+'.':'Le avisamos por aquí apenas esté listo.'}\n\n${pie}`;
+  return `Hola ${nombre}, le saluda Uniformes Mery Calderón.\n\nLe recordamos que del pedido${rec} queda un saldo de ${money(Math.max(0,c.saldo))}. Puede pagar en efectivo, Nequi o Daviplata${cuando?' y pasar '+cuando:''}.\n\n${pie}`;
+}
+function avisarWA(id){
+  const o=S.pedidos.get(id); if(!o) return; const c=calc(o);
+  const nums=[o.telefono,o.telefono2].filter(t=>soloDig(t).length>=7);
+  const st={tipo:c.entrega==='Entregado'?(c.saldo>0?'saldo':'recibido'):'listo', tel:nums[0], fecha:(o.recoger&&o.recoger.fecha)||'', hora:(o.recoger&&o.recoger.hora)||horarioLocal()};
+  const tipos=[['listo','Pedido listo'],['recibido','Pedido recibido'],['saldo','Recordar saldo']];
+  const pintar=()=>{
+    openModal(top('Avisar por WhatsApp')+`<div class="sh-body">
+      <div class="step"><span class="lbl">Qué quiere avisar</span><div class="seg" id="waT">${tipos.map(([k,l])=>`<button type="button" data-t="${k}" class="${st.tipo===k?'on':''}">${l}</button>`).join('')}</div>
+        ${nums.length>1?`<span class="lbl" style="margin-top:12px">A cuál celular</span><div class="seg" id="waN">${nums.map(n=>`<button type="button" data-n="${esc(n)}" class="${st.tel===n?'on':''}">${esc(n)}</button>`).join('')}</div>`:''}</div>
+      <div class="step"><div class="step-h"><b>Cuándo puede pasar</b></div>
+        <div class="chips" id="waF" style="flex-wrap:wrap">${[['','Sin fecha'],[today(),'Hoy'],[masDias(1),'Mañana'],[masDias(2),fechaCorta(masDias(2))],[masDias(3),fechaCorta(masDias(3))]].map(([f,l])=>`<button type="button" class="chip ${st.fecha===f?'on':''}" data-f="${f}">${esc(l)}</button>`).join('')}</div>
+        <div class="g2"><div><label for="waFecha">Otro día</label><input id="waFecha" type="date" value="${esc(st.fecha)}" min="${today()}"></div><div><label for="waHora">Horario</label><input id="waHora" value="${esc(st.hora)}" placeholder="Ej: de 8 a.m. a 5 p.m."></div></div></div>
+      <div class="step"><div class="step-h"><b>Mensaje</b><span class="note" style="margin:0 0 0 auto">Lo puede cambiar</span></div><textarea id="waTxt" rows="12" class="watxt"></textarea></div></div>
+      <div class="sh-foot"><span></span><button type="button" class="btn wa" id="waGo">${IC_WA} Abrir WhatsApp</button></div>`,'wa',o.id);
+    $('#waTxt').value=textoWA(o,st.tipo,st.fecha,st.hora);
+  };
+  pintar();
+  const sh=$('#sheet');
+  const refrescar=()=>{ $('#waTxt').value=textoWA(o,st.tipo,st.fecha,st.hora); sh.querySelectorAll('#waT [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===st.tipo)); sh.querySelectorAll('#waN [data-n]').forEach(b=>b.classList.toggle('on',b.dataset.n===st.tel)); sh.querySelectorAll('#waF [data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f===st.fecha)); $('#waFecha').value=st.fecha; };
+  sh.onclick=e=>{ const t=e.target.closest('[data-t]'); if(t){ st.tipo=t.dataset.t; refrescar(); return; } const n=e.target.closest('[data-n]'); if(n){ st.tel=n.dataset.n; refrescar(); return; } const f=e.target.closest('[data-f]'); if(f){ st.fecha=f.dataset.f; refrescar(); return; }
+    if(e.target.closest('#waGo')){ const d=soloDig(st.tel); const url='https://wa.me/'+(d.length===10?'57'+d:d)+'?text='+encodeURIComponent($('#waTxt').value);
+      window.open(url,'_blank','noopener');
+      o.recoger=st.fecha?{fecha:st.fecha,hora:st.hora}:(o.recoger||null); o.mensajes=(o.mensajes||[]).concat([{fecha:today(),tipo:({listo:'pedido listo',recibido:'pedido recibido',saldo:'recordatorio de saldo'})[st.tipo]}]).slice(-10);
+      if(st.hora){ try{ localStorage.setItem('umc_horario',st.hora); }catch(_){} }
+      guardarPedido(o); closeModal(); toast('Aviso preparado en WhatsApp'); } };
+  sh.oninput=e=>{ if(e.target.id==='waFecha'){ st.fecha=e.target.value; refrescar(); } else if(e.target.id==='waHora'){ st.hora=e.target.value; const pos=null; $('#waTxt').value=textoWA(o,st.tipo,st.fecha,st.hora); } };
 }
 
 /* ---------- Inventario fácil ---------- */
