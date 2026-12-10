@@ -906,6 +906,7 @@ function chequeos(D, d){
   if(num(d.devolucion)>0) L.push({ok:1,t:'Devolución de '+money(num(d.devolucion))+' descontada (la prenda tachada no se cuenta)'});
   if(d.dudas) L.push({ok:0,t:'Dudas al leer: '+d.dudas});
   if(d.pendiente_todo) L.push({ok:1,t:'El recibo dice "Pendiente entrega": todo queda por entregar'});
+  else if(conChulitos(d)){ const sin=(d.items||[]).filter(it=>!esE(it)&&!esP(it)).length; if(sin) L.push({ok:1,t:sin+' prenda'+(sin===1?'':'s')+' sin chulito: queda'+(sin===1?'':'n')+' pendiente'+(sin===1?'':'s')+' por entregar'}); }
   const pp=(D.items||[]).filter(i=>i._pPrim); if(pp.length) L.push({ok:0,t:'La P puede ser de "Primaria": confirme si quedó pendiente o se entregó — '+pp.map(i=>i.nombre+' T'+i.talla).join(', ')+'. Toque Entregado/Pendiente en la prenda.'});
   if(D._inseguro&&D._inseguro.length) L.push({ok:0,t:'Revise contra la foto lo marcado en amarillo'});
   return L;
@@ -938,8 +939,9 @@ function elegirVariante(id, texto, talla, precio, grado){
 }
 const esP=it=>String(it.marca||'').toUpperCase()==='P'||(!it.marca&&!!it.pendiente);
 const esE=it=>{ const m=String(it.marca||'').trim().toUpperCase(); return m==='E'||m==='✓'||m==='V'||m==='✔'||m==='OK'; };
-/* Regla del negocio: ✓/E = entregado, P = pendiente. Sin marca: se entregó, salvo que el recibo diga "Pendiente" o "Encargo". */
-const entDe=(it,d)=>esE(it)?true:esP(it)?false:!d.pendiente_todo;
+/* Regla del negocio: ✓/E = entregado, P = pendiente. Si el recibo usa chulitos, las prendas SIN chulito quedan pendientes. Sin ninguna marca: se entregó, salvo "Pendiente" o "Encargo". */
+const conChulitos=d=>(Array.isArray(d.items)?d.items:[]).some(esE);
+const entDe=(it,d)=>esE(it)?true:esP(it)?false:d.pendiente_todo?false:conChulitos(d)?(!!d.entregado):true;
 function aplicarBorrador(b,D,F){ const d=b.datos||{};
   {
     D._inseguro=Array.isArray(d.inseguro)?d.inseguro.map(x=>String(x).toLowerCase().trim()):[];
@@ -1031,7 +1033,8 @@ ASÍ ESCRIBE ESTE NEGOCIO (visto en sus recibos reales):
 - GRADO: casi siempre lo escriben en PALABRA al final del renglón Cliente o en Dirección: "Primero", "Segundo", "Tercero", "Cuarto", "Quinto", "Sexto", "Séptimo", "Octavo", "Noveno", "Décimo", "Once", "Jardín", "Transición", "Prejardín" (Primero → 1°, Sexto → 6°, etc.). Esa palabra NO es parte del nombre del cliente. A veces en Forma de Pago dice "Grado 1°" o un curso como 601 o 306.
 - CELULARES: puede haber dos; uno a veces va escrito encima del renglón Tel o en Dirección. Ponga el segundo en "telefono2".
 - MARCAS POR PRENDA: un chulito "✓" junto a la prenda (a la izquierda de la cantidad, después de la talla o en la columna Vr UNIT) quiere decir ENTREGADO: ponga "marca": "E". Una "P" a la izquierda = PENDIENTE: "marca": "P". Si hay otro símbolo (*, flecha) ponga "marca": "" y agregue "item N" a "inseguro".
-- NOTAS DE ENTREGA: las prendas sin ninguna nota se ENTREGARON (marca ""). "Pendiente entrega" sin decir qué → "pendiente_todo": true. Si la palabra "Pendiente" está escrita en el mismo renglón de una prenda (por ejemplo en la columna Vr TOTAL) → esa prenda "marca": "P". Si hay una línea o título "Pendiente" y debajo unas prendas, esas de abajo son "P". "Encargo" junto a una prenda o debajo de ella → esa prenda es un encargo: "marca": "P". OJO: "Pendiente: 135.000" con un valor en plata es el SALDO que debe ("debe"), no una entrega pendiente. "Pendiente entrega pantalón sud y camiseta dep" o "Pendiente polo y bata" → ponga "marca": "P" SOLO en esas prendas y "E" en las demás. "Entregado", "Entregado todo", "se llevó todo" → "entregado": true.
+- CHULITOS: si en el recibo algunas prendas tienen chulito ✓ y otras no, las que tienen chulito ya se entregaron ("E") y las que NO tienen chulito quedaron pendientes: póngales "marca": "P". Fíjese bien renglón por renglón cuál tiene chulito.
+- NOTAS DE ENTREGA: si el recibo no tiene ningún chulito ni marca, las prendas se ENTREGARON (marca ""). "Pendiente entrega" sin decir qué → "pendiente_todo": true. Si la palabra "Pendiente" está escrita en el mismo renglón de una prenda (por ejemplo en la columna Vr TOTAL) → esa prenda "marca": "P". Si hay una línea o título "Pendiente" y debajo unas prendas, esas de abajo son "P". "Encargo" junto a una prenda o debajo de ella → esa prenda es un encargo: "marca": "P". OJO: "Pendiente: 135.000" con un valor en plata es el SALDO que debe ("debe"), no una entrega pendiente. "Pendiente entrega pantalón sud y camiseta dep" o "Pendiente polo y bata" → ponga "marca": "P" SOLO en esas prendas y "E" en las demás. "Entregado", "Entregado todo", "se llevó todo" → "entregado": true.
 - PAGO: "abono = 50.000 por nequi", "abono 200.000 x nequi", "abono efectivo 50.000" → "abono" y "medio". Si el abono es una suma ("290.000 + 10.000") ponga el total (300000). "Debe = 154.000" o "Saldo 130.000" → "debe". "Cancelado", "Pagado", "Paga todo", "Pago x nequi ... todo" → "cancelado": true. "Llave", "Pagado por llave", "Pago llave", "Transferencia llave" = pago por Nequi: "medio": "Nequi" (a veces escriben el nombre de quien transfirió, por ejemplo "Llave = Juliana Hernández"; eso no es el cliente). Las palabras "Abono" y "Saldo" a veces van abajo, en la zona de VENDEDOR/COMPRADOR.
 - RENGLONES TACHADOS (con una raya encima) o marcados como devolución NO se cuentan: no los ponga en "items"; ponga el valor devuelto en "devolucion". Si escriben "Se devolvió 110.000" y el total corregido ("478.000 − 110.000 = 368.000"), el "total" es el corregido.
 - La TALLA a veces queda escrita en la columna Vr UNIT ("T10", "T8"): ahí no es un precio. Vr UNIT muchas veces está vacío.
