@@ -310,6 +310,7 @@ h1{position:relative;padding-bottom:8px}h1::after{content:"";position:absolute;l
 .items.falta .fl{display:block;font:800 12px 'Barlow',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#B86E00;margin-bottom:2px}
 .items.yaent{border-top:0;padding-top:0;font-size:13px;color:var(--muted)}
 .items.ok-line{color:var(--ok);font-weight:700;border-top-color:#CFE9D9}
+.md.lla,.mchip.lla{--m:#0B6FB8}.stat.lla{border-left-color:#0B6FB8}
 </style>
 <style id="printCss">
 @page{size:letter;margin:12mm}
@@ -422,6 +423,9 @@ function badges(c){
 }
 const soloDig = v => String(v||'').replace(/\D/g,'');
 function medioChip(m){ m=m||'Efectivo'; return `<span class="mchip ${esc(m.slice(0,3).toLowerCase())}">${esc(m)}</span>`; }
+function reciboTxt(o){ return (o.libreta?'L'+o.libreta+'-':'')+(o.recibo||''); }
+function mismoRecibo(la,ra,lb,rb){ const a=soloDig(ra), b=soloDig(rb); if(!a||a!==b) return false; const x=String(la||'').trim(), y=String(lb||'').trim(); return !x||!y||x===y; }
+function libretaActual(){ try{ const v=localStorage.getItem('umc_libreta'); return v===null?'4':v; }catch(e){ return '4'; } }
 function tels(o){ return [o.telefono,o.telefono2].filter(Boolean).join(' / '); }
 function gradoTxt(o){ return (o.grado||'')+(o.curso?(o.grado?' · ':'')+'Curso '+o.curso:''); }
 function gradoDeCurso(c){ const d=soloDig(c); if(d.length<3||d.length>4) return ''; const n=Number(d.slice(0,d.length-2)); return n>=1&&n<=11?n+'°':''; }
@@ -475,10 +479,11 @@ function cuentasData(desde, hasta){
     (o.pagos||[]).forEach(p=>{ if(inR(p.fecha)) pagos.push({...p, num:o.num, cliente:o.cliente}); });
     if(c.saldo>0){ porCobrar+=c.saldo; deudores.push({o,c}); } });
   pagos.sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')||num(a.num)-num(b.num));
-  const ef = pagos.filter(p=>p.medio!=='Nequi'&&p.medio!=='Daviplata').reduce((s,p)=>s+num(p.valor),0);
+  const ef = pagos.filter(p=>p.medio!=='Nequi'&&p.medio!=='Daviplata'&&p.medio!=='Llave').reduce((s,p)=>s+num(p.valor),0);
+  const ll = pagos.filter(p=>p.medio==='Llave').reduce((s,p)=>s+num(p.valor),0);
   const dv = pagos.filter(p=>p.medio==='Daviplata').reduce((s,p)=>s+num(p.valor),0);
   const nq = pagos.filter(p=>p.medio==='Nequi').reduce((s,p)=>s+num(p.valor),0);
-  return {ventas,desc,nPed,pagos,ef,nq,dv,deudores,porCobrar};
+  return {ventas,desc,nPed,pagos,ef,nq,dv,ll,deudores,porCobrar};
 }
 
 
@@ -528,7 +533,7 @@ function viewPedidos(){
 function filtrar(list,f,q){ const h=today(); q=(q||'').trim().toLowerCase(); return list.filter(o=>{ const c=calc(o);
   if(f==='agenda'&&!(o.recoger&&o.recoger.fecha&&c.entrega!=='Entregado')) return false;
   if(f==='entregar'&&c.entrega==='Entregado') return false; if(f==='saldo'&&c.saldo<=0) return false; if(f==='entregados'&&c.entrega!=='Entregado') return false; if(f==='hoy'&&o.fecha!==h) return false;
-  if(q){ const hay=[o.cliente,o.telefono,o.telefono2,o.curso,o.grado,'#'+o.num,'recibo '+(o.recibo||''),o.recibo||''].join(' ').toLowerCase(); if(!hay.includes(q)) return false; } return true; }); }
+  if(q){ const hay=[o.cliente,o.telefono,o.telefono2,o.curso,o.grado,o.libreta?'libreta '+o.libreta:'','#'+o.num,'recibo '+(o.recibo||''),o.recibo||''].join(' ').toLowerCase(); if(!hay.includes(q)) return false; } return true; }); }
 function diasDesde(f){ if(!f) return 0; const [y,m,d]=String(f).split('-').map(Number); return Math.max(0,Math.round((new Date(new Date().toDateString())-new Date(y,m-1,d))/864e5)); }
 function listaPedidos(){
   document.querySelectorAll('#chips .chip').forEach(b=>b.classList.toggle('on', b.dataset.f===S.filtro));
@@ -541,7 +546,7 @@ function listaPedidos(){
   if(!list.length){ el.innerHTML = S.pedidos.size ? '<div class="empty"><b>Nada por aquí</b>No hay pedidos con ese filtro.</div>' : '<div class="empty"><b>Todavía no hay pedidos</b>Toque “Nuevo pedido” para anotar el primero.</div>'; return; }
   let ultimoDia='';
   el.innerHTML = list.map(o=>{ const c=calc(o); let cab=''; if(S.filtro==='agenda'&&o.recoger.fecha!==ultimoDia){ ultimoDia=o.recoger.fecha; const h=today(); cab=`<div class="agdia ${ultimoDia<h?'tarde':ultimoDia===h?'hoy':''}">${ultimoDia===h?'Hoy · ':''}${esc(fechaLarga(ultimoDia))}${ultimoDia<h?' · ya pasó':''}</div>`; } const ent=c.entrega==='Entregado'; const dd=diasDesde(o.fecha); return cab+`<button type="button" class="oc ${ent?'done':'pend'}" data-id="${esc(o.id)}">
-    <div><div class="nm"><small>${o.recibo?"Recibo "+esc(o.recibo):"#"+esc(o.num)}</small>${esc(o.cliente)}${o.revisar?' <span class="pl warn">Revisar</span>':''}</div><div class="meta">${esc(gradoTxt(o)||'Sin grado')} · ${esc(tels(o)||'Sin teléfono')} · ${esc(fdate(o.fecha))}</div></div>
+    <div><div class="nm"><small>${o.libreta?'Libreta '+esc(o.libreta)+' · ':''}${o.recibo?"Recibo "+esc(o.recibo):"#"+esc(o.num)}</small>${esc(o.cliente)}${o.revisar?' <span class="pl warn">Revisar</span>':''}</div><div class="meta">${esc(gradoTxt(o)||'Sin grado')} · ${esc(tels(o)||'Sin teléfono')} · ${esc(fdate(o.fecha))}</div></div>
     <div class="amt"><b>${money(c.total)}</b><div style="color:${c.saldo>0?'var(--red)':'var(--ok)'}">${c.saldo>0?'Debe '+money(c.saldo):'Pagado'}</div></div>
     ${ent?`<div class="items ok-line">✓ Todo entregado${(()=>{ const fs=(o.items||[]).map(i=>i.fechaEntrega).filter(Boolean).sort(); return fs.length?' · '+esc(fdate(fs[fs.length-1])):''; })()}</div>`
       :`<div class="items falta"><span class="fl">Falta entregar${dd>0?` · hace ${dd} día${dd===1?'':'s'}`:' · de hoy'}</span>${esc(pendientesTexto(o))}</div>${(o.items||[]).some(i=>num(i.entregado)>0)?`<div class="items yaent">Ya entregado: ${esc((o.items||[]).filter(i=>num(i.entregado)>0).map(i=>num(i.entregado)+' '+i.nombre+' T'+i.talla).join(', '))}</div>`:''}`}
@@ -579,7 +584,7 @@ function viewCuentas(){
   $('#view').innerHTML = `<h1>Cuentas</h1>
     <div class="g2" style="margin-bottom:10px"><div><label for="desde">Desde</label><input type="date" id="desde" value="${esc(S.desde)}"></div><div><label for="hasta">Hasta</label><input type="date" id="hasta" value="${esc(S.hasta)}"></div></div>
     <div class="chips" id="rng"><button class="chip" data-r="hoy" type="button">Hoy</button><button class="chip" data-r="semana" type="button">Últimos 7 días</button><button class="chip" data-r="mes" type="button">Este mes</button><button class="chip" data-r="todo" type="button">Todo</button></div>
-    <div class="stats"><div class="stat efe"><div class="l">Efectivo</div><div class="v">${money(d.ef)}</div></div><div class="stat neq"><div class="l">Nequi</div><div class="v">${money(d.nq)}</div></div><div class="stat dav"><div class="l">Daviplata</div><div class="v">${money(d.dv)}</div></div><div class="stat"><div class="l">Total recibido</div><div class="v">${money(d.ef+d.nq+d.dv)}</div></div><div class="stat red"><div class="l">Le deben (todo)</div><div class="v">${money(d.porCobrar)}</div></div></div>
+    <div class="stats"><div class="stat efe"><div class="l">Efectivo</div><div class="v">${money(d.ef)}</div></div><div class="stat neq"><div class="l">Nequi</div><div class="v">${money(d.nq)}</div></div><div class="stat dav"><div class="l">Daviplata</div><div class="v">${money(d.dv)}</div></div>${d.ll?`<div class="stat lla"><div class="l">Llave</div><div class="v">${money(d.ll)}</div></div>`:''}<div class="stat"><div class="l">Total recibido</div><div class="v">${money(d.ef+d.nq+d.dv+d.ll)}</div></div><div class="stat red"><div class="l">Le deben (todo)</div><div class="v">${money(d.porCobrar)}</div></div></div>
     <p class="sub" style="margin:0 0 14px">${d.nPed} pedido(s) anotados en estas fechas por ${money(d.ventas)}${d.desc?' · descuentos '+money(d.desc):''}.</p>
     <div class="toolbar"><button class="btn navy sm" type="button" data-print="cuentas">Imprimir cuentas</button></div>
     <div class="panel scroll"><h3>Pagos recibidos</h3>${d.pagos.length?`<table class="t"><thead><tr><th>Fecha</th><th>Pedido</th><th>Medio</th><th class="r">Valor</th></tr></thead><tbody>${d.pagos.map(p=>`<tr><td>${esc(fdate(p.fecha))}</td><td>#${esc(p.num)} ${esc(p.cliente)}</td><td>${esc(p.medio||'Efectivo')}</td><td class="r">${money(p.valor)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sin pagos en estas fechas.</div>'}</div>
@@ -620,7 +625,7 @@ const top = (t, extra='') => `<div class="sh-top"><h2>${t}</h2><div style="displ
 
 /* Nuevo / editar pedido */
 let D=null, F=null;
-function nuevoPedido(pre, extra, sinForm){ D={id:uid('p'),num:siguienteNum(),recibo:'',fecha:today(),cliente:'',telefono:'',telefono2:'',curso:'',hermanos:[],direccion:'',vendedor:'',grado:'',notas:'',descuento:0,items:(pre||[]).map(l=>({id:uid('i'),prenda:l.prenda,nombre:l.nombre,talla:l.talla,cant:1,precio:l.precio,entregado:0,fechaEntrega:''})),pagos:[],creado:new Date().toISOString()}; F={nuevo:true,grupo:'kits',sel:null,talla:null,cant:1,pago:'no',abono:0,medio:'Efectivo'}; if(extra) extra(D,F); if(!sinForm) formPedido(); }
+function nuevoPedido(pre, extra, sinForm){ D={id:uid('p'),num:siguienteNum(),recibo:'',fecha:today(),cliente:'',libreta:libretaActual(),telefono:'',telefono2:'',curso:'',hermanos:[],direccion:'',vendedor:'',grado:'',notas:'',descuento:0,items:(pre||[]).map(l=>({id:uid('i'),prenda:l.prenda,nombre:l.nombre,talla:l.talla,cant:1,precio:l.precio,entregado:0,fechaEntrega:''})),pagos:[],creado:new Date().toISOString()}; F={nuevo:true,grupo:'kits',sel:null,talla:null,cant:1,pago:'no',abono:0,medio:'Efectivo'}; if(extra) extra(D,F); if(!sinForm) formPedido(); }
 function editarPedido(id){ const o=S.pedidos.get(id); if(!o) return; D=clone(o); F={nuevo:false,grupo:'kits',sel:null,talla:null,cant:1,pago:'no',abono:0,medio:'Efectivo'}; formPedido(); }
 function formPedido(){
   const rl=D._borrador?revisionLista():[]; const rpos=rl.findIndex(b=>b.id===D._borrador);
@@ -628,7 +633,7 @@ function formPedido(){
     ${(D.foto||D.fotoD||fotoUrl(D))?`<div class="revfoto" id="fFoto" title="Toque para agrandar">${imgTag(D,'')}<span class="zoom">Toque para agrandar</span></div>`:''}
     ${D._borrador?`<div id="fChecks"></div>`:''}${D._dudas&&!D._borrador?`<div class="note" style="color:var(--warn)">${esc(D._dudas)}</div>`:''}
     <div class="step"><div class="step-h"><span class="n">1</span><b>Cliente</b></div>
-      <div class="g2" style="margin-bottom:12px"><div><label for="fRecibo">N° de recibo</label><input id="fRecibo" inputmode="numeric" value="${esc(D.recibo||'')}" placeholder="Número del talonario"></div><div><label for="fVend">Vendedor</label><input id="fVend" value="${esc(D.vendedor||'')}" autocomplete="off" placeholder="Quién atendió"></div></div>
+      <div class="g2" style="margin-bottom:12px"><div style="display:grid;grid-template-columns:76px 1fr;gap:8px"><div><label for="fLib">Libreta</label><input id="fLib" inputmode="numeric" value="${esc(D.libreta||'')}" placeholder="N°"></div><div><label for="fRecibo">N° de recibo</label><input id="fRecibo" inputmode="numeric" value="${esc(D.recibo||'')}" placeholder="Del talonario"></div></div><div><label for="fVend">Vendedor</label><input id="fVend" value="${esc(D.vendedor||'')}" autocomplete="off" placeholder="Quién atendió"></div></div>
       <div class="g2"><div><label for="fCliente">Nombre</label><input id="fCliente" value="${esc(D.cliente)}" autocomplete="off" placeholder="Nombre del acudiente o estudiante"></div>
       <div><label for="fCurso">Curso</label><input id="fCurso" inputmode="numeric" value="${esc(D.curso||'')}" placeholder="Ej: 601"></div></div>
       <div class="g2" style="margin-top:12px"><div><label for="fTel">Celular 1 (WhatsApp)</label><input id="fTel" inputmode="tel" value="${esc(D.telefono)}" placeholder="300 000 0000"></div>
@@ -657,7 +662,7 @@ function formPedido(){
   if($('#fFoto')) $('#fFoto').onclick=()=>$('#fFoto').classList.toggle('big');
   const sigRev=()=>{ const l=revisionLista(); if(!l.length){ toast('Revisión terminada'); return; } const i=Math.max(0,rpos); const nx=l[i]||l[0]; revisarBorrador(nx.id); };
   if($('#fSkip')) $('#fSkip').onclick=()=>{ const l=revisionLista(); const nx=l[(rpos+1)%l.length]; closeModal(); revisarBorrador(nx.id); };
-  const leer=()=>{ D.recibo=$('#fRecibo').value.trim(); D.cliente=$('#fCliente').value.trim(); D.telefono=$('#fTel').value.trim(); D.telefono2=($('#fTel2')||{value:''}).value.trim(); D.curso=($('#fCurso')||{value:''}).value.trim(); D.hermanos=String(($('#fHer')||{value:''}).value).split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean); D.direccion=($('#fDir')||{value:''}).value.trim(); D.vendedor=($('#fVend')||{value:''}).value.trim(); D.fecha=$('#fFecha').value||today(); D.descuento=num($('#fDesc').value); D.notas=$('#fNotas').value.trim(); if($('#fAbono')) F.abono=num($('#fAbono').value); };
+  const leer=()=>{ D.recibo=$('#fRecibo').value.trim(); D.cliente=$('#fCliente').value.trim(); D.libreta=(($('#fLib')||{value:''}).value||'').trim(); D.telefono=$('#fTel').value.trim(); D.telefono2=($('#fTel2')||{value:''}).value.trim(); D.curso=($('#fCurso')||{value:''}).value.trim(); D.hermanos=String(($('#fHer')||{value:''}).value).split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean); D.direccion=($('#fDir')||{value:''}).value.trim(); D.vendedor=($('#fVend')||{value:''}).value.trim(); D.fecha=$('#fFecha').value||today(); D.descuento=num($('#fDesc').value); D.notas=$('#fNotas').value.trim(); if($('#fAbono')) F.abono=num($('#fAbono').value); };
   const grupos=()=>{ document.querySelectorAll('#fGrupos button').forEach(b=>b.classList.toggle('on',b.dataset.gr===F.grupo));
     if(F.grupo==='kits'){ $('#fTiles').innerHTML=KITS.map(k=>`<button type="button" class="tile ${F.sel==='kit:'+k.id?'on':''}" data-p="kit:${k.id}">${icon(iconoDe(k.piezas[0]))}<span>${esc(k.nombre)}</span></button>`).join(''); return; }
     $('#fTiles').innerHTML=S.catalogo.filter(p=>F.grupo==='viejo'?p.linea==='viejo':(p.grupo===F.grupo&&p.linea!=='viejo')).map(p=>`<button type="button" class="tile ${F.sel===p.id?'on':''}" data-p="${esc(p.id)}">${icon(p.icono)}<span>${esc(p.nombre)}</span></button>`).join(''); };
@@ -675,7 +680,7 @@ function formPedido(){
       <div class="right"><b>${money(num(i.cant)*num(i.precio))}</b><div class="qty"><button type="button" data-cq="-1" aria-label="Menos">−</button><span>${num(i.cant)}</span><button type="button" data-cq="1" aria-label="Más">+</button></div>${i._pPrim?`<div class="pq"><span>¿La P es de pendiente?</span><button type="button" data-pok>Sí, pendiente</button><button type="button" data-pno>No, se entregó</button></div>`:`<button type="button" class="pmk ${i.pendiente?'on':''}" data-pend title="Toque para cambiar">${i.pendiente?'Pendiente':'Entregado'}</button>`}<button type="button" class="rmx" data-rm>Quitar</button></div></div>`).join('') : ''; };
   const pago=()=>{ if(!F.nuevo) return; document.querySelectorAll('#fPago button').forEach(b=>b.classList.toggle('on',b.dataset.p===F.pago));
     const c=calc(D); $('#fAbonoBox').innerHTML = F.pago==='no' ? '' : `${F.pago==='abono'?`<div><label for="fAbono">Valor del abono</label><input id="fAbono" inputmode="numeric" value="${F.abono?F.abono.toLocaleString('es-CO'):''}" placeholder="$0"></div>`:`<div><span class="lbl">Valor</span><div style="font-weight:800;font-size:20px;padding:10px 0">${money(c.total)}</div></div>`}
-      <div><span class="lbl">Medio de pago</span><div class="seg" id="fMedio" style="margin:0"><button type="button" data-m="Efectivo" class="${F.medio==='Efectivo'?'on':''}"><i class="md efe"></i>Efectivo</button><button type="button" data-m="Nequi" class="${F.medio==='Nequi'?'on':''}"><i class="md neq"></i>Nequi</button><button type="button" data-m="Daviplata" class="${F.medio==='Daviplata'?'on':''}"><i class="md dav"></i>Daviplata</button></div></div>`; };
+      <div><span class="lbl">Medio de pago</span><div class="seg" id="fMedio" style="margin:0"><button type="button" data-m="Efectivo" class="${F.medio==='Efectivo'?'on':''}"><i class="md efe"></i>Efectivo</button><button type="button" data-m="Nequi" class="${F.medio==='Nequi'?'on':''}"><i class="md neq"></i>Nequi</button><button type="button" data-m="Daviplata" class="${F.medio==='Daviplata'?'on':''}"><i class="md dav"></i>Daviplata</button><button type="button" data-m="Llave" class="${F.medio==='Llave'?'on':''}"><i class="md lla"></i>Llave</button></div></div>`; };
   const totales=()=>{ leer(); const c=calc(D); const ab = F.nuevo ? (F.pago==='todo'?c.total:(F.pago==='abono'?F.abono:0)) : 0; const pagado=c.pagado+ab, saldo=c.total-pagado;
     $('#fTotal').textContent=money(c.total); if($('#fChecks')){ const b=S.borradores.get(D._borrador); $('#fChecks').innerHTML=chequeosHtml(chequeos(D,b&&b.datos)); }
     $('#fSum').innerHTML=`<div><span>Subtotal</span><span>${money(c.subtotal)}</span></div>${c.desc?`<div><span>Descuento</span><span>− ${money(c.desc)}</span></div>`:''}<div class="big"><span>Total</span><span>${money(c.total)}</span></div><div><span>Pagado</span><span>${money(pagado)}</span></div><div class="${saldo>0?'due':''}"><span>${saldo>0?'Queda debiendo':'Saldo'}</span><span>${money(Math.max(0,saldo))}</span></div>`; };
@@ -730,7 +735,7 @@ function detalle(id, refresh){
     <div class="step"><div class="step-h"><b>Pagos</b></div>
       ${(o.pagos||[]).map((p,ix)=>`<div class="prow"><div><b>${money(p.valor)}</b> ${medioChip(p.medio)}<small>${esc(fdate(p.fecha))}</small></div><button type="button" class="rmx" data-rmpago="${ix}">Quitar</button></div>`).join('') || '<div class="note" style="margin:0">Todavía no ha pagado nada.</div>'}
       <div class="sum"><div><span>Subtotal</span><span>${money(c.subtotal)}</span></div>${c.desc?`<div><span>Descuento</span><span>− ${money(c.desc)}</span></div>`:''}<div class="big"><span>Total</span><span>${money(c.total)}</span></div><div><span>Pagado</span><span>${money(c.pagado)}</span></div><div class="${c.saldo>0?'due':''}"><span>${c.saldo>0?'Debe':(c.saldo<0?'A favor del cliente':'Saldo')}</span><span>${money(Math.abs(c.saldo))}</span></div></div>
-      ${c.saldo>0?`<div style="margin-top:14px"><div class="g2"><div><label for="pValor">Nuevo abono</label><input id="pValor" inputmode="numeric" placeholder="${esc(money(c.saldo))}"></div><div><span class="lbl">Medio</span><div class="seg" id="pMedio" style="margin:0"><button type="button" data-pm="Efectivo" class="on"><i class="md efe"></i>Efectivo</button><button type="button" data-pm="Nequi"><i class="md neq"></i>Nequi</button><button type="button" data-pm="Daviplata"><i class="md dav"></i>Daviplata</button></div></div></div>
+      ${c.saldo>0?`<div style="margin-top:14px"><div class="g2"><div><label for="pValor">Nuevo abono</label><input id="pValor" inputmode="numeric" placeholder="${esc(money(c.saldo))}"></div><div><span class="lbl">Medio</span><div class="seg" id="pMedio" style="margin:0"><button type="button" data-pm="Efectivo" class="on"><i class="md efe"></i>Efectivo</button><button type="button" data-pm="Nequi"><i class="md neq"></i>Nequi</button><button type="button" data-pm="Daviplata"><i class="md dav"></i>Daviplata</button><button type="button" data-pm="Llave"><i class="md lla"></i>Llave</button></div></div></div>
         <div class="acts" style="margin-top:10px"><button type="button" class="btn" id="pAdd">Registrar abono</button><button type="button" class="btn sec" id="pAll">Pagó el saldo</button></div></div>`:''}
     </div>
     <div class="acts"><button type="button" class="btn sec" id="dPrint">Imprimir ficha</button>${(tel.length>=7||soloDig(o.telefono2).length>=7)?`<button type="button" class="btn wa" id="dWa">${IC_WA} Avisar por WhatsApp</button>`:''}<button type="button" class="btn danger ghost" id="dDel">Eliminar pedido</button></div>
@@ -842,7 +847,7 @@ function htmlInventario(){
 function htmlListaPendientes(){
   const list=filtrar(ordenados().reverse(),'entregar','').sort((a,b)=>(num(a.recibo)||1e9)-(num(b.recibo)||1e9)||String(a.fecha).localeCompare(String(b.fecha)));
   return `<div class="pr">${cabecera('Pendientes por entregar', list.length+' pedido(s)')}<table><thead><tr><th>Recibo</th><th>Fecha</th><th>Cliente</th><th>Grado</th><th>Teléfono</th><th>Falta entregar</th><th class="r">Saldo</th><th class="c">Entregado</th><th>Fecha</th></tr></thead><tbody>
-  ${list.map(o=>{ const c=calc(o); return `<tr><td><b>${esc(o.recibo||'#'+o.num)}</b></td><td>${esc(fdate(o.fecha))}</td><td>${esc(o.cliente)}</td><td>${esc(gradoTxt(o))}</td><td>${esc(tels(o))}</td><td>${esc(pendientesTexto(o))}</td><td class="r">${c.saldo>0?money(c.saldo):'Pagado'}</td><td class="c"><span class="box"></span></td><td><span class="blank" style="width:50px"></span></td></tr>`; }).join('')||'<tr><td colspan="9">No hay pendientes.</td></tr>'}</tbody></table></div>`;
+  ${list.map(o=>{ const c=calc(o); return `<tr><td><b>${esc((reciboTxt(o)||'#'+o.num))}</b></td><td>${esc(fdate(o.fecha))}</td><td>${esc(o.cliente)}</td><td>${esc(gradoTxt(o))}</td><td>${esc(tels(o))}</td><td>${esc(pendientesTexto(o))}</td><td class="r">${c.saldo>0?money(c.saldo):'Pagado'}</td><td class="c"><span class="box"></span></td><td><span class="blank" style="width:50px"></span></td></tr>`; }).join('')||'<tr><td colspan="9">No hay pendientes.</td></tr>'}</tbody></table></div>`;
 }
 
 /* ---------- Fotos de recibos ---------- */
@@ -854,7 +859,7 @@ function revisionView(){
   if(!bs.length){ el.innerHTML=''; return; }
   const n=bs.filter(b=>b.estado!=='leyendo').length, ley=bs.length-n; const perf=bs.filter(perfecto); const pset=new Set(perf.map(b=>b.id));
   el.innerHTML=`<section class="revbox"><div class="rev-h"><div><span class="k">Recibos por revisar</span><h3>${n===1?'1 recibo':n+' recibos'} para revisar${ley?` · ${ley} leyendo…`:''}</h3></div></div>
-    <div class="rev-stats"><div><b>${perf.length}</b><span>${perf.length===1?'perfecto':'perfectos'}</span></div><div><b>${n-perf.length}</b><span>con algo por revisar</span></div></div>
+    ${S.repetidos?`<div class="note" style="margin:0 0 10px;font-weight:700">${S.repetidos} foto(s) repetida(s) descartada(s): se dejó la que se lee mejor.</div>`:''}<div class="rev-stats"><div><b>${perf.length}</b><span>${perf.length===1?'perfecto':'perfectos'}</span></div><div><b>${n-perf.length}</b><span>con algo por revisar</span></div></div>
     <div class="rev-acts">${n?`<button type="button" class="btn" id="revStart">Revisar uno por uno</button>`:''}${perf.length?`<button type="button" class="btn navy" id="revPerf">${perf.length===1?'Guardar el perfecto':'Guardar los '+perf.length+' perfectos'}</button>`:''}</div>
     <p class="note" style="margin:10px 0 12px">“Perfectos” son los que la suma da el total, todas las prendas y tallas se reconocieron, tienen número de recibo sin repetir, nombre y celular. Los demás los revisa con la foto al lado.</p>
     <details ${n<=6?'open':''}><summary>Ver la lista</summary><div class="list" style="margin-top:10px">${bs.map(b=>{ const d=b.datos||{}; const st=b.estado==='leyendo'?'<span class="pl n">Leyendo la foto…</span>':b.estado==='leido'?'<span class="pl ok">Listo para revisar</span>':b.estado==='ilegible'?'<span class="pl bad">No se entendió la letra</span>':b.estado==='manual'?'<span class="pl warn">Pasar a mano</span>':'<span class="pl bad">No se pudo leer</span>';
@@ -876,14 +881,14 @@ function chequeos(D, d){
   const sinP=(D.items||[]).filter(i=>!prenda(i.prenda)); L.push(sinP.length?{ok:0,t:'Prenda sin reconocer: '+sinP.map(i=>i.nombre).join(', ')}:{ok:1,t:'Todas las prendas reconocidas'});
   const sinPr=(D.items||[]).filter(i=>!num(i.precio)); if(sinPr.length) L.push({ok:0,t:sinPr.length+' prenda(s) sin precio'});
   const sinT=(D.items||[]).filter(i=>!String(i.talla||'').trim()); if(sinT.length) L.push({ok:0,t:sinT.length+' prenda(s) sin talla'});
-  const r=soloDig(D.recibo); const dup=r&&[...S.pedidos.values()].some(o=>o.id!==D.id&&soloDig(o.recibo)===r);
-  const dupB=r&&[...S.borradores.values()].some(x=>x.id!==D._borrador&&x.estado!=='leyendo'&&soloDig((x.datos||{}).recibo)===r);
+  const r=soloDig(D.recibo); const dup=r&&[...S.pedidos.values()].some(o=>o.id!==D.id&&mismoRecibo(o.libreta,o.recibo,D.libreta,D.recibo));
+  const dupB=r&&[...S.borradores.values()].some(x=>x.id!==D._borrador&&x.estado!=='leyendo'&&mismoRecibo(x.libreta,(x.datos||{}).recibo,D.libreta,D.recibo));
   L.push(!r?{ok:0,t:'Falta el número del recibo'}:dup?{ok:0,t:'El recibo '+D.recibo+' ya está guardado'}:dupB?{ok:0,t:'Hay otra foto del recibo '+D.recibo+' por revisar: guarde una y descarte la otra'}:{ok:1,t:'Recibo '+D.recibo+' sin repetir'});
   L.push(D.cliente?{ok:1,t:'Cliente: '+D.cliente}:{ok:0,t:'Falta el nombre del cliente'});
   const tl=soloDig(D.telefono); if(!tl) L.push({ok:0,t:'Falta el celular'}); else if(tl.length!==10) L.push({ok:0,t:'El celular '+D.telefono+' no tiene 10 dígitos'});
   if(num(d.total_familia)>0 || num(d.facturas_familia)>1){
     const yo={cliente:D.cliente,telefono:D.telefono,telefono2:D.telefono2,fecha:D.fecha};
-    const otrosP=[...S.pedidos.values()].filter(o=>mismaFamilia(yo,o)).map(o=>({n:o.recibo||'#'+o.num,v:calc(o).subtotal}));
+    const otrosP=[...S.pedidos.values()].filter(o=>mismaFamilia(yo,o)).map(o=>({n:(reciboTxt(o)||'#'+o.num),v:calc(o).subtotal}));
     const otrosB=[...S.borradores.values()].filter(x=>x.id!==D._borrador&&x.estado==='leido'&&mismaFamilia(yo,{cliente:(x.datos||{}).cliente,telefono:(x.datos||{}).telefono,telefono2:(x.datos||{}).telefono2,fecha:(x.datos||{}).fecha||D.fecha})).map(x=>({n:(x.datos||{}).recibo||'foto',v:num((x.datos||{}).total)}));
     const otros=otrosP.concat(otrosB); const nf=Math.max(2,num(d.facturas_familia)); const tf=num(d.total_familia);
     const mio=(D.items||[]).reduce((a,i)=>a+num(i.cant)*num(i.precio),0); const suma=mio+otros.reduce((a,x)=>a+x.v,0);
@@ -892,6 +897,8 @@ function chequeos(D, d){
     else L.push({ok:1,t:`Familia: este recibo + ${otros.map(x=>'recibo '+x.n).join(', ')}${tf?' suman '+money(tf):''}`});
     if(num(D.descuento)) L.push({ok:1,t:`Descuento por hermanos de ${money(D.descuento)} aplicado en este recibo`});
   }
+  if(num(d.debe)>0){ const tot=num(d.total)||(D.items||[]).reduce((a,i)=>a+num(i.cant)*num(i.precio),0); const ab=num(d.abono); if(ab && tot-ab!==num(d.debe)) L.push({ok:0,t:`El recibo dice "Debe ${money(num(d.debe))}", pero ${money(tot)} − abono ${money(ab)} = ${money(tot-ab)}`}); else if(ab) L.push({ok:1,t:`Abono ${money(ab)} y debe ${money(num(d.debe))}: cuadra`}); }
+  if(num(d.devolucion)>0) L.push({ok:1,t:'Devolución de '+money(num(d.devolucion))+' descontada (la prenda tachada no se cuenta)'});
   if(d.dudas) L.push({ok:0,t:'Dudas al leer: '+d.dudas});
   const sinM=(d.items||[]).filter(it=>!esE(it)&&!esP(it)).length; if(sinM && !d.cancelado && !d.entregado) L.push({ok:1,t:sinM===(d.items||[]).length?'Sin marcas y sin pago completo: todo queda pendiente por entregar':sinM+' prenda(s) sin marca y sin pago completo: quedan pendientes'});
   const pp=(D.items||[]).filter(i=>i._pPrim); if(pp.length) L.push({ok:0,t:'La P puede ser de "Primaria": confirme si quedó pendiente o se entregó — '+pp.map(i=>i.nombre+' T'+i.talla).join(', ')+'. Toque Entregado/Pendiente en la prenda.'});
@@ -911,18 +918,18 @@ function revisarBorrador(id){
   nuevoPedido(null,(D,F)=>aplicarBorrador(b,D,F));
 }
 const esP=it=>String(it.marca||'').toUpperCase()==='P'||(!it.marca&&!!it.pendiente);
-const esE=it=>String(it.marca||'').toUpperCase()==='E';
+const esE=it=>{ const m=String(it.marca||'').trim().toUpperCase(); return m==='E'||m==='✓'||m==='V'||m==='✔'||m==='OK'; };
 /* Regla del negocio: E = entregado, P = pendiente. Sin marca: entregado solo si pagó todo; si abonó o no pagó, queda pendiente. */
-const entDe=(it,d)=>esE(it)?true:esP(it)?false:(!!d.entregado||!!d.cancelado);
+const entDe=(it,d)=>esE(it)?true:esP(it)?false:d.pendiente_todo?false:(!!d.entregado||!!d.cancelado);
 function aplicarBorrador(b,D,F){ const d=b.datos||{};
   {
     D._inseguro=Array.isArray(d.inseguro)?d.inseguro.map(x=>String(x).toLowerCase().trim()):[];
-    D._borrador=b.id; D._bid=b.id; D.foto=b.foto||''; D.fotoD=b.fotoD||''; D.hash=b.hash||''; D._dudas=(b.estado!=='leido'?'No se entendió bien la letra de este recibo. Páselo mirando la foto. ':'')+(d.dudas?'Dudas: '+d.dudas:'');
+    D._borrador=b.id; D._bid=b.id; D.foto=b.foto||''; D.fotoD=b.fotoD||''; D.hash=b.hash||''; D.libreta=b.libreta||''; D._dudas=(b.estado!=='leido'?'No se entendió bien la letra de este recibo. Páselo mirando la foto. ':'')+(d.dudas?'Dudas: '+d.dudas:'');
     D.recibo=String(d.recibo||''); if(/^\d{4}-\d{2}-\d{2}$/.test(d.fecha||'')) D.fecha=d.fecha; D.cliente=String(d.cliente||''); D.telefono=String(d.telefono||''); D.telefono2=String(d.telefono2||''); D.curso=soloDig(d.curso); D.direccion=String(d.direccion||''); if(!D.telefono2 && /^3\d{9}$/.test(soloDig(D.direccion))){ D.telefono2=D.direccion; D.direccion=''; } D.descuento=num(d.descuento); D.vendedor=String(d.vendedor||''); D.grado=GRADOS.includes(d.grado)?d.grado:(gradoDeCurso(D.curso)||''); D.notas=String(d.notas||''); if(num(d.facturas_familia)>1) D.notas=(D.notas?D.notas+' · ':'')+'Descuento por '+num(d.facturas_familia)+' facturas (hermanos)'+(num(d.total_familia)?' que suman '+money(num(d.total_familia)):'');
     D.items=(Array.isArray(d.items)?d.items:[]).map((it,ix)=>{ const p=prenda(it.prenda); const talla=String(it.talla||''); const cant=Math.max(1,num(it.cantidad)||1); const precio=num(it.precio)|| (p?precioDe(p.id,talla):0);
       return {id:uid('i'),prenda:p?p.id:'otro',nombre:p?p.nombre:(String(it.texto||'Prenda')),talla,cant,precio,_dudoso:(Array.isArray(d.inseguro)?d.inseguro:[]).map(x=>String(x).toLowerCase().replace(/\s+/g,' ').trim()).includes('item '+(ix+1)),pendiente:!entDe(it,d),_sinMarca:!esE(it)&&!esP(it),_pPrim:esP(it)&&/prim/i.test(String(it.texto||'')+' '+(p?p.nombre:'')),entregado:entDe(it,d)?cant:0,fechaEntrega:entDe(it,d)?D.fecha:''}; });
     if(d.cancelado){ F.pago='todo'; } else if(num(d.abono)>0){ F.pago='abono'; F.abono=num(d.abono); }
-    F.medio=['Efectivo','Nequi','Daviplata'].includes(d.medio)?d.medio:'Efectivo';
+    F.medio=['Efectivo','Nequi','Daviplata','Llave'].includes(d.medio)?d.medio:(/llave|bre/i.test(String(d.medio||'')+' '+String(d.notas||''))?'Llave':'Efectivo');
     if(!D.grado && d.grado) D.notas=(D.notas?D.notas+' · ':'')+'Grado escrito: '+d.grado;
   }
 }
@@ -931,11 +938,24 @@ async function achicar(file){
   try{ const bmp=await createImageBitmap(file); const m=2400, s=Math.min(1,m/Math.max(bmp.width,bmp.height)); const c=document.createElement('canvas'); c.width=Math.round(bmp.width*s); c.height=Math.round(bmp.height*s); c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
     return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',0.92)); }catch(e){ return file; }
 }
+function puntaje(b){ const d=b.datos||{}; if(b.estado!=='leido') return -1000; const it=Array.isArray(d.items)?d.items:[]; const sm=it.reduce((a,x)=>a+num(x.precio)*Math.max(1,num(x.cantidad)||1),0);
+  return 100 + (num(d.total)&&sm===num(d.total)?60:0) - 12*((d.inseguro||[]).length) - (d.dudas?20:0) + it.length*2 + (d.cliente?5:0) + (soloDig(d.telefono).length===10?5:0); }
+S.repetidos=S.repetidos||0;
+function resolverRepetido(b){
+  const d=b.datos||{}; if(!soloDig(d.recibo)) return false;
+  const ya=[...S.pedidos.values()].find(o=>mismoRecibo(o.libreta,o.recibo,b.libreta,d.recibo));
+  if(ya){ S.repetidos++; toast('Recibo '+d.recibo+' repetido: ya estaba guardado, no se tomó.'); if(S.borradores.has(b.id)) borrarBorrador(b.id); else if(S.tab==='pedidos') revisionView(); return true; }
+  const otro=[...S.borradores.values()].find(x=>x.id!==b.id&&x.estado!=='leyendo'&&mismoRecibo(x.libreta,(x.datos||{}).recibo,b.libreta,d.recibo));
+  if(!otro) return false;
+  S.repetidos++;
+  if(puntaje(b)>puntaje(otro)){ borrarBorrador(otro.id); toast('Recibo '+d.recibo+' repetido: se dejó la foto que se lee mejor.'); return false; }
+  toast('Recibo '+d.recibo+' repetido: se dejó la foto que se lee mejor.'); if(S.borradores.has(b.id)) borrarBorrador(b.id); else if(S.tab==='pedidos') revisionView(); return true;
+}
 async function huella(file){ try{ const buf=await file.arrayBuffer(); const h=await crypto.subtle.digest('SHA-256',buf); return [...new Uint8Array(h)].slice(0,12).map(x=>x.toString(16).padStart(2,'0')).join(''); }catch(e){ return ''; } }
 async function leerRecibo(file, nota){
   const hu=await huella(file);
   if(hu && ([...S.borradores.values()].some(x=>x.hash===hu) || [...S.pedidos.values()].some(x=>x.hash===hu))){ toast('Esa foto ya se había subido; no se repite.'); return; }
-  const b={id:uid('b'),estado:'leyendo',archivo:file.name||'Recibo',creado:new Date().toISOString(),foto:'',hash:hu,datos:{}};
+  const b={id:uid('b'),estado:'leyendo',archivo:file.name||'Recibo',creado:new Date().toISOString(),foto:'',hash:hu,libreta:S.libLote||'',datos:{}};
   guardarBorrador(b);
   const img=await achicar(file);
   if(assetsCap){ try{ const up=await assetsCap.upload(img,{type:'image/jpeg'}); b.foto=up.id; }catch(e){} }
@@ -948,12 +968,24 @@ ${catalogoTexto()}
 Grados posibles: ${GRADOS.join(', ')}.
 Abreviaturas comunes: pant = pantalón, sud = sudadera, chaq = chaqueta, jard = jardinera, cami = camibuso, cam = camiseta, T = talla, ab = abono, canc = cancelado, deb = debe, entr = entregado.
 Responda SOLO con un objeto JSON con esta forma:
-{"legible": true, "recibo": "número del recibo o del talonario", "fecha": "AAAA-MM-DD", "cliente": "", "telefono": "", "direccion": "", "vendedor": "nombre o firma del vendedor si se lee", "telefono2": "", "curso": "número del curso, ej 601", "grado": "uno de los grados posibles o lo escrito", "items": [{"prenda": "id del catálogo", "texto": "lo que dice el recibo", "talla": "", "cantidad": 1, "precio": 0, "marca": ""}], "total": 0, "suma_renglones": 0, "descuento": 0, "facturas_familia": 0, "total_familia": 0, "abono": 0, "medio": "Efectivo|Nequi|Daviplata|", "cancelado": false, "entregado": false, "notas": "", "dudas": "qué no se pudo leer con seguridad", "inseguro": ["campos que leyó con poca seguridad, por ejemplo: cliente, telefono, telefono2, curso, recibo, fecha, total, descuento, item 3"]}
-Reglas: use el id del catálogo que mejor corresponda; si no corresponde a ninguno deje "prenda" vacío y copie lo escrito en "texto". Montos en pesos como número entero sin puntos (85.000 → 85000; 85 → 85000 si es claramente un precio en miles). Si no aparece el año use ${today().slice(0,4)}. Si un dato no se lee con seguridad déjelo vacío y explíquelo en "dudas". Ponga "legible": false si no puede leer la mayor parte del recibo. "Cancelado" o "Pagado" quiere decir que pagó todo: cancelado true y abono igual al total. "Entregado" quiere decir entregado true. Si dice "Abono" use ese valor como abono. Si "Vr UNIT" está vacío, use Vr TOTAL dividido por la cantidad. Lea la tabla renglón por renglón, de arriba hacia abajo, sin saltarse ninguno: para cada renglón lea CANT., el ARTÍCULO con su talla y el Vr TOTAL; si hay Vr UNIT revise que cantidad × Vr UNIT = Vr TOTAL. En "precio" ponga el valor POR UNIDAD. En "inseguro" liste solo los campos o renglones ("item N", contando desde 1) donde la letra no es clara; si todo se lee bien, deje la lista vacía. Revise que la suma de los renglones dé el TOTAL; si no da, explíquelo en "dudas". "marca": "P" solo en los renglones que tienen la P al lado por fuera de la tabla; "E" si tienen E. El grado sale del curso: 601 → 6°, 1102 → 11°, 305 → 3°. Si el descuento se refiere al total de varias facturas, ponga en "descuento" el valor del descuento, en "facturas_familia" cuántas facturas y en "total_familia" lo que suman. Copie en "notas" lo que esté escrito cruzado. No invente datos.`;
+{"legible": true, "recibo": "número del recibo o del talonario", "fecha": "AAAA-MM-DD", "cliente": "", "telefono": "", "direccion": "", "vendedor": "nombre o firma del vendedor si se lee", "telefono2": "", "curso": "número del curso, ej 601", "grado": "uno de los grados posibles o lo escrito", "items": [{"prenda": "id del catálogo", "texto": "lo que dice el recibo", "talla": "", "cantidad": 1, "precio": 0, "marca": ""}], "total": 0, "suma_renglones": 0, "descuento": 0, "facturas_familia": 0, "total_familia": 0, "abono": 0, "debe": 0, "devolucion": 0, "pendiente_todo": false, "medio": "Efectivo|Nequi|Daviplata|Llave|", "cancelado": false, "entregado": false, "notas": "", "dudas": "qué no se pudo leer con seguridad", "inseguro": ["campos que leyó con poca seguridad, por ejemplo: cliente, telefono, telefono2, curso, recibo, fecha, total, descuento, item 3"]}
+Reglas: use el id del catálogo que mejor corresponda; si no corresponde a ninguno deje "prenda" vacío y copie lo escrito en "texto". Montos en pesos como número entero sin puntos (85.000 → 85000; 85 → 85000 si es claramente un precio en miles). Si no aparece el año use ${today().slice(0,4)}. Si un dato no se lee con seguridad déjelo vacío y explíquelo en "dudas". Ponga "legible": false si no puede leer la mayor parte del recibo. "Cancelado" o "Pagado" quiere decir que pagó todo: cancelado true y abono igual al total. "Entregado" quiere decir entregado true. Si dice "Abono" use ese valor como abono. Si "Vr UNIT" está vacío, use Vr TOTAL dividido por la cantidad. Lea la tabla renglón por renglón, de arriba hacia abajo, sin saltarse ninguno: para cada renglón lea CANT., el ARTÍCULO con su talla y el Vr TOTAL; si hay Vr UNIT revise que cantidad × Vr UNIT = Vr TOTAL. En "precio" ponga el valor POR UNIDAD. En "inseguro" liste solo los campos o renglones ("item N", contando desde 1) donde la letra no es clara; si todo se lee bien, deje la lista vacía. Revise que la suma de los renglones dé el TOTAL; si no da, explíquelo en "dudas". "marca": "P" solo en los renglones que tienen la P al lado por fuera de la tabla; "E" si tienen E. El grado sale del curso: 601 → 6°, 1102 → 11°, 305 → 3°. Si el descuento se refiere al total de varias facturas, ponga en "descuento" el valor del descuento, en "facturas_familia" cuántas facturas y en "total_familia" lo que suman. Copie en "notas" lo que esté escrito cruzado. No invente datos.
+
+ASÍ ESCRIBE ESTE NEGOCIO (visto en sus recibos reales):
+- La foto puede venir de lado, inclinada o con sombra: gírela mentalmente y lea igual.
+- GRADO: casi siempre lo escriben en PALABRA al final del renglón Cliente o en Dirección: "Primero", "Segundo", "Tercero", "Cuarto", "Quinto", "Sexto", "Séptimo", "Octavo", "Noveno", "Décimo", "Once", "Jardín", "Transición", "Prejardín" (Primero → 1°, Sexto → 6°, etc.). Esa palabra NO es parte del nombre del cliente. A veces en Forma de Pago dice "Grado 1°" o un curso como 601 o 306.
+- CELULARES: puede haber dos; uno a veces va escrito encima del renglón Tel o en Dirección. Ponga el segundo en "telefono2".
+- MARCAS POR PRENDA: un chulito "✓" junto a la prenda (a la izquierda de la cantidad, después de la talla o en la columna Vr UNIT) quiere decir ENTREGADO: ponga "marca": "E". Una "P" a la izquierda = PENDIENTE: "marca": "P". Si hay otro símbolo (*, flecha) ponga "marca": "" y agregue "item N" a "inseguro".
+- NOTAS DE ENTREGA: "Pendiente entrega" sin decir qué → "pendiente_todo": true. "Pendiente entrega pantalón sud y camiseta dep" o "Pendiente polo y bata" → ponga "marca": "P" SOLO en esas prendas y "E" en las demás. "Entregado", "Entregado todo", "se llevó todo" → "entregado": true.
+- PAGO: "abono = 50.000 por nequi", "abono 200.000 x nequi", "abono efectivo 50.000" → "abono" y "medio". Si el abono es una suma ("290.000 + 10.000") ponga el total (300000). "Debe = 154.000" o "Saldo 130.000" → "debe". "Cancelado", "Pagado", "Paga todo", "Pago x nequi ... todo" → "cancelado": true. "Pagado por llave", "Pago llave" = pagó con transferencia por llave (Bre-B): "medio": "Llave". Las palabras "Abono" y "Saldo" a veces van abajo, en la zona de VENDEDOR/COMPRADOR.
+- RENGLONES TACHADOS (con una raya encima) o marcados como devolución NO se cuentan: no los ponga en "items"; ponga el valor devuelto en "devolucion". Si escriben "Se devolvió 110.000" y el total corregido ("478.000 − 110.000 = 368.000"), el "total" es el corregido.
+- La TALLA a veces queda escrita en la columna Vr UNIT ("T10", "T8"): ahí no es un precio. Vr UNIT muchas veces está vacío.
+- Un número en la columna Vr TOTAL debajo del último renglón y sin artículo es un SUBTOTAL, no una prenda.
+- "Descuento 34.750" → "descuento". La fecha puede venir vacía: déjela vacía.`;
   if(viaGas){
     try{ const r=await fetch(gasURL,{method:'POST',body:JSON.stringify({op:'leer',img:await blobB64(img),prompt,nombre:(file.name||'recibo').replace(/\.[^.]+$/,'')})}); const x=await r.json();
       if(x.foto) b.fotoD=x.foto;
-      if(x.ok){ b.datos=(x.datos&&typeof x.datos==='object')?x.datos:{}; b.estado=b.datos.legible===false?'ilegible':'leido'; }
+      if(x.ok){ b.datos=(x.datos&&typeof x.datos==='object')?x.datos:{}; b.estado=b.datos.legible===false?'ilegible':'leido'; if(resolverRepetido(b)) return; }
       else if(x.error==='sin_clave'){ b.estado='manual'; b.datos={dudas:'La lectura automática no está activada: agregue la clave de Gemini en Google Sheets.'}; }
       else { b.estado=x.error==='ilegible'?'ilegible':'error'; b.datos={dudas:x.error==='limite'?'Se alcanzó el límite de lecturas por minuto. Espere un momento y vuelva a subir esta foto.':String(x.error||'')}; } }
     catch(e){ b.estado='error'; b.datos={dudas:'Sin conexión con la hoja de Google.'}; }
@@ -968,6 +1000,7 @@ Reglas: use el id del catálogo que mejor corresponda; si no corresponde a ningu
         if(d2&&typeof d2==='object'&&Array.isArray(d2.items)){ const s2=d2.items.reduce((a,it)=>a+(num(it.precio)*Math.max(1,num(it.cantidad)||1)),0); if(s2===num(d2.total)||Math.abs(s2-num(d2.total))<Math.abs(suma-num(d.total))) d=d2; } }catch(e){}
     }
     b.datos=d; b.estado=b.datos.legible===false?'ilegible':'leido';
+    if(resolverRepetido(b)) return;
   }catch(e){ b.estado=e&&e.code==='invalid_json'?'ilegible':'error'; b.datos={dudas:e&&e.code==='rate_limited'?'Se alcanzó el límite de lecturas; intente más tarde o páselo a mano.':''}; if(e&&e.code==='not_granted'){ sampleFn=null; } }
   guardarBorrador(b);
 }
@@ -975,10 +1008,12 @@ function subirRecibos(){
   const auto=(sampleFn&&canImages)||(gasURL&&!db&&gasIA);
   openModal(top('Subir fotos de recibos')+`<div class="sh-body">
     <div class="step"><p style="margin:0 0 12px">Puede escoger muchas fotos a la vez. ${auto?'La app lee cada recibo y lo deja en “Recibos por revisar”: usted revisa contra la foto y guarda. Si no entiende la letra, se lo marca para pasarlo a mano.':'La lectura automática no está disponible en esta vista: las fotos quedan en “Recibos por revisar” para pasarlas a mano mirando la foto.'}</p>
+      <div style="margin-bottom:12px"><label for="fLote">Libreta de estos recibos</label><input id="fLote" inputmode="numeric" value="${esc(libretaActual())}" placeholder="Ej: 3 (opcional)" style="max-width:180px"><div class="note" style="margin-top:4px">Se pone en todos los recibos de esta tanda. Se puede dejar vacío o cambiar en cada recibo.</div></div>
       <label class="btn wide" style="color:#fff;margin:0;cursor:pointer;font-size:16px">Escoger fotos<input type="file" id="fFotos" accept="image/*" multiple hidden></label>
       <div id="fProg" class="note" style="margin-top:12px"></div></div>
     <div class="note">Para que lea mejor: foto derecha, con buena luz, un recibo por foto y que se vea completo.</div></div>`,'fotos');
   $('#fFotos').onchange=async e=>{ const files=[...e.target.files].filter(f=>/^image\//.test(f.type)); if(!files.length) return;
+    S.libLote=(($('#fLote')||{value:''}).value||'').trim(); try{ localStorage.setItem('umc_libreta',S.libLote); }catch(_){}
     closeModal(); S.tab='pedidos'; render(); toast('Leyendo '+files.length+' recibo(s)…');
     for(let i=0;i<files.length;i++){ await leerRecibo(files[i]); }
     toast('Listo: revise los recibos antes de guardarlos.'); };
@@ -1009,27 +1044,27 @@ async function informeExcel(){
   let prendasP=0, prendasE=0, vend=0, descs=0, deben=0;
   ords.forEach(o=>{ const c=calc(o); prendasP+=c.unidades; prendasE+=c.entregadas; vend+=c.total; descs+=c.desc; if(c.saldo>0) deben++; });
   const rs=hoja('Resumen','Informe general de ventas',[{t:'Concepto',w:36},{t:'Valor',w:20,m:false,n:true}],[]); rs.getRow(1).height=26;
-  [['Pedidos registrados',ords.length],['Prendas pedidas',prendasP],['Prendas entregadas',prendasE],['Prendas por entregar',prendasP-prendasE],['Total vendido',vend,1],['Descuentos dados',descs,1],['Total recibido',D.ef+D.nq+D.dv,1],['  Efectivo',D.ef,1],['  Nequi',D.nq,1],['  Daviplata',D.dv,1],['Por cobrar',D.porCobrar,1],['Clientes que deben',deben]].forEach((r,i)=>{ const row=rs.addRow([r[0],r[1]]); row.getCell(2).numFmt=r[2]?MONEY:'0'; row.getCell(2).alignment={horizontal:'right'}; row.eachCell(c=>{ c.border={top:thin,bottom:thin,left:thin,right:thin}; if(i%2===0) c.fill={type:'pattern',pattern:'solid',fgColor:{argb:SANDX}}; }); if(['Total vendido','Total recibido','Por cobrar'].includes(r[0])) row.font={bold:true}; });
+  [['Pedidos registrados',ords.length],['Prendas pedidas',prendasP],['Prendas entregadas',prendasE],['Prendas por entregar',prendasP-prendasE],['Total vendido',vend,1],['Descuentos dados',descs,1],['Total recibido',D.ef+D.nq+D.dv+(D.ll||0),1],['  Efectivo',D.ef,1],['  Nequi',D.nq,1],['  Daviplata',D.dv,1],['Por cobrar',D.porCobrar,1],['Clientes que deben',deben]].forEach((r,i)=>{ const row=rs.addRow([r[0],r[1]]); row.getCell(2).numFmt=r[2]?MONEY:'0'; row.getCell(2).alignment={horizontal:'right'}; row.eachCell(c=>{ c.border={top:thin,bottom:thin,left:thin,right:thin}; if(i%2===0) c.fill={type:'pattern',pattern:'solid',fgColor:{argb:SANDX}}; }); if(['Total vendido','Total recibido','Por cobrar'].includes(r[0])) row.font={bold:true}; });
   hoja('Pedidos','Pedidos',[{t:'Recibo',w:10},{t:'N° interno',w:9,n:1},{t:'Fecha',w:11},{t:'Cliente',w:26},{t:'Teléfono',w:14},{t:'Dirección',w:22},{t:'Vendedor',w:14},{t:'Grado',w:9},{t:'Prendas',w:46,wrap:1},{t:'Subtotal',w:12,m:1},{t:'Descuento',w:11,m:1},{t:'Total',w:12,m:1},{t:'Abonado',w:12,m:1},{t:'Saldo',w:12,m:1},{t:'Estado de pago',w:14},{t:'Entrega',w:15},{t:'Notas',w:24,wrap:1}],
-    ords.map(o=>{ const c=calc(o); return [o.recibo||'',num(o.num),fdate(o.fecha),o.cliente,tels(o),o.direccion||'',o.vendedor||'',gradoTxt(o),(o.items||[]).map(i=>num(i.cant)+' '+i.nombre+' T'+i.talla).join('; '),c.subtotal,c.desc,c.total,c.pagado,Math.max(0,c.saldo),c.pago,c.entrega,o.notas||'']; }),
-    {horizontal:1,total:['','','','TOTAL','','','',ords.reduce((a,o)=>a+calc(o).subtotal,0),descs,vend,D.ef+D.nq+D.dv,D.porCobrar]});
-  const det=[]; ords.forEach(o=>(o.items||[]).forEach(i=>{ const p=prenda(i.prenda); det.push([o.recibo||'#'+o.num,fdate(o.fecha),o.cliente,o.grado||'',i.nombre,p&&p.linea==='viejo'?'Viejo':'Nuevo',i.talla,num(i.cant),num(i.precio),num(i.cant)*num(i.precio),Math.min(num(i.entregado),num(i.cant)),Math.max(0,num(i.cant)-num(i.entregado)),fdate(i.fechaEntrega)]); }));
+    ords.map(o=>{ const c=calc(o); return [reciboTxt(o),num(o.num),fdate(o.fecha),o.cliente,tels(o),o.direccion||'',o.vendedor||'',gradoTxt(o),(o.items||[]).map(i=>num(i.cant)+' '+i.nombre+' T'+i.talla).join('; '),c.subtotal,c.desc,c.total,c.pagado,Math.max(0,c.saldo),c.pago,c.entrega,o.notas||'']; }),
+    {horizontal:1,total:['','','','TOTAL','','','',ords.reduce((a,o)=>a+calc(o).subtotal,0),descs,vend,D.ef+D.nq+D.dv+(D.ll||0),D.porCobrar]});
+  const det=[]; ords.forEach(o=>(o.items||[]).forEach(i=>{ const p=prenda(i.prenda); det.push([(reciboTxt(o)||'#'+o.num),fdate(o.fecha),o.cliente,o.grado||'',i.nombre,p&&p.linea==='viejo'?'Viejo':'Nuevo',i.talla,num(i.cant),num(i.precio),num(i.cant)*num(i.precio),Math.min(num(i.entregado),num(i.cant)),Math.max(0,num(i.cant)-num(i.entregado)),fdate(i.fechaEntrega)]); }));
   hoja('Prendas pedidas','Prendas pedidas',[{t:'Recibo',w:10},{t:'Fecha',w:11},{t:'Cliente',w:24},{t:'Grado',w:9},{t:'Prenda',w:28},{t:'Uniforme',w:10},{t:'Talla',w:8},{t:'Cantidad',w:10,n:1},{t:'Valor unidad',w:13,m:1},{t:'Valor total',w:13,m:1},{t:'Entregadas',w:11,n:1},{t:'Pendientes',w:11,n:1},{t:'Fecha entrega',w:13}],det,{horizontal:1});
   hoja('Pagos','Pagos recibidos',[{t:'Fecha',w:12},{t:'Recibo',w:10},{t:'Cliente',w:28},{t:'Medio',w:12},{t:'Valor',w:14,m:1}],
-    ords.flatMap(o=>(o.pagos||[]).map(p=>[fdate(p.fecha),o.recibo||'#'+o.num,o.cliente,p.medio||'Efectivo',num(p.valor)])),{total:['','','','TOTAL',D.ef+D.nq+D.dv]});
+    ords.flatMap(o=>(o.pagos||[]).map(p=>[fdate(p.fecha),(reciboTxt(o)||'#'+o.num),o.cliente,p.medio||'Efectivo',num(p.valor)])),{total:['','','','TOTAL',D.ef+D.nq+D.dv]});
   hoja('Pendientes','Pendientes por entregar',[{t:'Recibo',w:10},{t:'Fecha',w:11},{t:'Cliente',w:26},{t:'Teléfono',w:14},{t:'Grado',w:9},{t:'Falta entregar',w:46,wrap:1},{t:'Saldo',w:12,m:1}],
-    filtrar(ords,'entregar','').map(o=>[o.recibo||'#'+o.num,fdate(o.fecha),o.cliente,tels(o),gradoTxt(o),pendientesTexto(o),Math.max(0,calc(o).saldo)]),{horizontal:1});
+    filtrar(ords,'entregar','').map(o=>[(reciboTxt(o)||'#'+o.num),fdate(o.fecha),o.cliente,tels(o),gradoTxt(o),pendientesTexto(o),Math.max(0,calc(o).saldo)]),{horizontal:1});
   hoja('Deben','Clientes con saldo',[{t:'Recibo',w:10},{t:'Cliente',w:28},{t:'Teléfono',w:14},{t:'Grado',w:9},{t:'Total',w:12,m:1},{t:'Abonado',w:12,m:1},{t:'Saldo',w:12,m:1}],
-    D.deudores.map(({o,c})=>[o.recibo||'#'+o.num,o.cliente,tels(o),gradoTxt(o),c.total,c.pagado,c.saldo]),{total:['','TOTAL','','','','',D.porCobrar]});
+    D.deudores.map(({o,c})=>[(reciboTxt(o)||'#'+o.num),o.cliente,tels(o),gradoTxt(o),c.total,c.pagado,c.saldo]),{total:['','TOTAL','','','','',D.porCobrar]});
   const inv=inventarioData();
   ['nuevo','viejo'].forEach(l=>{ const list=inv.secs[l]; if(!list.length) return; const ts=sortTallas([...new Set(list.flatMap(g=>g.rows.map(r=>r.talla)))]);
     const cols=[{t:'Prenda',w:30}].concat(ts.map(t=>({t:'T'+t,w:7,n:1}))).concat([{t:'Total',w:9,n:1},{t:'Apartadas',w:11,n:1},{t:'Por hacer',w:11,n:1}]);
     const ws=hoja(l==='viejo'?'Inventario viejo':'Inventario nuevo','Inventario · uniforme '+l+' (existencias en el local)',cols,list.map(g=>{ const m={}; g.rows.forEach(r=>m[r.talla]=r); return [g.nombre].concat(ts.map(t=>m[t]?m[t].ex:'')).concat([g.tot.ex,g.tot.ap,g.tot.hacer]); }),{horizontal:1});
     list.forEach((g,gi)=>{ const m={}; g.rows.forEach(r=>m[r.talla]=r); ts.forEach((t,ti)=>{ const r=m[t]; if(r&&r.hacer){ const c=ws.getCell(4+gi,2+ti); c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFCE6EA'}}; c.font={bold:true,color:{argb:REDX}}; c.note='Faltan '+r.hacer+' para pedidos'; } }); });
   });
-  const dias={}; ords.forEach(o=>(o.pagos||[]).forEach(p=>{ const k=p.fecha||''; dias[k]=dias[k]||{Efectivo:0,Nequi:0,Daviplata:0}; const m=p.medio==='Nequi'||p.medio==='Daviplata'?p.medio:'Efectivo'; dias[k][m]+=num(p.valor); }));
+  const dias={}; ords.forEach(o=>(o.pagos||[]).forEach(p=>{ const k=p.fecha||''; dias[k]=dias[k]||{Efectivo:0,Nequi:0,Daviplata:0,Llave:0}; const m=['Nequi','Daviplata','Llave'].includes(p.medio)?p.medio:'Efectivo'; dias[k][m]+=num(p.valor); }));
   const dk=Object.keys(dias).sort();
-  hoja('Caja por día','Caja por día',[{t:'Fecha',w:12},{t:'Efectivo',w:14,m:1},{t:'Nequi',w:14,m:1},{t:'Daviplata',w:14,m:1},{t:'Total del día',w:15,m:1}],dk.map(k=>[fdate(k),dias[k].Efectivo,dias[k].Nequi,dias[k].Daviplata,dias[k].Efectivo+dias[k].Nequi+dias[k].Daviplata]),{total:['TOTAL',D.ef,D.nq,D.dv,D.ef+D.nq+D.dv]});
+  hoja('Caja por día','Caja por día',[{t:'Fecha',w:12},{t:'Efectivo',w:14,m:1},{t:'Nequi',w:14,m:1},{t:'Daviplata',w:14,m:1},{t:'Llave',w:14,m:1},{t:'Total del día',w:15,m:1}],dk.map(k=>[fdate(k),dias[k].Efectivo,dias[k].Nequi,dias[k].Daviplata,dias[k].Llave,dias[k].Efectivo+dias[k].Nequi+dias[k].Daviplata+dias[k].Llave]),{total:['TOTAL',D.ef,D.nq,D.dv,D.ll||0,D.ef+D.nq+D.dv+(D.ll||0)]});
   const pr=[]; S.catalogo.forEach(p=>sortTallas(Object.keys(p.tallas||{})).forEach(t=>pr.push([p.linea==='viejo'?'Viejo':'Nuevo',GRUPOS[p.grupo]||'',p.nombre,t,num(p.tallas[t])])));
   hoja('Precios','Lista de precios',[{t:'Uniforme',w:10},{t:'Grupo',w:12},{t:'Prenda',w:30},{t:'Talla',w:8},{t:'Precio',w:13,m:1}],pr);
   const buf=await wb.xlsx.writeBuffer();
@@ -1047,10 +1082,10 @@ function tablasSheets(){
   const inv=inventarioData();
   return {
     Resumen:[['Concepto','Valor'],['Actualizado',new Date().toLocaleString('es-CO')],['Pedidos registrados',ords.length],['Prendas pedidas',pp],['Prendas entregadas',pe],['Prendas por entregar',pp-pe],['Total vendido',vend],['Total recibido',D.ef+D.nq+D.dv],['Efectivo',D.ef],['Nequi',D.nq],['Daviplata',D.dv],['Por cobrar',D.porCobrar]],
-    Pedidos:[['Recibo','N° interno','Fecha','Cliente','Teléfono','Dirección','Vendedor','Grado','Prendas','Total','Descuento','Abonado','Saldo','Pago','Entrega','Notas']].concat(ords.map(o=>{ const c=calc(o); return [o.recibo||'',num(o.num),fdate(o.fecha),o.cliente||'',tels(o),o.direccion||'',o.vendedor||'',gradoTxt(o),(o.items||[]).map(i=>num(i.cant)+' '+i.nombre+' T'+i.talla).join('; '),c.total,c.desc,c.pagado,Math.max(0,c.saldo),c.pago,c.entrega,o.notas||'']; })),
-    Prendas:[['Recibo','Fecha','Cliente','Grado','Prenda','Uniforme','Talla','Cantidad','Valor unidad','Valor total','Entregadas','Pendientes','Fecha entrega']].concat(ords.flatMap(o=>(o.items||[]).map(i=>{ const p=prenda(i.prenda); return [o.recibo||'#'+o.num,fdate(o.fecha),o.cliente||'',o.grado||'',i.nombre,p&&p.linea==='viejo'?'Viejo':'Nuevo',i.talla,num(i.cant),num(i.precio),num(i.cant)*num(i.precio),Math.min(num(i.entregado),num(i.cant)),Math.max(0,num(i.cant)-num(i.entregado)),fdate(i.fechaEntrega)]; }))),
-    Pagos:[['Fecha','Recibo','Cliente','Medio','Valor']].concat(ords.flatMap(o=>(o.pagos||[]).map(p=>[fdate(p.fecha),o.recibo||'#'+o.num,o.cliente||'',p.medio||'Efectivo',num(p.valor)]))),
-    Pendientes:[['Recibo','Fecha','Cliente','Teléfono','Grado','Falta entregar','Saldo']].concat(filtrar(ords,'entregar','').map(o=>[o.recibo||'#'+o.num,fdate(o.fecha),o.cliente||'',tels(o),gradoTxt(o),pendientesTexto(o),Math.max(0,calc(o).saldo)])),
+    Pedidos:[['Recibo','N° interno','Fecha','Cliente','Teléfono','Dirección','Vendedor','Grado','Prendas','Total','Descuento','Abonado','Saldo','Pago','Entrega','Notas']].concat(ords.map(o=>{ const c=calc(o); return [reciboTxt(o),num(o.num),fdate(o.fecha),o.cliente||'',tels(o),o.direccion||'',o.vendedor||'',gradoTxt(o),(o.items||[]).map(i=>num(i.cant)+' '+i.nombre+' T'+i.talla).join('; '),c.total,c.desc,c.pagado,Math.max(0,c.saldo),c.pago,c.entrega,o.notas||'']; })),
+    Prendas:[['Recibo','Fecha','Cliente','Grado','Prenda','Uniforme','Talla','Cantidad','Valor unidad','Valor total','Entregadas','Pendientes','Fecha entrega']].concat(ords.flatMap(o=>(o.items||[]).map(i=>{ const p=prenda(i.prenda); return [(reciboTxt(o)||'#'+o.num),fdate(o.fecha),o.cliente||'',o.grado||'',i.nombre,p&&p.linea==='viejo'?'Viejo':'Nuevo',i.talla,num(i.cant),num(i.precio),num(i.cant)*num(i.precio),Math.min(num(i.entregado),num(i.cant)),Math.max(0,num(i.cant)-num(i.entregado)),fdate(i.fechaEntrega)]; }))),
+    Pagos:[['Fecha','Recibo','Cliente','Medio','Valor']].concat(ords.flatMap(o=>(o.pagos||[]).map(p=>[fdate(p.fecha),(reciboTxt(o)||'#'+o.num),o.cliente||'',p.medio||'Efectivo',num(p.valor)]))),
+    Pendientes:[['Recibo','Fecha','Cliente','Teléfono','Grado','Falta entregar','Saldo']].concat(filtrar(ords,'entregar','').map(o=>[(reciboTxt(o)||'#'+o.num),fdate(o.fecha),o.cliente||'',tels(o),gradoTxt(o),pendientesTexto(o),Math.max(0,calc(o).saldo)])),
     Inventario:[['Uniforme','Prenda','Talla','Existencias','Apartadas','Disponibles','Por hacer']].concat(['nuevo','viejo'].flatMap(l=>inv.secs[l].flatMap(g=>g.rows.filter(r=>r.ex||r.ap).map(r=>[l==='viejo'?'Viejo':'Nuevo',g.nombre,r.talla,r.ex,r.ap,r.disp,r.hacer])))),
     Precios:[['Uniforme','Grupo','Prenda','Talla','Precio']].concat(S.catalogo.flatMap(p=>sortTallas(Object.keys(p.tallas||{})).map(t=>[p.linea==='viejo'?'Viejo':'Nuevo',GRUPOS[p.grupo]||'',p.nombre,t,num(p.tallas[t])])))
   };
@@ -1284,7 +1319,7 @@ function htmlProduccion(){
 function htmlCuentas(){
   const d=cuentasData(S.desde,S.hasta);
   return `<div class="pr">${cabecera('Cuentas', 'Del '+fdate(S.desde)+' al '+fdate(S.hasta))}
-  <div class="sum"><div>Efectivo<b>${money(d.ef)}</b></div><div>Nequi<b>${money(d.nq)}</b></div><div>Daviplata<b>${money(d.dv)}</b></div><div>Total recibido<b>${money(d.ef+d.nq+d.dv)}</b></div></div>
+  <div class="sum"><div>Efectivo<b>${money(d.ef)}</b></div><div>Nequi<b>${money(d.nq)}</b></div><div>Daviplata<b>${money(d.dv)}</b></div>${d.ll?`<div>Llave<b>${money(d.ll)}</b></div>`:''}<div>Total recibido<b>${money(d.ef+d.nq+d.dv+d.ll)}</b></div></div>
   <p>${d.nPed} pedido(s) registrados en el periodo por ${money(d.ventas)}${d.desc?' · descuentos '+money(d.desc):''}. Por cobrar en total: <b>${money(d.porCobrar)}</b>.</p>
   <h4>Pagos recibidos</h4><table><thead><tr><th>Fecha</th><th>Pedido</th><th>Medio</th><th class="r">Valor</th></tr></thead><tbody>${d.pagos.map(p=>`<tr><td>${esc(fdate(p.fecha))}</td><td>#${esc(p.num)} ${esc(p.cliente)}</td><td>${esc(p.medio||'Efectivo')}</td><td class="r">${money(p.valor)}</td></tr>`).join('')||'<tr><td colspan="4">Sin pagos.</td></tr>'}<tr class="tot"><td colspan="3">Total</td><td class="r">${money(d.ef+d.nq+d.dv)}</td></tr></tbody></table>
   <h4>Clientes que deben</h4><table><thead><tr><th>Pedido</th><th>Grado</th><th>Teléfono</th><th class="r">Debe</th><th class="c">Pagó</th></tr></thead><tbody>${d.deudores.map(({o,c})=>`<tr><td>#${esc(o.num)} ${esc(o.cliente)}</td><td>${esc(o.grado)}</td><td>${esc(o.telefono)}</td><td class="r">${money(c.saldo)}</td><td class="c"><span class="box"></span></td></tr>`).join('')||'<tr><td colspan="5">Nadie debe.</td></tr>'}</tbody></table></div>`;
