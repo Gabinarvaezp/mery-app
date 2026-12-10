@@ -858,7 +858,7 @@ function revisionView(){
   const bs=[...S.borradores.values()].sort((a,b)=>String(a.creado).localeCompare(String(b.creado)));
   if(!bs.length){ el.innerHTML=''; return; }
   const n=bs.filter(b=>!enLectura(b)).length, ley=bs.length-n; const perf=bs.filter(perfecto); const pset=new Set(perf.map(b=>b.id));
-  el.innerHTML=`<section class="revbox"><div class="rev-h"><div><span class="k">Recibos por revisar</span><h3>${n===1?'1 recibo':n+' recibos'} para revisar${ley?` · ${ley} leyendo…`:''}</h3></div></div>
+  el.innerHTML=`<section class="revbox"><div class="rev-h"><div><span class="k">Recibos por revisar</span><h3>${n===1?'1 recibo':n+' recibos'} para revisar${ley?` · ${ley} por leer`:''}${false?` · ${ley} leyendo…`:''}</h3></div></div>
     ${S.repetidos?`<div class="note" style="margin:0 0 10px;font-weight:700">${S.repetidos} foto(s) repetida(s) descartada(s): se dejó la que se lee mejor.</div>`:''}<div class="rev-stats"><div><b>${perf.length}</b><span>${perf.length===1?'perfecto':'perfectos'}</span></div><div><b>${n-perf.length}</b><span>con algo por revisar</span></div></div>
     <div class="rev-acts">${n?`<button type="button" class="btn" id="revStart">Revisar uno por uno</button>`:''}${(sampleFn&&canImages)&&bs.some(x=>x.foto&&x.estado!=='leyendo'&&x.estado!=='por_leer')?`<button type="button" class="btn sec" id="revRe">Volver a leer todos</button>`:''}${perf.length?`<button type="button" class="btn navy" id="revPerf">${perf.length===1?'Guardar el perfecto':'Guardar los '+perf.length+' perfectos'}</button>`:''}</div>
     <p class="note" style="margin:10px 0 12px">“Perfectos” son los que la suma da el total, todas las prendas y tallas se reconocieron, tienen número de recibo sin repetir, nombre y celular. Los demás los revisa con la foto al lado.</p>
@@ -971,24 +971,38 @@ async function huella(file){ try{ const buf=await file.arrayBuffer(); const h=aw
 async function leerRecibo(file, nota){
   const hu=await huella(file);
   if(hu && ([...S.borradores.values()].some(x=>x.hash===hu) || [...S.pedidos.values()].some(x=>x.hash===hu))){ toast('Esa foto ya se había subido; no se repite.'); return; }
-  const b={id:uid('b'),estado:'leyendo',archivo:file.name||'Recibo',creado:new Date().toISOString(),foto:'',hash:hu,libreta:S.libLote||'',datos:{}};
+  const b={id:uid('b'),estado:'leyendo',leyendoDesde:Date.now(),archivo:file.name||'Recibo',creado:new Date().toISOString(),foto:'',hash:hu,libreta:S.libLote||'',datos:{}};
   guardarBorrador(b);
   const img=await achicar(file);
   if(assetsCap){ try{ const up=await assetsCap.upload(img,{type:'image/jpeg'}); b.foto=up.id; }catch(e){} }
   try{ FOTOS[b.id]=URL.createObjectURL(img); }catch(e){}
   await leerImagen(b, img, file.name);
 }
+async function subirParaLeer(file){
+  const hu=await huella(file);
+  if(hu && ([...S.borradores.values()].some(x=>x.hash===hu) || [...S.pedidos.values()].some(x=>x.hash===hu))){ toast('Esa foto ya se había subido; no se repite.'); return; }
+  const img=await achicar(file); let foto='';
+  try{ const up=await assetsCap.upload(img,{type:'image/jpeg'}); foto=up.id; }catch(e){}
+  const b={id:uid('b'),estado:foto?'por_leer':'manual',archivo:file.name||'Recibo',creado:new Date().toISOString(),foto,hash:hu,libreta:S.libLote||'',datos:{}};
+  try{ FOTOS[b.id]=URL.createObjectURL(img); }catch(e){}
+  guardarBorrador(b);
+}
 async function releer(b){
   if(!b||!b.foto) return false;
   let img=null; try{ const r=await fetch('/_blob/'+b.foto); if(r.ok) img=await r.blob(); }catch(e){}
   if(!img){ b.estado='error'; b.datos={dudas:'No se pudo abrir la foto guardada.'}; guardarBorrador(b); return false; }
-  b.estado='leyendo'; guardarBorrador(b); await leerImagen(b, img, b.archivo||'recibo'); return true;
+  b.estado='leyendo'; b.leyendoDesde=Date.now(); guardarBorrador(b); await leerImagen(b, img, b.archivo||'recibo');
+  if(b.estado==='error' && num(b.reintentos)<2){ b.reintentos=num(b.reintentos)+1; b.estado='por_leer'; await new Promise(r=>setTimeout(r,4000)); guardarBorrador(b); }
+  return true;
 }
-let leyendoCola=false;
+let leyendoCola=false; const tomados=new Set();
+const atascado=x=>x.estado==='leyendo'&&x.foto&&(!x.leyendoDesde||Date.now()-num(x.leyendoDesde)>180000)&&!tomados.has(x.id);
 async function leerCola(){
   if(leyendoCola||!(sampleFn&&canImages)) return; leyendoCola=true;
-  try{ for(;;){ const b=[...S.borradores.values()].filter(x=>x.estado==='por_leer'&&x.foto).sort((a,c)=>String(a.creado).localeCompare(String(c.creado)))[0]; if(!b) break; await releer(b); } }
-  finally{ leyendoCola=false; }
+  const sig=()=>{ const b=[...S.borradores.values()].filter(x=>((x.estado==='por_leer'&&x.foto)||atascado(x))&&!tomados.has(x.id)).sort((a,c)=>String(a.creado).localeCompare(String(c.creado)))[0]; if(b) tomados.add(b.id); return b; };
+  const trabajador=async()=>{ for(;;){ const b=sig(); if(!b) break; try{ await releer(b); } finally{ tomados.delete(b.id); } } };
+  try{ await Promise.all([trabajador(),trabajador(),trabajador()]); }
+  finally{ leyendoCola=false; if([...S.borradores.values()].some(x=>x.estado==='por_leer')) setTimeout(leerCola,1500); }
 }
 async function releerTodos(){
   const l=[...S.borradores.values()].filter(x=>x.foto&&x.estado!=='leyendo'&&x.estado!=='por_leer');
@@ -1053,6 +1067,7 @@ function subirRecibos(){
   $('#fFotos').onchange=async e=>{ const files=[...e.target.files].filter(f=>/^image\//.test(f.type)); if(!files.length) return;
     S.libLote=(($('#fLote')||{value:''}).value||'').trim(); try{ localStorage.setItem('umc_libreta',S.libLote); }catch(_){}
     closeModal(); S.tab='pedidos'; render(); toast('Leyendo '+files.length+' recibo(s)…');
+    if(assetsCap&&sampleFn&&canImages){ for(let i=0;i<files.length;i++){ await subirParaLeer(files[i]); } leerCola(); return; }
     for(let i=0;i<files.length;i++){ await leerRecibo(files[i]); }
     toast('Listo: revise los recibos antes de guardarlos.'); };
 }
@@ -1420,7 +1435,7 @@ async function init(){
   db.collection('pedidos').onSnapshot(snap=>{ S.pedidos=new Map(snap.docs.map(d=>[d.id,{...clone(d.data()),id:d.id}])); if(!snap.metadata.fromCache){ clearTimeout(timer); note.textContent=''; } if(S.modalKind!=='form') render(); else if(S.tab==='pedidos') viewPedidos(); },
     err=>{ clearTimeout(timer); note.textContent='No se pudieron cargar los pedidos.'; });
   db.doc('config/sheets').onSnapshot(s=>{ if(s.exists) S.gs=clone(s.data()); }, ()=>{});
-  db.collection('borradores').onSnapshot(snap=>{ S.borradores=new Map(snap.docs.map(d=>[d.id,{...clone(d.data()),id:d.id}])); if(S.tab==='pedidos' && $('#revision')) revisionView(); if([...S.borradores.values()].some(x=>x.estado==='por_leer')) setTimeout(leerCola,800); }, ()=>{});
+  db.collection('borradores').onSnapshot(snap=>{ S.borradores=new Map(snap.docs.map(d=>[d.id,{...clone(d.data()),id:d.id}])); if(S.tab==='pedidos' && $('#revision')) revisionView(); if([...S.borradores.values()].some(x=>x.estado==='por_leer'||atascado(x))) setTimeout(leerCola,800); }, ()=>{});
   db.doc('config/precios2027').onSnapshot(s=>{ const d=s.exists?s.data():null; if(d && Array.isArray(d.catalogo) && d.catalogo.length){ S.catalogo=clone(d.catalogo); S.catalogo.forEach(p=>{ if(!p.icono) p.icono=(CATALOGO_BASE.find(c=>c.id===p.id)||{}).icono||'camibuso'; }); if(S.tab!=='precios') render(); } }, ()=>{});
   db.doc('config/existencias').onSnapshot(s=>{ S.stock=s.exists?clone(s.data().stock||{}):{}; if(S.tab==='produccion' && !(document.activeElement&&document.activeElement.classList.contains('stock'))) render(); }, ()=>{});
 }
