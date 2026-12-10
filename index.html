@@ -436,7 +436,10 @@ function hermanosDe(o){ const mis=new Set([o.telefono,o.telefono2].map(soloDig).
 function pendientesTexto(o){
   return (o.items||[]).filter(i=>num(i.cant)>num(i.entregado)).map(i=>`${num(i.cant)-num(i.entregado)} ${i.nombre} T${i.talla}`).join(', ');
 }
-function ordenados(){ return [...S.pedidos.values()].sort((a,b)=>num(b.num)-num(a.num)); }
+function claveRecibo(lib,rec){ return [num(soloDig(lib))||999, num(soloDig(rec))||999999]; }
+function porRecibo(a,b){ const x=claveRecibo(a.libreta,a.recibo), y=claveRecibo(b.libreta,b.recibo); return x[0]-y[0]||x[1]-y[1]; }
+function ordenBorr(a,b){ const ra=soloDig((a.datos||{}).recibo), rb=soloDig((b.datos||{}).recibo); if(ra&&rb){ const x=claveRecibo(a.libreta,ra), y=claveRecibo(b.libreta,rb); return x[0]-y[0]||x[1]-y[1]; } if(ra) return -1; if(rb) return 1; return String(a.creado).localeCompare(String(b.creado)); }
+function ordenados(){ return [...S.pedidos.values()].sort((a,b)=>{ const r=-porRecibo(a,b); return (soloDig(a.recibo)&&soloDig(b.recibo)&&r)?r:num(b.num)-num(a.num); }); }
 function siguienteNum(){ let m=0; S.pedidos.forEach(p=>{ m=Math.max(m,num(p.num)); }); return m+1; }
 
 /* ---------- Guardado ---------- */
@@ -541,7 +544,7 @@ function listaPedidos(){
   const nPr=todos.reduce((a,o)=>a+(o.items||[]).reduce((x,i)=>x+Math.max(0,num(i.cant)-num(i.entregado)),0),0);
   if($('#estSeg')) $('#estSeg').innerHTML=`<button type="button" data-f="entregar" class="pend ${S.filtro==='entregar'?'on':''}"><b>${nP}</b><span>Pendientes</span><small>${nPr} prenda${nPr===1?'':'s'} por entregar</small></button><button type="button" data-f="entregados" class="done ${S.filtro==='entregados'?'on':''}"><b>${nE}</b><span>Entregados</span><small>completos</small></button>`;
   let list=filtrar(todos,S.filtro,S.q); const el=$('#lista');
-  if(S.filtro==='entregar') list.sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))||num(a.num)-num(b.num));
+  if(S.filtro==='entregar') list.sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha))||porRecibo(a,b)||num(a.num)-num(b.num));
   if(S.filtro==='agenda'){ list.sort((a,b)=>String(a.recoger.fecha).localeCompare(String(b.recoger.fecha))); if(!list.length){ el.innerHTML='<div class="empty"><b>Agenda vacía</b>Cuando avise por WhatsApp que un pedido está listo y ponga el día para recoger, aparece aquí por fecha.</div>'; return; } }
   if(!list.length){ el.innerHTML = S.pedidos.size ? '<div class="empty"><b>Nada por aquí</b>No hay pedidos con ese filtro.</div>' : '<div class="empty"><b>Todavía no hay pedidos</b>Toque “Nuevo pedido” para anotar el primero.</div>'; return; }
   let ultimoDia='';
@@ -855,7 +858,7 @@ function guardarBorrador(b){ S.borradores.set(b.id,b); if(S.tab==='pedidos') rev
 function borrarBorrador(id){ S.borradores.delete(id); delete FOTOS[id]; if(S.tab==='pedidos') revisionView(); if(gasURL&&!db){ gasPush({op:'del',k:'b:'+id}); } if(db) return enqueue('b/'+id, ()=>db.collection('borradores').doc(id).delete()); }
 function revisionView(){
   const el=$('#revision'); if(!el) return;
-  const bs=[...S.borradores.values()].sort((a,b)=>String(a.creado).localeCompare(String(b.creado)));
+  const bs=[...S.borradores.values()].sort(ordenBorr);
   if(!bs.length){ el.innerHTML=''; return; }
   const n=bs.filter(b=>!enLectura(b)).length, ley=bs.length-n; const perf=bs.filter(perfecto); const pset=new Set(perf.map(b=>b.id));
   el.innerHTML=`<section class="revbox"><div class="rev-h"><div><span class="k">Recibos por revisar</span><h3>${n===1?'1 recibo':n+' recibos'} para revisar${ley?` · ${ley} por leer`:''}${false?` · ${ley} leyendo…`:''}</h3></div></div>
@@ -868,13 +871,13 @@ function revisionView(){
         <div class="meta" style="color:var(--muted);font-size:13px">${esc([d.cliente,d.grado,(d.items||[]).length?((d.items.length===1?'1 prenda':d.items.length+' prendas')):'',d.total?'Total '+money(d.total):''].filter(Boolean).join(' · '))}</div>${(()=>{ if(b.estado!=='leido') return d.dudas?`<div class="meta" style="font-size:12.5px;color:var(--warn)">${esc(d.dudas)}</div>`:''; const sm=(d.items||[]).reduce((a,it)=>a+num(it.precio)*Math.max(1,num(it.cantidad)||1),0); const np=(d.items||[]).filter(it=>!entDe(it,d)).length; return (num(d.total)?`<div class="meta" style="font-size:12.5px;font-weight:700;color:${sm===num(d.total)?'var(--ok)':'var(--warn)'}">${sm===num(d.total)?'✓ La suma cuadra con el total':'! Las prendas suman '+money(sm)}</div>`:'')+((d.items||[]).length?(np?`<span class="pl warn" style="margin-top:4px;display:inline-block">Pendiente: ${np} prenda${np===1?'':'s'}</span>`:`<span class="pl ok" style="margin-top:4px;display:inline-block">Todo entregado</span>`):''); })()}
         ${enLectura(b)?'':`<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${pset.has(b.id)?'<span class="pl ok">Perfecto</span>':''}<button type="button" class="btn sm" data-rev="${esc(b.id)}">${b.estado==='leido'?'Revisar':'Pasar a mano'}</button><button type="button" class="btn danger sm" data-desc="${esc(b.id)}">Descartar</button></div>`}</div></div>`; }).join('')}</div></details></section>`;
   hidratarFotos(el);
-  if($('#revStart')) $('#revStart').onclick=()=>{ const l=revisionLista(); const first=l.find(b=>!pset.has(b.id))||l[0]; if(first) revisarBorrador(first.id); };
+  if($('#revStart')) $('#revStart').onclick=()=>{ const l=revisionLista(); const first=l[0]; if(first) revisarBorrador(first.id); };
   if($('#revPerf')) $('#revPerf').onclick=e=>confirmar(e.currentTarget, guardarPerfectos);
   if($('#revRe')) $('#revRe').onclick=e=>confirmar(e.currentTarget, releerTodos);
   el.onclick=e=>{ const r=e.target.closest('[data-rev]'); if(r){ revisarBorrador(r.dataset.rev); return; } const d=e.target.closest('[data-desc]'); if(d) confirmar(d, ()=>borrarBorrador(d.dataset.desc)); };
 }
 const enLectura=b=>b.estado==='leyendo'||b.estado==='por_leer';
-function revisionLista(){ return [...S.borradores.values()].filter(b=>!enLectura(b)).sort((a,b)=>String(a.creado).localeCompare(String(b.creado))); }
+function revisionLista(){ return [...S.borradores.values()].filter(b=>!enLectura(b)).sort(ordenBorr); }
 function chequeos(D, d){
   d=d||{}; const L=[]; const sub=(D.items||[]).reduce((a,i)=>a+num(i.cant)*num(i.precio),0); const t=num(d.total);
   if(!(D.items||[]).length) L.push({ok:0,t:'No hay prendas'});
