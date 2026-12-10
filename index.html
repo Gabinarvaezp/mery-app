@@ -857,22 +857,24 @@ function revisionView(){
   const el=$('#revision'); if(!el) return;
   const bs=[...S.borradores.values()].sort((a,b)=>String(a.creado).localeCompare(String(b.creado)));
   if(!bs.length){ el.innerHTML=''; return; }
-  const n=bs.filter(b=>b.estado!=='leyendo').length, ley=bs.length-n; const perf=bs.filter(perfecto); const pset=new Set(perf.map(b=>b.id));
+  const n=bs.filter(b=>!enLectura(b)).length, ley=bs.length-n; const perf=bs.filter(perfecto); const pset=new Set(perf.map(b=>b.id));
   el.innerHTML=`<section class="revbox"><div class="rev-h"><div><span class="k">Recibos por revisar</span><h3>${n===1?'1 recibo':n+' recibos'} para revisar${ley?` · ${ley} leyendo…`:''}</h3></div></div>
     ${S.repetidos?`<div class="note" style="margin:0 0 10px;font-weight:700">${S.repetidos} foto(s) repetida(s) descartada(s): se dejó la que se lee mejor.</div>`:''}<div class="rev-stats"><div><b>${perf.length}</b><span>${perf.length===1?'perfecto':'perfectos'}</span></div><div><b>${n-perf.length}</b><span>con algo por revisar</span></div></div>
-    <div class="rev-acts">${n?`<button type="button" class="btn" id="revStart">Revisar uno por uno</button>`:''}${perf.length?`<button type="button" class="btn navy" id="revPerf">${perf.length===1?'Guardar el perfecto':'Guardar los '+perf.length+' perfectos'}</button>`:''}</div>
+    <div class="rev-acts">${n?`<button type="button" class="btn" id="revStart">Revisar uno por uno</button>`:''}${(sampleFn&&canImages)&&bs.some(x=>x.foto&&x.estado!=='leyendo'&&x.estado!=='por_leer')?`<button type="button" class="btn sec" id="revRe">Volver a leer todos</button>`:''}${perf.length?`<button type="button" class="btn navy" id="revPerf">${perf.length===1?'Guardar el perfecto':'Guardar los '+perf.length+' perfectos'}</button>`:''}</div>
     <p class="note" style="margin:10px 0 12px">“Perfectos” son los que la suma da el total, todas las prendas y tallas se reconocieron, tienen número de recibo sin repetir, nombre y celular. Los demás los revisa con la foto al lado.</p>
-    <details ${n<=6?'open':''}><summary>Ver la lista</summary><div class="list" style="margin-top:10px">${bs.map(b=>{ const d=b.datos||{}; const st=b.estado==='leyendo'?'<span class="pl n">Leyendo la foto…</span>':b.estado==='leido'?'<span class="pl ok">Listo para revisar</span>':b.estado==='ilegible'?'<span class="pl bad">No se entendió la letra</span>':b.estado==='manual'?'<span class="pl warn">Pasar a mano</span>':'<span class="pl bad">No se pudo leer</span>';
+    <details ${n<=6?'open':''}><summary>Ver la lista</summary><div class="list" style="margin-top:10px">${bs.map(b=>{ const d=b.datos||{}; const st=b.estado==='leyendo'?'<span class="pl n">Leyendo la foto…</span>':b.estado==='por_leer'?'<span class="pl n">En fila para leer</span>':b.estado==='leido'?'<span class="pl ok">Listo para revisar</span>':b.estado==='ilegible'?'<span class="pl bad">No se entendió la letra</span>':b.estado==='manual'?'<span class="pl warn">Pasar a mano</span>':'<span class="pl bad">No se pudo leer</span>';
       return `<div class="ci" style="grid-template-columns:64px minmax(0,1fr);background:#FFFDF7;border:1px solid var(--line)">${imgTag(b,'width:64px;height:64px;object-fit:cover;border-radius:8px','Recibo')||'<div style="width:64px;height:64px;border-radius:8px;background:var(--soft)"></div>'}
         <div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(d.recibo?'Recibo '+d.recibo:(b.archivo||'Recibo'))}</b>${st}</div>
         <div class="meta" style="color:var(--muted);font-size:13px">${esc([d.cliente,d.grado,(d.items||[]).length?((d.items.length===1?'1 prenda':d.items.length+' prendas')):'',d.total?'Total '+money(d.total):''].filter(Boolean).join(' · '))}</div>${(()=>{ if(b.estado!=='leido') return d.dudas?`<div class="meta" style="font-size:12.5px;color:var(--warn)">${esc(d.dudas)}</div>`:''; const sm=(d.items||[]).reduce((a,it)=>a+num(it.precio)*Math.max(1,num(it.cantidad)||1),0); const np=(d.items||[]).filter(it=>!entDe(it,d)).length; return (num(d.total)?`<div class="meta" style="font-size:12.5px;font-weight:700;color:${sm===num(d.total)?'var(--ok)':'var(--warn)'}">${sm===num(d.total)?'✓ La suma cuadra con el total':'! Las prendas suman '+money(sm)}</div>`:'')+((d.items||[]).length?(np?`<span class="pl warn" style="margin-top:4px;display:inline-block">Pendiente: ${np} prenda${np===1?'':'s'}</span>`:`<span class="pl ok" style="margin-top:4px;display:inline-block">Todo entregado</span>`):''); })()}
-        ${b.estado==='leyendo'?'':`<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${pset.has(b.id)?'<span class="pl ok">Perfecto</span>':''}<button type="button" class="btn sm" data-rev="${esc(b.id)}">${b.estado==='leido'?'Revisar':'Pasar a mano'}</button><button type="button" class="btn danger sm" data-desc="${esc(b.id)}">Descartar</button></div>`}</div></div>`; }).join('')}</div></details></section>`;
+        ${enLectura(b)?'':`<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${pset.has(b.id)?'<span class="pl ok">Perfecto</span>':''}<button type="button" class="btn sm" data-rev="${esc(b.id)}">${b.estado==='leido'?'Revisar':'Pasar a mano'}</button><button type="button" class="btn danger sm" data-desc="${esc(b.id)}">Descartar</button></div>`}</div></div>`; }).join('')}</div></details></section>`;
   hidratarFotos(el);
   if($('#revStart')) $('#revStart').onclick=()=>{ const l=revisionLista(); const first=l.find(b=>!pset.has(b.id))||l[0]; if(first) revisarBorrador(first.id); };
   if($('#revPerf')) $('#revPerf').onclick=e=>confirmar(e.currentTarget, guardarPerfectos);
+  if($('#revRe')) $('#revRe').onclick=e=>confirmar(e.currentTarget, releerTodos);
   el.onclick=e=>{ const r=e.target.closest('[data-rev]'); if(r){ revisarBorrador(r.dataset.rev); return; } const d=e.target.closest('[data-desc]'); if(d) confirmar(d, ()=>borrarBorrador(d.dataset.desc)); };
 }
-function revisionLista(){ return [...S.borradores.values()].filter(b=>b.estado!=='leyendo').sort((a,b)=>String(a.creado).localeCompare(String(b.creado))); }
+const enLectura=b=>b.estado==='leyendo'||b.estado==='por_leer';
+function revisionLista(){ return [...S.borradores.values()].filter(b=>!enLectura(b)).sort((a,b)=>String(a.creado).localeCompare(String(b.creado))); }
 function chequeos(D, d){
   d=d||{}; const L=[]; const sub=(D.items||[]).reduce((a,i)=>a+num(i.cant)*num(i.precio),0); const t=num(d.total);
   if(!(D.items||[]).length) L.push({ok:0,t:'No hay prendas'});
@@ -882,7 +884,7 @@ function chequeos(D, d){
   const sinPr=(D.items||[]).filter(i=>!num(i.precio)); if(sinPr.length) L.push({ok:0,t:sinPr.length+' prenda(s) sin precio'});
   const sinT=(D.items||[]).filter(i=>!String(i.talla||'').trim()); if(sinT.length) L.push({ok:0,t:sinT.length+' prenda(s) sin talla'});
   const r=soloDig(D.recibo); const dup=r&&[...S.pedidos.values()].some(o=>o.id!==D.id&&mismoRecibo(o.libreta,o.recibo,D.libreta,D.recibo));
-  const dupB=r&&[...S.borradores.values()].some(x=>x.id!==D._borrador&&x.estado!=='leyendo'&&mismoRecibo(x.libreta,(x.datos||{}).recibo,D.libreta,D.recibo));
+  const dupB=r&&[...S.borradores.values()].some(x=>x.id!==D._borrador&&!enLectura(x)&&mismoRecibo(x.libreta,(x.datos||{}).recibo,D.libreta,D.recibo));
   L.push(!r?{ok:0,t:'Falta el número del recibo'}:dup?{ok:0,t:'El recibo '+D.recibo+' ya está guardado'}:dupB?{ok:0,t:'Hay otra foto del recibo '+D.recibo+' por revisar: guarde una y descarte la otra'}:{ok:1,t:'Recibo '+D.recibo+' sin repetir'});
   L.push(D.cliente?{ok:1,t:'Cliente: '+D.cliente}:{ok:0,t:'Falta el nombre del cliente'});
   const tl=soloDig(D.telefono); if(!tl) L.push({ok:0,t:'Falta el celular'}); else if(tl.length!==10) L.push({ok:0,t:'El celular '+D.telefono+' no tiene 10 dígitos'});
@@ -959,7 +961,7 @@ function resolverRepetido(b){
   const d=b.datos||{}; if(!soloDig(d.recibo)) return false;
   const ya=[...S.pedidos.values()].find(o=>mismoRecibo(o.libreta,o.recibo,b.libreta,d.recibo));
   if(ya){ S.repetidos++; toast('Recibo '+d.recibo+' repetido: ya estaba guardado, no se tomó.'); if(S.borradores.has(b.id)) borrarBorrador(b.id); else if(S.tab==='pedidos') revisionView(); return true; }
-  const otro=[...S.borradores.values()].find(x=>x.id!==b.id&&x.estado!=='leyendo'&&mismoRecibo(x.libreta,(x.datos||{}).recibo,b.libreta,d.recibo));
+  const otro=[...S.borradores.values()].find(x=>x.id!==b.id&&!enLectura(x)&&mismoRecibo(x.libreta,(x.datos||{}).recibo,b.libreta,d.recibo));
   if(!otro) return false;
   S.repetidos++;
   if(puntaje(b)>puntaje(otro)){ borrarBorrador(otro.id); toast('Recibo '+d.recibo+' repetido: se dejó la foto que se lee mejor.'); return false; }
@@ -974,6 +976,26 @@ async function leerRecibo(file, nota){
   const img=await achicar(file);
   if(assetsCap){ try{ const up=await assetsCap.upload(img,{type:'image/jpeg'}); b.foto=up.id; }catch(e){} }
   try{ FOTOS[b.id]=URL.createObjectURL(img); }catch(e){}
+  await leerImagen(b, img, file.name);
+}
+async function releer(b){
+  if(!b||!b.foto) return false;
+  let img=null; try{ const r=await fetch('/_blob/'+b.foto); if(r.ok) img=await r.blob(); }catch(e){}
+  if(!img){ b.estado='error'; b.datos={dudas:'No se pudo abrir la foto guardada.'}; guardarBorrador(b); return false; }
+  b.estado='leyendo'; guardarBorrador(b); await leerImagen(b, img, b.archivo||'recibo'); return true;
+}
+let leyendoCola=false;
+async function leerCola(){
+  if(leyendoCola||!(sampleFn&&canImages)) return; leyendoCola=true;
+  try{ for(;;){ const b=[...S.borradores.values()].filter(x=>x.estado==='por_leer'&&x.foto).sort((a,c)=>String(a.creado).localeCompare(String(c.creado)))[0]; if(!b) break; await releer(b); } }
+  finally{ leyendoCola=false; }
+}
+async function releerTodos(){
+  const l=[...S.borradores.values()].filter(x=>x.foto&&x.estado!=='leyendo'&&x.estado!=='por_leer');
+  l.forEach(b=>{ b.estado='por_leer'; guardarBorrador(b); }); toast('Volviendo a leer '+l.length+' recibo(s)…'); await leerCola(); toast('Listo: recibos leídos de nuevo.');
+}
+async function leerImagen(b, img, nombreArchivo){
+  const file={name:nombreArchivo||b.archivo||'recibo'};
   const viaGas = !(sampleFn&&canImages) && gasURL && !db;
   if(!(sampleFn&&canImages) && !viaGas){ b.estado='manual'; guardarBorrador(b); return; }
   const prompt=`Usted pasa a digital los recibos escritos a mano de un negocio de uniformes escolares (Uniformes Mery Calderón, Centro Don Bosco, Bogotá, Colombia). La imagen muestra UN recibo del talonario azul del negocio, escrito a mano. Así es el talonario: arriba dice "Cels.: 311 269 4261 - 317 470 3740" (son los teléfonos del negocio, NO del cliente) y "SIN RECIBO NO SE ENTREGA MERCANCÍA". A la derecha hay tres casillas DÍA, MES, AÑO con la fecha, y debajo el número del recibo impreso en rojo (4 dígitos, por ejemplo 0152). Luego vienen los renglones Cliente, Dirección, Forma de Pago y Tel (el teléfono del cliente). OJO, así los usa el negocio: en el renglón "Forma de Pago" casi siempre escriben el CURSO del estudiante (por ejemplo "Curso 601" = sexto grado, grupo 01; "1102" = once, grupo 02; "305" = tercero), no el medio de pago. Si en ese renglón aparece Nequi, Daviplata o Efectivo, ese sí es el medio. Si no aparece ningún medio de pago en todo el recibo, el medio es "Efectivo". En "Dirección" a veces escriben un segundo número de celular en vez de dirección: si es un número de 10 dígitos que empieza por 3, es "telefono2", no dirección. Al lado izquierdo de la columna CANT., por fuera de la tabla, a veces escriben una letra junto a un renglón: "P" = PENDIENTE (no se entregó ese día) y "E" = ENTREGADO. Reporte esa letra en "marca" de cada item ("P", "E" o "" si no tiene). OJO: esa marca va POR FUERA de la tabla, a la izquierda de la cantidad; no la confunda con la palabra "Primaria" (o "P/maria", "Prim.") escrita DENTRO del artículo. Si no está seguro de si hay una P o una E al lado, póngalo en "inseguro". Es muy importante leer bien si el cliente pagó todo ("Cancelado", "Pagado") o solo abonó. La tabla tiene columnas CANT., ARTÍCULO, Vr UNIT y Vr TOTAL; en ARTÍCULO la talla se escribe al final con T, por ejemplo "CHAQUETA DIARIO T10" es chaqueta talla 10, "PANTALON SUDADERA T10" es pantalón de sudadera talla 10, "CAMISETA DEPORTIVA T12" es camiseta talla 12. Abajo a la derecha está la casilla TOTAL (a veces dice "TOTAL" en letras grandes de fondo) con el valor total del recibo, y las firmas VENDEDOR y COMPRADOR. OJO: "total" es SOLO el número escrito en la casilla TOTAL de abajo. NO confunda el total con notas escritas cruzadas o en otro color dentro de la tabla, como "2 fact x 950.000" o "Dcto x total fact 26.000": esas son notas de descuento o de varias facturas, no el total de este recibo. Normalmente el TOTAL es igual a la suma de la columna Vr TOTAL. A veces escriben cruzado sobre la tabla notas como "Cancelado", "Entregado", "Abono 20.000", "Debe" o el medio de pago (Nequi, Daviplata, Efectivo, "Breve"). También pueden escribir un descuento, por ejemplo "Dcto x total fact 26.000" (descuento de 26000) y "2 fact x 950.000", que quiere decir que el descuento se dio por comprar en 2 facturas (hermanos) que suman 950000 entre las dos.
@@ -1398,7 +1420,7 @@ async function init(){
   db.collection('pedidos').onSnapshot(snap=>{ S.pedidos=new Map(snap.docs.map(d=>[d.id,{...clone(d.data()),id:d.id}])); if(!snap.metadata.fromCache){ clearTimeout(timer); note.textContent=''; } if(S.modalKind!=='form') render(); else if(S.tab==='pedidos') viewPedidos(); },
     err=>{ clearTimeout(timer); note.textContent='No se pudieron cargar los pedidos.'; });
   db.doc('config/sheets').onSnapshot(s=>{ if(s.exists) S.gs=clone(s.data()); }, ()=>{});
-  db.collection('borradores').onSnapshot(snap=>{ S.borradores=new Map(snap.docs.map(d=>[d.id,{...clone(d.data()),id:d.id}])); if(S.tab==='pedidos' && $('#revision')) revisionView(); }, ()=>{});
+  db.collection('borradores').onSnapshot(snap=>{ S.borradores=new Map(snap.docs.map(d=>[d.id,{...clone(d.data()),id:d.id}])); if(S.tab==='pedidos' && $('#revision')) revisionView(); if([...S.borradores.values()].some(x=>x.estado==='por_leer')) setTimeout(leerCola,800); }, ()=>{});
   db.doc('config/precios2027').onSnapshot(s=>{ const d=s.exists?s.data():null; if(d && Array.isArray(d.catalogo) && d.catalogo.length){ S.catalogo=clone(d.catalogo); S.catalogo.forEach(p=>{ if(!p.icono) p.icono=(CATALOGO_BASE.find(c=>c.id===p.id)||{}).icono||'camibuso'; }); if(S.tab!=='precios') render(); } }, ()=>{});
   db.doc('config/existencias').onSnapshot(s=>{ S.stock=s.exists?clone(s.data().stock||{}):{}; if(S.tab==='produccion' && !(document.activeElement&&document.activeElement.classList.contains('stock'))) render(); }, ()=>{});
 }
