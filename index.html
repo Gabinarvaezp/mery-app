@@ -423,8 +423,9 @@ function badges(c){
 }
 const soloDig = v => String(v||'').replace(/\D/g,'');
 function medioChip(m){ m=m||'Efectivo'; return `<span class="mchip ${esc(m.slice(0,3).toLowerCase())}">${esc(m)}</span>`; }
-function reciboTxt(o){ return (o.libreta?'L'+o.libreta+'-':'')+(o.recibo||''); }
-function mismoRecibo(la,ra,lb,rb){ const a=soloDig(ra), b=soloDig(rb); if(!a||a!==b) return false; const x=String(la||'').trim(), y=String(lb||'').trim(); return !x||!y||x===y; }
+function libretaDe(rec){ const n=num(soloDig(rec)); return n>0?String(Math.ceil(n/50)):''; }
+function reciboTxt(o){ const l=o.libreta||libretaDe(o.recibo); return (l?'L'+l+'-':'')+(o.recibo||''); }
+function mismoRecibo(la,ra,lb,rb){ const a=num(soloDig(ra)), b=num(soloDig(rb)); return !!a && a===b; }
 function libretaActual(){ try{ const v=localStorage.getItem('umc_libreta'); return v===null?'4':v; }catch(e){ return '4'; } }
 function tels(o){ return [o.telefono,o.telefono2].filter(Boolean).join(' / '); }
 function gradoTxt(o){ return (o.grado||'')+(o.curso?(o.grado?' · ':'')+'Curso '+o.curso:''); }
@@ -437,8 +438,8 @@ function pendientesTexto(o){
   return (o.items||[]).filter(i=>num(i.cant)>num(i.entregado)).map(i=>`${num(i.cant)-num(i.entregado)} ${i.nombre} T${i.talla}`).join(', ');
 }
 function claveRecibo(lib,rec){ return [num(soloDig(lib))||999, num(soloDig(rec))||999999]; }
-function porRecibo(a,b){ const x=claveRecibo(a.libreta,a.recibo), y=claveRecibo(b.libreta,b.recibo); return x[0]-y[0]||x[1]-y[1]; }
-function ordenBorr(a,b){ const ra=soloDig((a.datos||{}).recibo), rb=soloDig((b.datos||{}).recibo); if(ra&&rb){ const x=claveRecibo(a.libreta,ra), y=claveRecibo(b.libreta,rb); return x[0]-y[0]||x[1]-y[1]; } if(ra) return -1; if(rb) return 1; return String(a.creado).localeCompare(String(b.creado)); }
+function porRecibo(a,b){ const x=claveRecibo(libretaDe(a.recibo)||a.libreta,a.recibo), y=claveRecibo(libretaDe(b.recibo)||b.libreta,b.recibo); return x[0]-y[0]||x[1]-y[1]; }
+function ordenBorr(a,b){ const ra=soloDig((a.datos||{}).recibo), rb=soloDig((b.datos||{}).recibo); if(ra&&rb){ const x=claveRecibo(libretaDe(ra)||a.libreta,ra), y=claveRecibo(libretaDe(rb)||b.libreta,rb); return x[0]-y[0]||x[1]-y[1]; } if(ra) return -1; if(rb) return 1; return String(a.creado).localeCompare(String(b.creado)); }
 function ordenados(){ return [...S.pedidos.values()].sort((a,b)=>{ const r=-porRecibo(a,b); return (soloDig(a.recibo)&&soloDig(b.recibo)&&r)?r:num(b.num)-num(a.num); }); }
 function siguienteNum(){ let m=0; S.pedidos.forEach(p=>{ m=Math.max(m,num(p.num)); }); return m+1; }
 
@@ -549,7 +550,7 @@ function listaPedidos(){
   if(!list.length){ el.innerHTML = S.pedidos.size ? '<div class="empty"><b>Nada por aquí</b>No hay pedidos con ese filtro.</div>' : '<div class="empty"><b>Todavía no hay pedidos</b>Toque “Nuevo pedido” para anotar el primero.</div>'; return; }
   let ultimoDia='';
   el.innerHTML = list.map(o=>{ const c=calc(o); let cab=''; if(S.filtro==='agenda'&&o.recoger.fecha!==ultimoDia){ ultimoDia=o.recoger.fecha; const h=today(); cab=`<div class="agdia ${ultimoDia<h?'tarde':ultimoDia===h?'hoy':''}">${ultimoDia===h?'Hoy · ':''}${esc(fechaLarga(ultimoDia))}${ultimoDia<h?' · ya pasó':''}</div>`; } const ent=c.entrega==='Entregado'; const dd=diasDesde(o.fecha); return cab+`<button type="button" class="oc ${ent?'done':'pend'}" data-id="${esc(o.id)}">
-    <div><div class="nm"><small>${o.libreta?'Libreta '+esc(o.libreta)+' · ':''}${o.recibo?"Recibo "+esc(o.recibo):"#"+esc(o.num)}</small>${esc(o.cliente)}${o.revisar?' <span class="pl warn">Revisar</span>':''}</div><div class="meta">${esc(gradoTxt(o)||'Sin grado')} · ${esc(tels(o)||'Sin teléfono')} · ${esc(fdate(o.fecha))}</div></div>
+    <div><div class="nm"><small>${(o.libreta||libretaDe(o.recibo))?'Libreta '+esc(o.libreta||libretaDe(o.recibo))+' · ':''}${o.recibo?"Recibo "+esc(o.recibo):"#"+esc(o.num)}</small>${esc(o.cliente)}${o.revisar?' <span class="pl warn">Revisar</span>':''}</div><div class="meta">${esc(gradoTxt(o)||'Sin grado')} · ${esc(tels(o)||'Sin teléfono')} · ${esc(fdate(o.fecha))}</div></div>
     <div class="amt"><b>${money(c.total)}</b><div style="color:${c.saldo>0?'var(--red)':'var(--ok)'}">${c.saldo>0?'Debe '+money(c.saldo):'Pagado'}</div></div>
     ${ent?`<div class="items ok-line">✓ Todo entregado${(()=>{ const fs=(o.items||[]).map(i=>i.fechaEntrega).filter(Boolean).sort(); return fs.length?' · '+esc(fdate(fs[fs.length-1])):''; })()}</div>`
       :`<div class="items falta"><span class="fl">Falta entregar${dd>0?` · hace ${dd} día${dd===1?'':'s'}`:' · de hoy'}</span>${esc(pendientesTexto(o))}</div>${(o.items||[]).some(i=>num(i.entregado)>0)?`<div class="items yaent">Ya entregado: ${esc((o.items||[]).filter(i=>num(i.entregado)>0).map(i=>num(i.entregado)+' '+i.nombre+' T'+i.talla).join(', '))}</div>`:''}`}
@@ -628,7 +629,7 @@ const top = (t, extra='') => `<div class="sh-top"><h2>${t}</h2><div style="displ
 
 /* Nuevo / editar pedido */
 let D=null, F=null;
-function nuevoPedido(pre, extra, sinForm){ D={id:uid('p'),num:siguienteNum(),recibo:'',fecha:today(),cliente:'',libreta:libretaActual(),telefono:'',telefono2:'',curso:'',hermanos:[],direccion:'',vendedor:'',grado:'',notas:'',descuento:0,items:(pre||[]).map(l=>({id:uid('i'),prenda:l.prenda,nombre:l.nombre,talla:l.talla,cant:1,precio:l.precio,entregado:0,fechaEntrega:''})),pagos:[],creado:new Date().toISOString()}; F={nuevo:true,grupo:'kits',sel:null,talla:null,cant:1,pago:'no',abono:0,medio:'Efectivo'}; if(extra) extra(D,F); if(!sinForm) formPedido(); }
+function nuevoPedido(pre, extra, sinForm){ D={id:uid('p'),num:siguienteNum(),recibo:'',fecha:today(),cliente:'',libreta:'',telefono:'',telefono2:'',curso:'',hermanos:[],direccion:'',vendedor:'',grado:'',notas:'',descuento:0,items:(pre||[]).map(l=>({id:uid('i'),prenda:l.prenda,nombre:l.nombre,talla:l.talla,cant:1,precio:l.precio,entregado:0,fechaEntrega:''})),pagos:[],creado:new Date().toISOString()}; F={nuevo:true,grupo:'kits',sel:null,talla:null,cant:1,pago:'no',abono:0,medio:'Efectivo'}; if(extra) extra(D,F); if(!sinForm) formPedido(); }
 function editarPedido(id){ const o=S.pedidos.get(id); if(!o) return; D=clone(o); F={nuevo:false,grupo:'kits',sel:null,talla:null,cant:1,pago:'no',abono:0,medio:'Efectivo'}; formPedido(); }
 function formPedido(){
   const rl=D._borrador?revisionLista():[]; const rpos=rl.findIndex(b=>b.id===D._borrador);
@@ -665,7 +666,7 @@ function formPedido(){
   if($('#fFoto')) $('#fFoto').onclick=()=>$('#fFoto').classList.toggle('big');
   const sigRev=()=>{ const l=revisionLista(); if(!l.length){ toast('Revisión terminada'); return; } const i=Math.max(0,rpos); const nx=l[i]||l[0]; revisarBorrador(nx.id); };
   if($('#fSkip')) $('#fSkip').onclick=()=>{ const l=revisionLista(); const nx=l[(rpos+1)%l.length]; closeModal(); revisarBorrador(nx.id); };
-  const leer=()=>{ D.recibo=$('#fRecibo').value.trim(); D.cliente=$('#fCliente').value.trim(); D.libreta=(($('#fLib')||{value:''}).value||'').trim(); D.telefono=$('#fTel').value.trim(); D.telefono2=($('#fTel2')||{value:''}).value.trim(); D.curso=($('#fCurso')||{value:''}).value.trim(); D.hermanos=String(($('#fHer')||{value:''}).value).split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean); D.direccion=($('#fDir')||{value:''}).value.trim(); D.vendedor=($('#fVend')||{value:''}).value.trim(); D.fecha=$('#fFecha').value||today(); D.descuento=num($('#fDesc').value); D.notas=$('#fNotas').value.trim(); if($('#fAbono')) F.abono=num($('#fAbono').value); };
+  const leer=()=>{ D.recibo=$('#fRecibo').value.trim(); D.cliente=$('#fCliente').value.trim(); D.recibo=(($('#fRecibo')||{value:D.recibo||''}).value||'').trim()||D.recibo; D.libreta=(($('#fLib')||{value:''}).value||'').trim()||libretaDe(D.recibo); D.telefono=$('#fTel').value.trim(); D.telefono2=($('#fTel2')||{value:''}).value.trim(); D.curso=($('#fCurso')||{value:''}).value.trim(); D.hermanos=String(($('#fHer')||{value:''}).value).split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean); D.direccion=($('#fDir')||{value:''}).value.trim(); D.vendedor=($('#fVend')||{value:''}).value.trim(); D.fecha=$('#fFecha').value||today(); D.descuento=num($('#fDesc').value); D.notas=$('#fNotas').value.trim(); if($('#fAbono')) F.abono=num($('#fAbono').value); };
   const grupos=()=>{ document.querySelectorAll('#fGrupos button').forEach(b=>b.classList.toggle('on',b.dataset.gr===F.grupo));
     if(F.grupo==='kits'){ $('#fTiles').innerHTML=KITS.map(k=>`<button type="button" class="tile ${F.sel==='kit:'+k.id?'on':''}" data-p="kit:${k.id}">${icon(iconoDe(k.piezas[0]))}<span>${esc(k.nombre)}</span></button>`).join(''); return; }
     $('#fTiles').innerHTML=S.catalogo.filter(p=>F.grupo==='viejo'?p.linea==='viejo':(p.grupo===F.grupo&&p.linea!=='viejo')).map(p=>`<button type="button" class="tile ${F.sel===p.id?'on':''}" data-p="${esc(p.id)}">${icon(p.icono)}<span>${esc(p.nombre)}</span></button>`).join(''); };
@@ -710,7 +711,8 @@ function formPedido(){
     const pg=t.closest('[data-p]'); if(pg && t.closest('#fPago')){ F.pago=pg.dataset.p; pago(); totales(); return; }
     const m=t.closest('[data-m]'); if(m){ F.medio=m.dataset.m; pago(); return; }
   };
-  sh.oninput=e=>{ if(e.target.id==='fCurso'){ const g=gradoDeCurso(e.target.value); if(g){ D.grado=g; document.querySelectorAll('#fGrados .chip').forEach(b=>b.classList.toggle('on',b.dataset.g===g)); } return; }
+  sh.oninput=e=>{ if(e.target.id==='fRecibo'){ const l=libretaDe(e.target.value); if(l&&$('#fLib')) $('#fLib').value=l; return; }
+    if(e.target.id==='fCurso'){ const g=gradoDeCurso(e.target.value); if(g){ D.grado=g; document.querySelectorAll('#fGrados .chip').forEach(b=>b.classList.toggle('on',b.dataset.g===g)); } return; }
     if(e.target.matches('[data-pr]')){ const it=D.items[num(e.target.closest('.ci').dataset.ix)]; it.precio=num(e.target.value); const b=e.target.closest('.ci').querySelector('.right b'); b.textContent=money(num(it.cant)*num(it.precio)); totales(); }
     else if(['fDesc','fAbono'].includes(e.target.id)) totales(); };
   $('#fSave').onclick=()=>{ leer();
@@ -867,7 +869,7 @@ function revisionView(){
     <p class="note" style="margin:10px 0 12px">“Perfectos” son los que la suma da el total, todas las prendas y tallas se reconocieron, tienen número de recibo sin repetir, nombre y celular. Los demás los revisa con la foto al lado.</p>
     <details ${n<=6?'open':''}><summary>Ver la lista</summary><div class="list" style="margin-top:10px">${bs.map(b=>{ const d=b.datos||{}; const st=b.estado==='leyendo'?'<span class="pl n">Leyendo la foto…</span>':b.estado==='por_leer'?'<span class="pl n">En fila para leer</span>':b.estado==='leido'?'<span class="pl ok">Listo para revisar</span>':b.estado==='ilegible'?'<span class="pl bad">No se entendió la letra</span>':b.estado==='manual'?'<span class="pl warn">Pasar a mano</span>':'<span class="pl bad">No se pudo leer</span>';
       return `<div class="ci" style="grid-template-columns:64px minmax(0,1fr);background:#FFFDF7;border:1px solid var(--line)">${imgTag(b,'width:64px;height:64px;object-fit:cover;border-radius:8px','Recibo')||'<div style="width:64px;height:64px;border-radius:8px;background:var(--soft)"></div>'}
-        <div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(d.recibo?'Recibo '+d.recibo:(b.archivo||'Recibo'))}</b>${st}</div>
+        <div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(d.recibo?(libretaDe(d.recibo)?'Libreta '+libretaDe(d.recibo)+' · ':'')+'Recibo '+d.recibo:(b.archivo||'Recibo'))}</b>${st}</div>
         <div class="meta" style="color:var(--muted);font-size:13px">${esc([d.cliente,d.grado,(d.items||[]).length?((d.items.length===1?'1 prenda':d.items.length+' prendas')):'',d.total?'Total '+money(d.total):''].filter(Boolean).join(' · '))}</div>${(()=>{ if(b.estado!=='leido') return d.dudas?`<div class="meta" style="font-size:12.5px;color:var(--warn)">${esc(d.dudas)}</div>`:''; const sm=(d.items||[]).reduce((a,it)=>a+num(it.precio)*Math.max(1,num(it.cantidad)||1),0); const np=(d.items||[]).filter(it=>!entDe(it,d)).length; return (num(d.total)?`<div class="meta" style="font-size:12.5px;font-weight:700;color:${sm===num(d.total)?'var(--ok)':'var(--warn)'}">${sm===num(d.total)?'✓ La suma cuadra con el total':'! Las prendas suman '+money(sm)}</div>`:'')+((d.items||[]).length?(np?`<span class="pl warn" style="margin-top:4px;display:inline-block">Pendiente: ${np} prenda${np===1?'':'s'}</span>`:`<span class="pl ok" style="margin-top:4px;display:inline-block">Todo entregado</span>`):''); })()}
         ${enLectura(b)?'':`<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${pset.has(b.id)?'<span class="pl ok">Perfecto</span>':''}<button type="button" class="btn sm" data-rev="${esc(b.id)}">${b.estado==='leido'?'Revisar':'Pasar a mano'}</button><button type="button" class="btn danger sm" data-desc="${esc(b.id)}">Descartar</button></div>`}</div></div>`; }).join('')}</div></details></section>`;
   hidratarFotos(el);
@@ -945,7 +947,7 @@ const entDe=(it,d)=>esE(it)?true:esP(it)?false:d.pendiente_todo?false:conChulito
 function aplicarBorrador(b,D,F){ const d=b.datos||{};
   {
     D._inseguro=Array.isArray(d.inseguro)?d.inseguro.map(x=>String(x).toLowerCase().trim()):[];
-    D._borrador=b.id; D._bid=b.id; D.foto=b.foto||''; D.fotoD=b.fotoD||''; D.hash=b.hash||''; D.libreta=b.libreta||''; D._dudas=(b.estado!=='leido'?'No se entendió bien la letra de este recibo. Páselo mirando la foto. ':'')+(d.dudas?'Dudas: '+d.dudas:'');
+    D._borrador=b.id; D._bid=b.id; D.foto=b.foto||''; D.fotoD=b.fotoD||''; D.hash=b.hash||''; D.libreta=libretaDe(d.recibo)||b.libreta||''; D._dudas=(b.estado!=='leido'?'No se entendió bien la letra de este recibo. Páselo mirando la foto. ':'')+(d.dudas?'Dudas: '+d.dudas:'');
     D.recibo=String(d.recibo||''); if(/^\d{4}-\d{2}-\d{2}$/.test(d.fecha||'')) D.fecha=d.fecha; D.cliente=String(d.cliente||''); D.telefono=String(d.telefono||''); D.telefono2=String(d.telefono2||''); D.curso=soloDig(d.curso); D.direccion=String(d.direccion||''); if(!D.telefono2 && /^3\d{9}$/.test(soloDig(D.direccion))){ D.telefono2=D.direccion; D.direccion=''; } D.descuento=num(d.descuento); D.vendedor=String(d.vendedor||''); D.grado=GRADOS.includes(d.grado)?d.grado:(gradoDeCurso(D.curso)||''); D.notas=String(d.notas||''); if(num(d.facturas_familia)>1) D.notas=(D.notas?D.notas+' · ':'')+'Descuento por '+num(d.facturas_familia)+' facturas (hermanos)'+(num(d.total_familia)?' que suman '+money(num(d.total_familia)):'');
     D.items=(Array.isArray(d.items)?d.items:[]).map((it,ix)=>{ const p=prenda(elegirVariante(it.prenda,it.texto,it.talla,it.precio,d.grado||gradoDeCurso(d.curso))); const talla=String(it.talla||''); const cant=Math.max(1,num(it.cantidad)||1); const precio=num(it.precio)|| (p?precioDe(p.id,talla):0);
       return {id:uid('i'),prenda:p?p.id:'otro',nombre:p?p.nombre:(String(it.texto||'Prenda')),talla,cant,precio,_dudoso:(Array.isArray(d.inseguro)?d.inseguro:[]).map(x=>String(x).toLowerCase().replace(/\s+/g,' ').trim()).includes('item '+(ix+1)),pendiente:!entDe(it,d),_sinMarca:!esE(it)&&!esP(it),_pPrim:esP(it)&&/prim/i.test(String(it.texto||'')+' '+(p?p.nombre:'')),entregado:entDe(it,d)?cant:0,fechaEntrega:entDe(it,d)?D.fecha:''}; });
@@ -1066,12 +1068,12 @@ function subirRecibos(){
   const auto=(sampleFn&&canImages)||(gasURL&&!db&&gasIA);
   openModal(top('Subir fotos de recibos')+`<div class="sh-body">
     <div class="step"><p style="margin:0 0 12px">Puede escoger muchas fotos a la vez. ${auto?'La app lee cada recibo y lo deja en “Recibos por revisar”: usted revisa contra la foto y guarda. Si no entiende la letra, se lo marca para pasarlo a mano.':'La lectura automática no está disponible en esta vista: las fotos quedan en “Recibos por revisar” para pasarlas a mano mirando la foto.'}</p>
-      <div style="margin-bottom:12px"><label for="fLote">Libreta de estos recibos</label><input id="fLote" inputmode="numeric" value="${esc(libretaActual())}" placeholder="Ej: 3 (opcional)" style="max-width:180px"><div class="note" style="margin-top:4px">Se pone en todos los recibos de esta tanda. Se puede dejar vacío o cambiar en cada recibo.</div></div>
+      <div class="note" style="margin:0 0 12px">La libreta se pone sola según el número del recibo (libreta 3: 0101–0150, libreta 4: 0151–0200, libreta 5: 0201–0250…).</div>
       <label class="btn wide" style="color:#fff;margin:0;cursor:pointer;font-size:16px">Escoger fotos<input type="file" id="fFotos" accept="image/*" multiple hidden></label>
       <div id="fProg" class="note" style="margin-top:12px"></div></div>
     <div class="note">Para que lea mejor: foto derecha, con buena luz, un recibo por foto y que se vea completo.</div></div>`,'fotos');
   $('#fFotos').onchange=async e=>{ const files=[...e.target.files].filter(f=>/^image\//.test(f.type)); if(!files.length) return;
-    S.libLote=(($('#fLote')||{value:''}).value||'').trim(); try{ localStorage.setItem('umc_libreta',S.libLote); }catch(_){}
+    S.libLote='';
     closeModal(); S.tab='pedidos'; render(); toast('Leyendo '+files.length+' recibo(s)…');
     if(assetsCap&&sampleFn&&canImages){ for(let i=0;i<files.length;i++){ await subirParaLeer(files[i]); } leerCola(); return; }
     for(let i=0;i<files.length;i++){ await leerRecibo(files[i]); }
