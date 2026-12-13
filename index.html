@@ -171,7 +171,7 @@ table.t tr.tot td{font-weight:800;border-top:2px solid var(--navy);border-bottom
 .pl.fam{background:#E6EEFA;color:#173E86}
 .pmark{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:var(--warn-bg);color:var(--warn);font:800 12px 'Barlow Condensed',sans-serif;vertical-align:1px}
 .pmk{border:1.5px solid #9BD3B0;background:var(--ok-bg);color:var(--ok);font:800 13px 'Barlow Condensed',sans-serif;padding:0 9px;height:26px;border-radius:7px;cursor:pointer;margin-right:6px}
-.pmk.on{background:var(--bad-bg);border-color:#E8A0AE;color:var(--bad)}
+.pmk.on{background:var(--bad-bg);border-color:#E8A0AE;color:var(--bad)}.pmk.sep{background:#FFF1CC;border-color:#E3B341;color:#7A5200}.sepc{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:#FFF1CC;color:#7A5200;margin-left:4px}
 .famrow{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:#F7F4EF;border:0;border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;font:inherit;color:inherit}
 .famrow small{display:block;color:#6B6760;font-size:12.5px}.famrow .r{text-align:right}
 .rmx{border:0;background:none;color:var(--bad);font-weight:700;font-size:13px;cursor:pointer;padding:2px 0}
@@ -468,7 +468,7 @@ function mismaFamilia(a,b){ const ta=[a.telefono,a.telefono2].map(soloDig).filte
 function hermanosDe(o){ const mis=new Set([o.telefono,o.telefono2].map(soloDig).filter(t=>t.length>=7)); const recs=new Set((o.hermanos||[]).map(soloDig).filter(Boolean));
   return [...S.pedidos.values()].filter(x=>x.id!==o.id && ( (x.recibo&&recs.has(soloDig(x.recibo))) || ((x.hermanos||[]).map(soloDig).includes(soloDig(o.recibo))&&o.recibo) || [x.telefono,x.telefono2].map(soloDig).some(t=>t.length>=7&&mis.has(t)) || mismaFamilia(o,x) )); }
 function pendientesTexto(o){
-  return (o.items||[]).filter(i=>num(i.cant)>num(i.entregado)).map(i=>`${num(i.cant)-num(i.entregado)} ${i.nombre} T${i.talla}`).join(', ');
+  return (o.items||[]).filter(i=>num(i.cant)>num(i.entregado)).map(i=>`${num(i.cant)-num(i.entregado)} ${i.nombre} T${i.talla}${i.separado?' (separado en bolsa)':''}`).join(', ');
 }
 function claveRecibo(lib,rec){ return [num(soloDig(lib))||999, num(soloDig(rec))||999999]; }
 function porRecibo(a,b){ const x=claveRecibo(libretaDe(a.recibo)||a.libreta,a.recibo), y=claveRecibo(libretaDe(b.recibo)||b.libreta,b.recibo); return x[0]-y[0]||x[1]-y[1]; }
@@ -748,7 +748,7 @@ function formPedido(){
       <div class="qty"><button type="button" data-cq="-1" aria-label="Menos">−</button><span>${num(i.cant)}</span><button type="button" data-cq="1" aria-label="Más">+</button></div>
       <div class="nm">${esc(i.nombre)} <span class="tl">T${esc(i.talla||'?')}</span>${i.medidas?`<small>Medidas: ${esc(i.medidas)}</small>`:''}</div>
       <div class="right"><b>${money(num(i.cant)*num(i.precio))}</b></div>
-      <div class="l2"><label class="pu">c/u <input class="pr" inputmode="numeric" data-pr value="${num(i.precio)?num(i.precio).toLocaleString('es-CO'):''}" placeholder="precio" aria-label="Precio por unidad"></label>${i._pPrim?`<span class="pq"><span>¿La P es pendiente?</span><button type="button" data-pok>Sí</button><button type="button" data-pno>No, se entregó</button></span>`:`<button type="button" class="pmk ${i.pendiente?'on':''}" data-pend title="Toque para cambiar">${i.pendiente?'Pendiente':'Entregado'}</button>`}<button type="button" class="rmx" data-rm aria-label="Quitar">×</button></div></div>`).join('')+`<div class="rt"><span>Total prendas</span><b>${money(sub)}</b></div></div>` : ''; };
+      <div class="l2"><label class="pu">c/u <input class="pr" inputmode="numeric" data-pr value="${num(i.precio)?num(i.precio).toLocaleString('es-CO'):''}" placeholder="precio" aria-label="Precio por unidad"></label>${i._pPrim?`<span class="pq"><span>¿La P es pendiente?</span><button type="button" data-pok>Sí</button><button type="button" data-pno>No, se entregó</button></span>`:`<button type="button" class="pmk ${i.pendiente?(i.separado?'sep':'on'):''}" data-pend title="Toque para cambiar">${i.pendiente?(i.separado?'Separado en bolsa':'Pendiente'):'Entregado'}</button>`}<button type="button" class="rmx" data-rm aria-label="Quitar">×</button></div></div>`).join('')+`<div class="rt"><span>Total prendas</span><b>${money(sub)}</b></div></div>` : ''; };
   const pago=()=>{ if(!F.nuevo) return; document.querySelectorAll('#fPago button').forEach(b=>b.classList.toggle('on',b.dataset.p===F.pago));
     const c=calc(D); $('#fAbonoBox').innerHTML = F.pago==='no' ? '' : `${F.pago==='abono'?`<div><label for="fAbono">Valor del abono</label><input id="fAbono" inputmode="numeric" value="${F.abono?F.abono.toLocaleString('es-CO'):''}" placeholder="$0"></div>`:`<div><span class="lbl">Valor</span><div style="font-weight:800;font-size:20px;padding:10px 0">${money(c.total)}</div></div>`}
       <div><span class="lbl">Medio de pago</span><div class="seg" id="fMedio" style="margin:0"><button type="button" data-m="Efectivo" class="${F.medio==='Efectivo'?'on':''}"><i class="md efe"></i>Efectivo</button><button type="button" data-m="Nequi" class="${F.medio==='Nequi'?'on':''}"><i class="md neq"></i>Nequi</button><button type="button" data-m="Daviplata" class="${F.medio==='Daviplata'?'on':''}"><i class="md dav"></i>Daviplata</button></div>${F.medio!=='Efectivo'?`<label class="chkc"><input type="checkbox" id="fCarlos" ${F.cuenta==='Carlos'?'checked':''}> Entró a la cuenta de Carlos</label>`:''}</div>`; };
@@ -773,7 +773,7 @@ function formPedido(){
       const cq=t.closest('[data-cq]'); if(cq){ it.cant=Math.max(1,num(it.cant)+num(cq.dataset.cq)); cart(); pago(); totales(); return; }
       if(t.closest('[data-pok]')){ delete it._pPrim; it.pendiente=true; it.entregado=0; it.fechaEntrega=''; cart(); totales(); return; }
       if(t.closest('[data-pno]')){ delete it._pPrim; it.pendiente=false; it.entregado=num(it.cant); it.fechaEntrega=D.fecha||today(); cart(); totales(); return; }
-      if(t.closest('[data-pend]')){ it.pendiente=!it.pendiente; delete it._pPrim; if(it.pendiente){ it.entregado=0; it.fechaEntrega=''; } else { it.entregado=num(it.cant); it.fechaEntrega=D.fecha||today(); } cart(); totales(); return; }
+      if(t.closest('[data-pend]')){ delete it._pPrim; if(it.pendiente&&!it.separado){ it.separado=true; } else if(it.pendiente&&it.separado){ it.pendiente=false; it.separado=false; it.entregado=num(it.cant); it.fechaEntrega=D.fecha||today(); } else { it.pendiente=true; it.separado=false; it.entregado=0; it.fechaEntrega=''; } cart(); totales(); return; }
       if(t.closest('[data-rm]')){ D.items.splice(num(ci.dataset.ix),1); cart(); pago(); totales(); return; } }
     const pg=t.closest('[data-p]'); if(pg && t.closest('#fPago')){ F.pago=pg.dataset.p; pago(); totales(); return; }
     const m=t.closest('[data-m]'); if(m){ F.medio=m.dataset.m; pago(); return; }
@@ -798,7 +798,7 @@ function detalle(id, refresh){
   const html = top('Pedido #'+esc(o.num), `<button type="button" class="btn sec sm" id="dEdit">Editar</button>`) + `<div class="sh-body">
     <div class="step"><div class="det-h">${o.recibo?`<div style="font:800 15px 'Barlow Condensed',sans-serif;color:var(--red)">RECIBO N° ${esc(o.recibo)}</div>`:''}<div style="font-weight:700;font-size:20px">${esc(o.cliente)}</div><div class="meta">${esc(gradoTxt(o)||'Sin grado')} · ${esc(tels(o)||'Sin teléfono')} · Pedido del ${esc(fdate(o.fecha))}</div>${o.direccion?`<div class="meta">${esc(o.direccion)}</div>`:''}${o.vendedor?`<div class="meta">Atendió: ${esc(o.vendedor)}</div>`:''}${o.notas?`<div class="meta">${esc(o.notas)}</div>`:''}<div class="pills" style="margin-top:6px">${pills(c)}${o.recoger&&o.recoger.fecha?`<span class="pl fam">Recoge ${esc(fechaLarga(o.recoger.fecha))}${o.recoger.hora?' · '+esc(o.recoger.hora):''}</span>`:''}</div>${(o.mensajes||[]).length?`<div class="meta" style="margin-top:4px">Último aviso: ${esc(o.mensajes[o.mensajes.length-1].tipo)} · ${esc(fdate(o.mensajes[o.mensajes.length-1].fecha))}</div>`:''}${(o.foto||o.fotoD)?`<a href="${esc(fotoUrl(o)||'#')}" target="_blank" rel="noopener" style="margin-top:8px;display:inline-block">${imgTag(o,'width:120px;height:120px;object-fit:cover;border-radius:10px')}</a>`:''}</div></div>
     <div class="step"><div class="step-h"><b>Entrega</b></div>
-      ${(o.items||[]).map((i,ix)=>{ const done=num(i.entregado)>=num(i.cant); return `<div class="deliv">${icon(iconoDe(i.prenda))}<div><b>${i.pendiente&&!done?'<span class="pmark">P</span> ':''}${num(i.cant)} × ${esc(i.nombre)}</b><small>Talla ${esc(i.talla)}${i.medidas?' · <b>Medidas:</b> '+esc(i.medidas):''} · ${money(num(i.cant)*num(i.precio))}${done&&i.fechaEntrega?' · entregado el '+esc(fdate(i.fechaEntrega)):''}</small></div><button type="button" class="tg ${done?'on':''}" data-tg="${ix}">${done?'Entregado':'Entregar'}</button></div>`; }).join('')}
+      ${(o.items||[]).map((i,ix)=>{ const done=num(i.entregado)>=num(i.cant); return `<div class="deliv">${icon(iconoDe(i.prenda))}<div><b>${i.pendiente&&!done?'<span class="pmark">P</span> ':''}${num(i.cant)} × ${esc(i.nombre)}</b>${i.separado&&!done?'<span class="sepc">Separado en bolsa</span>':''}<small>Talla ${esc(i.talla)}${i.medidas?' · <b>Medidas:</b> '+esc(i.medidas):''} · ${money(num(i.cant)*num(i.precio))}${done&&i.fechaEntrega?' · entregado el '+esc(fdate(i.fechaEntrega)):''}</small></div><button type="button" class="tg ${done?'on':''}" data-tg="${ix}">${done?'Entregado':'Entregar'}</button></div>`; }).join('')}
       ${c.entrega!=='Entregado'?'<button type="button" class="btn navy wide" id="dAll" style="margin-top:12px">Entregar todo hoy</button>':''}
     </div>
     ${(()=>{ const hs=hermanosDe(o); if(!hs.length) return ''; const all=[o,...hs]; const ft=all.reduce((a,x)=>a+calc(x).total,0), fs=all.reduce((a,x)=>a+Math.max(0,calc(x).saldo),0);
@@ -830,13 +830,13 @@ function detalle(id, refresh){
   $('#dDel').onclick=e=>confirmar(e.currentTarget, ()=>{ closeModal(); borrarPedido(o.id); toast('Pedido eliminado'); });
 }
 function entregar(o, idxs){ const f=today(); let ch=false;
-  idxs.forEach(ix=>{ const it=o.items[ix]; const falta=num(it.cant)-num(it.entregado); if(falta<=0) return; it.entregado=num(it.cant); it.fechaEntrega=f; const k=it.prenda+'|'+it.talla; if(S.stock[k]){ S.stock[k]=Math.max(0,num(S.stock[k])-falta); if(!S.stock[k]) delete S.stock[k]; ch=true; } });
+  idxs.forEach(ix=>{ const it=o.items[ix]; const falta=num(it.cant)-num(it.entregado); if(falta<=0) return; it.entregado=num(it.cant); it.separado=false; it.fechaEntrega=f; const k=it.prenda+'|'+it.talla; if(S.stock[k]){ S.stock[k]=Math.max(0,num(S.stock[k])-falta); if(!S.stock[k]) delete S.stock[k]; ch=true; } });
   if(ch) guardarStock(); guardarPedido(o); toast('Entrega anotada'); }
 
 /* ---------- Inventario (uniforme nuevo y viejo) ---------- */
 function inventarioData(){
   const apart={};
-  S.pedidos.forEach(o=>(o.items||[]).forEach(i=>{ const p=num(i.cant)-num(i.entregado); if(p>0){ const k=i.prenda+'|'+i.talla; apart[k]=(apart[k]||0)+p; } }));
+  S.pedidos.forEach(o=>(o.items||[]).forEach(i=>{ const p=num(i.cant)-num(i.entregado); if(p>0&&!i.separado){ const k=i.prenda+'|'+i.talla; apart[k]=(apart[k]||0)+p; } }));
   const secs={nuevo:[],viejo:[]};
   S.catalogo.forEach(p=>{
     const ts=new Set(Object.keys(p.tallas||{}));
@@ -851,7 +851,7 @@ function inventarioData(){
 function viewInventario(){
   const {secs}=inventarioData(); const L=S.invLinea||'nuevo'; const list=secs[L];
   const all=secs.nuevo.concat(secs.viejo); const tot=k=>all.reduce((a,g)=>a+g.tot[k],0);
-  const quien={}; S.pedidos.forEach(o=>(o.items||[]).forEach(i=>{ const f=num(i.cant)-num(i.entregado); if(f>0){ const k=i.prenda+'|'+i.talla; (quien[k]=quien[k]||[]).push(String(o.cliente||'').split(' ').slice(0,2).join(' ')+(o.recibo?' ('+o.recibo+')':'')); } }));
+  const quien={}; S.pedidos.forEach(o=>(o.items||[]).forEach(i=>{ const f=num(i.cant)-num(i.entregado); if(f>0&&!i.separado){ const k=i.prenda+'|'+i.talla; (quien[k]=quien[k]||[]).push(String(o.cliente||'').split(' ').slice(0,2).join(' ')+(o.recibo?' ('+o.recibo+')':'')); } }));
   const hacerG=list.filter(g=>g.tot.hacer);
   const hacerList=hacerG.length?`<section class="hacer"><div class="hacer-h"><div><span class="k">Producción</span><h3>Lo que toca hacer</h3></div><div class="hacer-n"><b>${hacerG.reduce((a,g)=>a+g.tot.hacer,0)}</b><span>prendas</span></div></div>
     ${hacerG.map(g=>`<div class="hacer-r"><div class="hacer-p">${icon(g.icono)}<div><b>${esc(g.nombre)}</b><small>${g.tot.hacer} por hacer</small></div></div>
@@ -1021,20 +1021,21 @@ function elegirVariante(id, texto, talla, precio, grado){
   return id&&prenda(id)?id:f[0];
 }
 const esP=it=>String(it.marca||'').toUpperCase()==='P'||(!it.marca&&!!it.pendiente);
+const esS=it=>String(it.marca||'').trim().toUpperCase()==='S';
 const esE=it=>{ const m=String(it.marca||'').trim().toUpperCase(); return m==='E'||m==='✓'||m==='V'||m==='✔'||m==='OK'; };
 /* Regla del negocio: ✓/E = entregado, P = pendiente. Si el recibo usa chulitos, las prendas SIN chulito quedan pendientes. Sin ninguna marca: se entregó, salvo "Pendiente" o "Encargo". */
 const conChulitos=d=>(Array.isArray(d.items)?d.items:[]).some(esE);
 const sinPagarTodo=d=>!d.cancelado && (num(d.debe)>0 || num(d.abono)<num(d.total));
 const hayEntrega=d=>!!d.entregado||conChulitos(d)||/entregad[oa]|se llev[oó]/i.test(String(d.notas||''));
 const pendPorAbono=d=>!d.pendiente_todo&&!conChulitos(d)&&!(Array.isArray(d.items)?d.items:[]).some(esP)&&sinPagarTodo(d)&&!hayEntrega(d);
-const entDe=(it,d)=>esE(it)?true:esP(it)?false:d.pendiente_todo?false:conChulitos(d)?(!!d.entregado):pendPorAbono(d)?false:true;
+const entDe=(it,d)=>esS(it)?false:esE(it)?true:esP(it)?false:d.pendiente_todo?false:conChulitos(d)?(!!d.entregado):pendPorAbono(d)?false:true;
 function aplicarBorrador(b,D,F){ const d=b.datos||{};
   {
     D._inseguro=Array.isArray(d.inseguro)?d.inseguro.map(x=>String(x).toLowerCase().trim()):[];
     D._borrador=b.id; D._bid=b.id; D.foto=b.foto||''; D.fotoD=b.fotoD||''; D.hash=b.hash||''; D.libreta=libretaDe(d.recibo)||b.libreta||''; D._dudas=(b.estado!=='leido'?'No se entendió bien la letra de este recibo. Páselo mirando la foto. ':'')+(d.dudas?'Dudas: '+d.dudas:'');
     D.recibo=String(d.recibo||''); if(/^\d{4}-\d{2}-\d{2}$/.test(d.fecha||'')) D.fecha=d.fecha; D.cliente=String(d.cliente||''); D.telefono=String(d.telefono||''); D.telefono2=String(d.telefono2||''); D.curso=soloDig(d.curso); D.direccion=String(d.direccion||''); if(!D.telefono2 && /^3\d{9}$/.test(soloDig(D.direccion))){ D.telefono2=D.direccion; D.direccion=''; } D.descuento=num(d.descuento); D.vendedor=String(d.vendedor||''); D.grado=GRADOS.includes(d.grado)?d.grado:(gradoDeCurso(D.curso)||''); D.notas=String(d.notas||''); if(num(d.facturas_familia)>1) D.notas=(D.notas?D.notas+' · ':'')+'Descuento por '+num(d.facturas_familia)+' facturas (hermanos)'+(num(d.total_familia)?' que suman '+money(num(d.total_familia)):'');
     D.items=(Array.isArray(d.items)?d.items:[]).map((it,ix)=>{ const p=prenda(elegirVariante(it.prenda,it.texto,it.talla,it.precio,d.grado||gradoDeCurso(d.curso))); const talla=String(it.talla||''); const cant=Math.max(1,num(it.cantidad)||1); const precio=num(it.precio)|| (p?precioDe(p.id,talla):0);
-      return {id:uid('i'),prenda:p?p.id:'otro',nombre:p?p.nombre:(String(it.texto||'Prenda')),talla,cant,precio,_dudoso:(Array.isArray(d.inseguro)?d.inseguro:[]).map(x=>String(x).toLowerCase().replace(/\s+/g,' ').trim()).includes('item '+(ix+1)),pendiente:!entDe(it,d),_sinMarca:!esE(it)&&!esP(it),medidas:String(it.medidas||'').trim(),_pPrim:esP(it)&&/prim/i.test(String(it.texto||'')+' '+(p?p.nombre:'')),entregado:entDe(it,d)?cant:0,fechaEntrega:entDe(it,d)?D.fecha:''}; });
+      return {id:uid('i'),prenda:p?p.id:'otro',nombre:p?p.nombre:(String(it.texto||'Prenda')),talla,cant,precio,_dudoso:(Array.isArray(d.inseguro)?d.inseguro:[]).map(x=>String(x).toLowerCase().replace(/\s+/g,' ').trim()).includes('item '+(ix+1)),pendiente:!entDe(it,d),_sinMarca:!esE(it)&&!esP(it)&&!esS(it),separado:esS(it),medidas:String(it.medidas||'').trim(),_pPrim:esP(it)&&/prim/i.test(String(it.texto||'')+' '+(p?p.nombre:'')),entregado:entDe(it,d)?cant:0,fechaEntrega:entDe(it,d)?D.fecha:''}; });
     if(d.cancelado){ F.pago='todo'; } else if(num(d.abono)>0){ F.pago='abono'; F.abono=num(d.abono); }
     F.medio=/davi/i.test(String(d.medio||''))?'Daviplata':/llave|bre-?b|transfer/i.test(String(d.medio||''))?'Nequi':['Efectivo','Nequi','Daviplata'].includes(d.medio)?d.medio:(/llave|nequi/i.test(String(d.notas||''))?'Nequi':/davi/i.test(String(d.notas||''))?'Daviplata':'Efectivo');
     { const mn=String(d.notas||'').match(/C\s*[=:]?\s*\d+[^\n]*(?:Ca|Bu)\s*[=:]?\s*\d+/i); const jz=D.items.filter(i=>!i.medidas&&/jardin/i.test(i.nombre+' '+i.prenda)); if(mn&&jz.length===1) jz[0].medidas=Object.entries(parseMed(mn[0])).map(([k,v])=>(k==='BU'?'Bu':k==='CA'?'Ca':k)+' '+v).join(' · '); }
@@ -1121,7 +1122,7 @@ ASÍ ESCRIBE ESTE NEGOCIO (visto en sus recibos reales):
 - GRADO: casi siempre lo escriben en PALABRA al final del renglón Cliente o en Dirección: "Primero", "Segundo", "Tercero", "Cuarto", "Quinto", "Sexto", "Séptimo", "Octavo", "Noveno", "Décimo", "Once", "Jardín", "Transición", "Prejardín" (Primero → 1°, Sexto → 6°, etc.). Esa palabra NO es parte del nombre del cliente. A veces en Forma de Pago dice "Grado 1°" o un curso como 601 o 306.
 - CELULARES: puede haber dos; uno a veces va escrito encima del renglón Tel o en Dirección. Ponga el segundo en "telefono2".
 - MARCAS POR PRENDA: un chulito "✓" junto a la prenda (a la izquierda de la cantidad, después de la talla o en la columna Vr UNIT) quiere decir ENTREGADO: ponga "marca": "E". Una "P" a la izquierda = PENDIENTE: "marca": "P". Si hay otro símbolo (*, flecha) ponga "marca": "" y agregue "item N" a "inseguro".
-- OTRAS MARCAS DE ENTREGA (libretas viejas): "ENTRE", "Entre.", "Entreg." o una "S" junto a la prenda o en la columna Vr UNIT = ENTREGADO ("marca": "E"). La palabra "Pendiente" o una "P" en esa misma columna o al final del renglón = PENDIENTE ("marca": "P"). En esos recibos la columna Vr UNIT se usa para estas marcas, no para precios.
+- OTRAS MARCAS DE ENTREGA (libretas viejas): "ENTRE", "Entre.", "Entreg." junto a la prenda o en la columna Vr UNIT = ENTREGADO ("marca": "E"). Una "S" sola junto a la prenda o en la columna Vr UNIT = SEPARADO: la prenda ya está lista y guardada en una bolsa, pero el cliente todavía NO se la ha llevado ("marca": "S"). No confunda esa "S" con la talla S (la talla va pegada a "T", por ejemplo "TS" o "T.S"). La palabra "Pendiente" o una "P" en esa misma columna o al final del renglón = PENDIENTE ("marca": "P"). En esos recibos la columna Vr UNIT se usa para estas marcas, no para precios.
 - TOTAL FINAL: si abajo (junto a VENDEDOR/COMPRADOR o al lado del total) escriben "Final = 513.000" o "total = 515.000", ese es el "total" correcto del recibo (ya con descuentos o cambios), aunque la casilla TOTAL diga otro número.
 - "Breve", "Bre-B", "QR Nequi" = Nequi. "QR Daviplata" = Daviplata. "Encargo ... sin abonar" = prenda encargada que no se ha pagado.
 - "Llamar" escrito junto al nombre del cliente es un recordatorio de llamar: NO es parte del nombre; póngalo en "notas". En Forma de Pago "6o.", "Go." o "6°" es el grado (6°).
