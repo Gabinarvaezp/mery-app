@@ -818,7 +818,7 @@ function formPedido(){
       <div class="sizes">${ts.map(t=>`<button type="button" class="size ${F.talla===t?'on':''}" data-t="${esc(t)}"><b>${esc(t)}</b><small>${p.tallas[t]?money(p.tallas[t]):'Precio a mano'}</small></button>`).join('')}</div>
       <div class="pick-row"><div class="qty"><button type="button" data-q="-1" aria-label="Menos">−</button><span>${F.cant}</span><button type="button" data-q="1" aria-label="Más">+</button></div>
       <button type="button" class="btn" id="fAdd" ${F.talla?'':'disabled style="opacity:.45"'}>Agregar al pedido</button></div></div>`; };
-  const cart=()=>{ const sub=D.items.reduce((a,i)=>a+num(i.cant)*num(i.precio),0);
+  const cart=()=>{ D.items.forEach(i=>{ if(typeof i.pendiente!=='boolean') i.pendiente=num(i.entregado)<num(i.cant); }); const sub=D.items.reduce((a,i)=>a+num(i.cant)*num(i.precio),0);
     const cab='';
     $('#fCart').innerHTML = D.items.length ? cab+`<div class="rec"><div class="rh"><span>Cant.</span><span>Artículo y talla</span><span class="r">Vr total</span></div>`+D.items.map((i,ix)=>{ const p=prenda(i.prenda); const ts=p?sortTallas(Object.keys(p.tallas||{})):[]; const fuera=i.talla&&p&&!ts.includes(i.talla); const lp=precioDe(i.prenda,i.talla); const esJ=/jardin/i.test(i.prenda+' '+i.nombre)||!!i.medidas; const m=parseMed(i.medidas);
       return `<div class="ci${(i._dudoso||i._pPrim)?' dudoso':''}" data-ix="${ix}">
@@ -844,10 +844,10 @@ function formPedido(){
     const sz=t.closest('.size'); if(sz){ F.talla=sz.dataset.t; picker(); return; }
     const q=t.closest('[data-q]'); if(q){ F.cant=Math.max(1,F.cant+num(q.dataset.q)); picker(); return; }
     if(t.closest('#fAdd')){ if(!F.talla) return;
-      if(F.sel.startsWith('kit:')){ const k=KITS.find(x=>'kit:'+x.id===F.sel); const q=cotizar(k,F.talla); q.lineas.forEach(l=>{ const ex=D.items.find(i=>i.prenda===l.prenda&&i.talla===l.talla); if(ex) ex.cant=num(ex.cant)+F.cant; else D.items.push({id:uid('i'),prenda:l.prenda,nombre:l.nombre,talla:l.talla,cant:F.cant,precio:l.precio,entregado:0,fechaEntrega:''}); });
+      if(F.sel.startsWith('kit:')){ const k=KITS.find(x=>'kit:'+x.id===F.sel); const q=cotizar(k,F.talla); q.lineas.forEach(l=>{ const ex=D.items.find(i=>i.prenda===l.prenda&&i.talla===l.talla); if(ex) ex.cant=num(ex.cant)+F.cant; else D.items.push({id:uid('i'),prenda:l.prenda,nombre:l.nombre,talla:l.talla,cant:F.cant,precio:l.precio,entregado:0,fechaEntrega:'',pendiente:true,separado:false}); });
         toast(k.nombre+' talla '+F.talla+' agregado'); F.sel=null; F.talla=null; F.cant=1; grupos(); picker(); cart(); pago(); totales(); return; }
       const p=prenda(F.sel); const ex=D.items.find(i=>i.prenda===p.id&&i.talla===F.talla);
-      if(ex) ex.cant=num(ex.cant)+F.cant; else D.items.push({id:uid('i'),prenda:p.id,nombre:p.nombre,talla:F.talla,cant:F.cant,precio:precioDe(p.id,F.talla),entregado:0,fechaEntrega:''});
+      if(ex) ex.cant=num(ex.cant)+F.cant; else D.items.push({id:uid('i'),prenda:p.id,nombre:p.nombre,talla:F.talla,cant:F.cant,precio:precioDe(p.id,F.talla),entregado:0,fechaEntrega:'',pendiente:true,separado:false});
       toast(F.cant+' '+p.nombre+' talla '+F.talla+' agregado'); F.sel=null; F.talla=null; F.cant=1; grupos(); picker(); cart(); pago(); totales(); return; }
     const ci=t.closest('.ci'); if(ci){ const it=D.items[num(ci.dataset.ix)];
       const cq=t.closest('[data-cq]'); if(cq){ it.cant=Math.max(1,num(it.cant)+num(cq.dataset.cq)); cart(); pago(); totales(); return; }
@@ -885,7 +885,7 @@ function formPedido(){
     if(D.items.some(i=>prenda(i.prenda)&&!i.talla)){ toast('Hay una prenda sin talla'); return; }
     if(D.items.some(i=>!num(i.precio))){ toast('Hay una prenda sin precio'); return; }
     if(F.nuevo){ const c=calc(D); const ab=F.pago==='todo'?c.total:(F.pago==='abono'?F.abono:0); if(ab>0) pushPagos(D.pagos,D.fecha,ab,F); }
-    borrarFormLocal(); const o=D; D=null; const bid=o._borrador; delete o._borrador; delete o._dudas; delete o._bid; delete o._inseguro; (o.items||[]).forEach(i=>{ delete i._dudoso; delete i._pPrim; delete i._sinMarca; delete i._notaOpen; }); o.revisar=false; closeModal(); guardarPedido(o); if(bid){ borrarBorrador(bid); toast((o.recibo?'Recibo '+o.recibo:'Pedido #'+o.num)+' guardado'); sigRev(); return; } toast((o.recibo?'Recibo '+o.recibo:'Pedido #'+o.num)+' guardado'); };
+    borrarFormLocal(); const o=D; D=null; if(/^\d{1,3}$/.test(String(o.recibo||'').trim())) o.recibo=String(o.recibo).trim().padStart(4,'0'); const bid=o._borrador; delete o._borrador; delete o._dudas; delete o._bid; delete o._inseguro; (o.items||[]).forEach(i=>{ if(typeof i.pendiente!=='boolean') i.pendiente=num(i.entregado)<num(i.cant); if(!i.pendiente&&num(i.entregado)<num(i.cant)){ i.entregado=num(i.cant); i.separado=false; if(!i.fechaEntrega) i.fechaEntrega=o.fecha||today(); } if(i.pendiente&&num(i.entregado)>=num(i.cant)){ i.entregado=0; i.fechaEntrega=''; } delete i._dudoso; delete i._pPrim; delete i._sinMarca; delete i._notaOpen; }); o.revisar=false; closeModal(); guardarPedido(o); if(bid){ borrarBorrador(bid); toast((o.recibo?'Recibo '+o.recibo:'Pedido #'+o.num)+' guardado'); sigRev(); return; } toast((o.recibo?'Recibo '+o.recibo:'Pedido #'+o.num)+' guardado'); };
   if(F.nuevo) setTimeout(()=>{ const f=$('#fCliente'); if(f) f.focus(); },60);
 }
 
