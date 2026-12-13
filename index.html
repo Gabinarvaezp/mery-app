@@ -311,6 +311,8 @@ h1{position:relative;padding-bottom:8px}h1::after{content:"";position:absolute;l
 .items.yaent{border-top:0;padding-top:0;font-size:13px;color:var(--muted)}
 .items.ok-line{color:var(--ok);font-weight:700;border-top-color:#CFE9D9}
 .md.lla,.mchip.lla{--m:#0B6FB8}.stat.lla{border-left-color:#0B6FB8}
+.pl.sa{background:#FDE8EC;color:#B0102B;border:1px solid #F3B8C3}
+.chip .cnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:#B0102B;color:#fff;font-size:11.5px;line-height:18px;text-align:center}
 </style>
 <style id="printCss">
 @page{size:letter;margin:12mm}
@@ -519,7 +521,7 @@ function viewPedidos(){
       <div class="stats" id="stats"></div>
       <div class="search">${IC_SEARCH}<input type="search" id="q" placeholder="Buscar nombre, teléfono, grado o número" aria-label="Buscar"></div>
       <div class="estseg" id="estSeg"></div>
-      <div class="chips" id="chips">${[['agenda','Agenda'],['saldo','Deben'],['hoy','De hoy'],['todos','Todos']].map(([k,l])=>`<button type="button" class="chip" data-f="${k}">${l}</button>`).join('')}</div>
+      <div class="chips" id="chips">${[['agenda','Agenda'],['sinabono','Sin abono'],['saldo','Deben'],['hoy','De hoy'],['todos','Todos']].map(([k,l])=>`<button type="button" class="chip" data-f="${k}">${l}</button>`).join('')}</div>
       <div class="list" id="lista"></div>
       <div style="margin-top:16px" class="toolbar"><button type="button" class="btn sec sm" id="btnPrint2">Imprimir pedidos</button><button type="button" class="btn sec sm" id="btnExcel">Descargar informe en Excel</button><button type="button" class="btn sec sm" id="btnGS">Google Sheets</button></div></div>`;
     $('#q').value=S.q;
@@ -536,12 +538,13 @@ function viewPedidos(){
 }
 function filtrar(list,f,q){ const h=today(); q=(q||'').trim().toLowerCase(); return list.filter(o=>{ const c=calc(o);
   if(f==='agenda'&&!(o.recoger&&o.recoger.fecha&&c.entrega!=='Entregado')) return false;
-  if(f==='entregar'&&c.entrega==='Entregado') return false; if(f==='saldo'&&c.saldo<=0) return false; if(f==='entregados'&&c.entrega!=='Entregado') return false; if(f==='hoy'&&o.fecha!==h) return false;
+  if(f==='entregar'&&c.entrega==='Entregado') return false; if(f==='saldo'&&c.saldo<=0) return false; if(f==='sinabono'&&!(c.pagado<=0&&c.total>0)) return false; if(f==='entregados'&&c.entrega!=='Entregado') return false; if(f==='hoy'&&o.fecha!==h) return false;
   if(q){ const hay=[o.cliente,o.telefono,o.telefono2,o.curso,o.grado,o.libreta?'libreta '+o.libreta:'','#'+o.num,'recibo '+(o.recibo||''),o.recibo||''].join(' ').toLowerCase(); if(!hay.includes(q)) return false; } return true; }); }
 function diasDesde(f){ if(!f) return 0; const [y,m,d]=String(f).split('-').map(Number); return Math.max(0,Math.round((new Date(new Date().toDateString())-new Date(y,m-1,d))/864e5)); }
 function listaPedidos(){
   document.querySelectorAll('#chips .chip').forEach(b=>b.classList.toggle('on', b.dataset.f===S.filtro));
-  const todos=ordenados(); const nP=todos.filter(o=>calc(o).entrega!=='Entregado').length, nE=todos.length-nP;
+  const todos=ordenados();
+  { const nSA=todos.filter(o=>{ const c=calc(o); return c.pagado<=0&&c.total>0; }).length; const ch=document.querySelector('#chips [data-f="sinabono"]'); if(ch) ch.innerHTML='Sin abono'+(nSA?` <b class="cnt">${nSA}</b>`:''); } const nP=todos.filter(o=>calc(o).entrega!=='Entregado').length, nE=todos.length-nP;
   const nPr=todos.reduce((a,o)=>a+(o.items||[]).reduce((x,i)=>x+Math.max(0,num(i.cant)-num(i.entregado)),0),0);
   if($('#estSeg')) $('#estSeg').innerHTML=`<button type="button" data-f="entregar" class="pend ${S.filtro==='entregar'?'on':''}"><b>${nP}</b><span>Pendientes</span><small>${nPr} prenda${nPr===1?'':'s'} por entregar</small></button><button type="button" data-f="entregados" class="done ${S.filtro==='entregados'?'on':''}"><b>${nE}</b><span>Entregados</span><small>completos</small></button>`;
   let list=filtrar(todos,S.filtro,S.q); const el=$('#lista');
@@ -870,7 +873,7 @@ function revisionView(){
     <details ${n<=6?'open':''}><summary>Ver la lista</summary><div class="list" style="margin-top:10px">${bs.map(b=>{ const d=b.datos||{}; const st=b.estado==='leyendo'?'<span class="pl n">Leyendo la foto…</span>':b.estado==='por_leer'?'<span class="pl n">En fila para leer</span>':b.estado==='leido'?'<span class="pl ok">Listo para revisar</span>':b.estado==='ilegible'?'<span class="pl bad">No se entendió la letra</span>':b.estado==='manual'?'<span class="pl warn">Pasar a mano</span>':'<span class="pl bad">No se pudo leer</span>';
       return `<div class="ci" style="grid-template-columns:64px minmax(0,1fr);background:#FFFDF7;border:1px solid var(--line)">${imgTag(b,'width:64px;height:64px;object-fit:cover;border-radius:8px','Recibo')||'<div style="width:64px;height:64px;border-radius:8px;background:var(--soft)"></div>'}
         <div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(d.recibo?(libretaDe(d.recibo)?'Libreta '+libretaDe(d.recibo)+' · ':'')+'Recibo '+d.recibo:(b.archivo||'Recibo'))}</b>${st}</div>
-        <div class="meta" style="color:var(--muted);font-size:13px">${esc([d.cliente,d.grado,(d.items||[]).length?((d.items.length===1?'1 prenda':d.items.length+' prendas')):'',d.total?'Total '+money(d.total):''].filter(Boolean).join(' · '))}</div>${(()=>{ if(b.estado!=='leido') return d.dudas?`<div class="meta" style="font-size:12.5px;color:var(--warn)">${esc(d.dudas)}</div>`:''; const sm=(d.items||[]).reduce((a,it)=>a+num(it.precio)*Math.max(1,num(it.cantidad)||1),0); const np=(d.items||[]).filter(it=>!entDe(it,d)).length; return (num(d.total)?`<div class="meta" style="font-size:12.5px;font-weight:700;color:${sm===num(d.total)?'var(--ok)':'var(--warn)'}">${sm===num(d.total)?'✓ La suma cuadra con el total':'! Las prendas suman '+money(sm)}</div>`:'')+((d.items||[]).length?(np?`<span class="pl warn" style="margin-top:4px;display:inline-block">Pendiente: ${np} prenda${np===1?'':'s'}</span>`:`<span class="pl ok" style="margin-top:4px;display:inline-block">Todo entregado</span>`):''); })()}
+        <div class="meta" style="color:var(--muted);font-size:13px">${esc([d.cliente,d.grado,(d.items||[]).length?((d.items.length===1?'1 prenda':d.items.length+' prendas')):'',d.total?'Total '+money(d.total):''].filter(Boolean).join(' · '))}</div>${(()=>{ if(b.estado!=='leido') return d.dudas?`<div class="meta" style="font-size:12.5px;color:var(--warn)">${esc(d.dudas)}</div>`:''; const sm=(d.items||[]).reduce((a,it)=>a+num(it.precio)*Math.max(1,num(it.cantidad)||1),0); const np=(d.items||[]).filter(it=>!entDe(it,d)).length; return (num(d.total)?`<div class="meta" style="font-size:12.5px;font-weight:700;color:${sm===num(d.total)?'var(--ok)':'var(--warn)'}">${sm===num(d.total)?'✓ La suma cuadra con el total':'! Las prendas suman '+money(sm)}</div>`:'')+((d.items||[]).length?(np?`<span class="pl warn" style="margin-top:4px;display:inline-block">Pendiente: ${np} prenda${np===1?'':'s'}</span>`:`<span class="pl ok" style="margin-top:4px;display:inline-block">Todo entregado</span>`):'')+((!d.cancelado&&!num(d.abono))?' <span class="pl sa" style="margin-top:4px;display:inline-block">Sin abono</span>':''); })()}
         ${enLectura(b)?'':`<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${pset.has(b.id)?'<span class="pl ok">Perfecto</span>':''}<button type="button" class="btn sm" data-rev="${esc(b.id)}">${b.estado==='leido'?'Revisar':'Pasar a mano'}</button><button type="button" class="btn danger sm" data-desc="${esc(b.id)}">Descartar</button></div>`}</div></div>`; }).join('')}</div></details></section>`;
   hidratarFotos(el);
   if($('#revStart')) $('#revStart').onclick=()=>{ const l=revisionLista(); const first=l[0]; if(first) revisarBorrador(first.id); };
@@ -907,6 +910,7 @@ function chequeos(D, d){
   if(num(d.debe)>0){ const tot=num(d.total)||(D.items||[]).reduce((a,i)=>a+num(i.cant)*num(i.precio),0); const ab=num(d.abono); if(ab && tot-ab!==num(d.debe)) L.push({ok:0,t:`El recibo dice "Debe ${money(num(d.debe))}", pero ${money(tot)} − abono ${money(ab)} = ${money(tot-ab)}`}); else if(ab) L.push({ok:1,t:`Abono ${money(ab)} y debe ${money(num(d.debe))}: cuadra`}); }
   if(num(d.devolucion)>0) L.push({ok:1,t:'Devolución de '+money(num(d.devolucion))+' descontada (la prenda tachada no se cuenta)'});
   if(d.dudas) L.push({ok:0,t:'Dudas al leer: '+d.dudas});
+  if(!d.cancelado&&!num(d.abono)&&(D.items||[]).length) L.push({ok:1,t:'Sin abono: no ha pagado nada, debe todo el recibo'});
   if(d.pendiente_todo) L.push({ok:1,t:'El recibo dice "Pendiente entrega": todo queda por entregar'});
   else if(conChulitos(d)){ const sin=(d.items||[]).filter(it=>!esE(it)&&!esP(it)).length; if(sin) L.push({ok:1,t:sin+' prenda'+(sin===1?'':'s')+' sin chulito: queda'+(sin===1?'':'n')+' pendiente'+(sin===1?'':'s')+' por entregar'}); }
   const pp=(D.items||[]).filter(i=>i._pPrim); if(pp.length) L.push({ok:0,t:'La P puede ser de "Primaria": confirme si quedó pendiente o se entregó — '+pp.map(i=>i.nombre+' T'+i.talla).join(', ')+'. Toque Entregado/Pendiente en la prenda.'});
@@ -1039,6 +1043,7 @@ ASÍ ESCRIBE ESTE NEGOCIO (visto en sus recibos reales):
 - "Llamar" escrito junto al nombre del cliente es un recordatorio de llamar: NO es parte del nombre; póngalo en "notas". En Forma de Pago "6o.", "Go." o "6°" es el grado (6°).
 - CHULITOS: si en el recibo algunas prendas tienen chulito ✓ y otras no, las que tienen chulito ya se entregaron ("E") y las que NO tienen chulito quedaron pendientes: póngales "marca": "P". Fíjese bien renglón por renglón cuál tiene chulito.
 - NOTAS DE ENTREGA: si el recibo no tiene ningún chulito ni marca, las prendas se ENTREGARON (marca ""). "Pendiente entrega" sin decir qué → "pendiente_todo": true. Si la palabra "Pendiente" está escrita en el mismo renglón de una prenda (por ejemplo en la columna Vr TOTAL) → esa prenda "marca": "P". Si hay una línea o título "Pendiente" y debajo unas prendas, esas de abajo son "P". "Encargo" junto a una prenda o debajo de ella → esa prenda es un encargo: "marca": "P". OJO: "Pendiente: 135.000" con un valor en plata es el SALDO que debe ("debe"), no una entrega pendiente. "Pendiente entrega pantalón sud y camiseta dep" o "Pendiente polo y bata" → ponga "marca": "P" SOLO en esas prendas y "E" en las demás. "Entregado", "Entregado todo", "se llevó todo" → "entregado": true.
+- SIN PAGO: si el recibo no tiene ninguna nota de pago (ni abono, ni "Cancelado", ni "Pagado", ni "Debe"), el cliente NO ha pagado nada: "abono": 0 y "cancelado": false. Lo que diga el renglón Forma de Pago ("Efectivo", "Nequi") solo dice el medio, no que ya pagó.
 - PAGO: "abono = 50.000 por nequi", "abono 200.000 x nequi", "abono efectivo 50.000" → "abono" y "medio". Si el abono es una suma ("290.000 + 10.000") ponga el total (300000). "Debe = 154.000" o "Saldo 130.000" → "debe". "Cancelado", "Pagado", "Paga todo", "Pago x nequi ... todo" → "cancelado": true. "Llave", "Pagado por llave", "Pago llave", "Transferencia llave" = pago por Nequi: "medio": "Nequi" (a veces escriben el nombre de quien transfirió, por ejemplo "Llave = Juliana Hernández"; eso no es el cliente). Las palabras "Abono" y "Saldo" a veces van abajo, en la zona de VENDEDOR/COMPRADOR.
 - RENGLONES TACHADOS (con una raya encima) o marcados como devolución NO se cuentan: no los ponga en "items"; ponga el valor devuelto en "devolucion". Si escriben "Se devolvió 110.000" y el total corregido ("478.000 − 110.000 = 368.000"), el "total" es el corregido.
 - La TALLA a veces queda escrita en la columna Vr UNIT ("T10", "T8"): ahí no es un precio. Vr UNIT muchas veces está vacío.
