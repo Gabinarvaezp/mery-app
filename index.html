@@ -79,6 +79,16 @@ label,.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margi
 .empty{background:#fff;border:1.5px dashed #D6D1C9;border-radius:14px;padding:34px 16px;text-align:center;color:var(--muted)}
 .empty b{display:block;color:var(--navy);font-size:17px;margin-bottom:4px}
 .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.est-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:22px 0 10px}.est-h h2{margin:0}.est-h span{font-size:13px;color:var(--muted)}
+.vbars{display:flex;align-items:flex-end;gap:6px;height:170px;overflow-x:auto;padding:22px 2px 0;scroll-snap-type:x proximity}
+.vbar{flex:1 0 34px;max-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;scroll-snap-align:end}
+.vbar i{display:block;width:100%;background:var(--navy);border-radius:6px 6px 2px 2px;min-height:3px;position:relative}
+.vbar.top i{background:var(--red)}
+.vbar i b{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font:700 11px/1 'Barlow Condensed',sans-serif;color:var(--ink);white-space:nowrap}
+.vbar small{margin-top:6px;font-size:11px;color:var(--muted);text-align:center;line-height:1.15}.vbar small em{display:block;font-style:normal;font-weight:700;color:var(--ink)}
+.hbars{display:grid;gap:9px}.hbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14px}.hbar .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hbar .q{font-variant-numeric:tabular-nums;color:var(--muted)}.hbar .q b{color:var(--ink)}
+.hbar .tr{grid-column:1/-1;height:8px;background:var(--soft);border-radius:99px;overflow:hidden}.hbar .tr i{display:block;height:100%;background:var(--navy);border-radius:99px}
+.est2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:720px){.est2{grid-template-columns:1fr}}
 .panel h3{margin:0 0 10px;font:800 20px/1.1 'Barlow Condensed',sans-serif;color:var(--navy)}
 table.t{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 table.t th{font-size:13px;color:var(--muted);text-align:left;font-weight:700;padding:8px 6px;border-bottom:2px solid var(--navy)}
@@ -586,6 +596,32 @@ function viewProduccion(){
     <div class="panel scroll">${gs.length?`<table class="t"><thead><tr><th>Prenda</th><th class="r">Pedidas</th><th class="r">Hechas</th><th class="r">Por hacer</th></tr></thead><tbody>${body}<tr class="tot"><td>Total</td><td class="r">${tp}</td><td class="r">${th}</td><td class="r">${tx}</td></tr></tbody></table>`:'<div class="empty"><b>Todo al día</b>No hay prendas pendientes por entregar.</div>'}</div>`;
   $('#view').querySelectorAll('.stock').forEach(inp=>inp.addEventListener('change', e=>{ const k=e.target.dataset.k, n=Math.max(0,num(e.target.value)); if(n) S.stock[k]=n; else delete S.stock[k]; guardarStock(); viewProduccion(); }));
 }
+function estadisticas(desde, hasta){
+  const inR=f=>f&&f>=desde&&f<=hasta;
+  const dias={}, prendas={}, grados={}; let n=0, vendido=0, unid=0, sinFecha=0;
+  S.pedidos.forEach(o=>{ if(!o.fecha){ sinFecha++; return; } if(!inR(o.fecha)) return; const c=calc(o); n++; vendido+=c.total; unid+=c.unidades;
+    const d=dias[o.fecha]=dias[o.fecha]||{v:0,n:0,u:0}; d.v+=c.total; d.n++; d.u+=c.unidades;
+    const g=o.grado||'Sin grado'; const gg=grados[g]=grados[g]||{v:0,n:0}; gg.v+=c.total; gg.n++;
+    (o.items||[]).forEach(i=>{ const pr=prenda(i.prenda); const k=pr?pr.nombre:(i.nombre||'Otra'); const x=prendas[k]=prendas[k]||{u:0,v:0}; x.u+=num(i.cant); x.v+=num(i.cant)*num(i.precio); }); });
+  return {n,vendido,unid,sinFecha,dias:Object.entries(dias).sort((a,b)=>a[0].localeCompare(b[0])),prendas:Object.entries(prendas).sort((a,b)=>b[1].u-a[1].u),grados:Object.entries(grados).sort((a,b)=>b[1].v-a[1].v)};
+}
+const DSEM=['dom','lun','mar','mié','jue','vie','sáb'];
+const corto=v=>v>=1e6?(Math.round(v/1e5)/10).toLocaleString('es-CO')+'M':Math.round(v/1000).toLocaleString('es-CO')+'k';
+function estadisticasHtml(desde, hasta){
+  const e=estadisticas(desde,hasta);
+  if(!e.n) return `<div class="est-h"><h2>Estadísticas</h2></div><div class="panel"><div class="empty">Todavía no hay ventas en estas fechas.</div></div>`;
+  const maxD=Math.max(...e.dias.map(([,d])=>d.v),1); const mejor=e.dias.reduce((a,b)=>b[1].v>a[1].v?b:a);
+  const fd=f=>{ const x=new Date(f+'T12:00:00'); return `<em>${x.getDate()}/${x.getMonth()+1}</em>${DSEM[x.getDay()]}`; };
+  const bars=e.dias.map(([f,d])=>`<div class="vbar ${f===mejor[0]?'top':''}" title="${esc(fdate(f))}: ${money(d.v)} · ${d.n} pedido(s)"><i style="height:${Math.max(2,Math.round(d.v/maxD*100))}%"><b>${corto(d.v)}</b></i><small>${fd(f)}</small></div>`).join('');
+  const maxP=Math.max(...e.prendas.map(([,x])=>x.u),1), maxG=Math.max(...e.grados.map(([,x])=>x.v),1);
+  const hb=(rows,val,max,q)=>rows.map(([k,x])=>`<div class="hbar"><span class="n">${esc(k)}</span><span class="q">${q(x)}</span><span class="tr"><i style="width:${Math.max(2,Math.round(val(x)/max*100))}%"></i></span></div>`).join('');
+  return `<div class="est-h"><h2>Estadísticas</h2><span>${e.dias.length} día(s) con ventas</span></div>
+    <div class="stats"><div class="stat"><div class="l">Vendido</div><div class="v">${money(e.vendido)}</div></div><div class="stat"><div class="l">Pedidos</div><div class="v">${e.n}</div></div><div class="stat"><div class="l">Promedio por pedido</div><div class="v">${money(Math.round(e.vendido/e.n))}</div></div><div class="stat"><div class="l">Prendas</div><div class="v">${e.unid}</div></div></div>
+    <div class="panel"><h3>Ventas por día</h3><p class="sub" style="margin:2px 0 0">El mejor día fue el <b>${esc(fdate(mejor[0]))}</b>: ${money(mejor[1].v)} en ${mejor[1].n} pedido(s).</p><div class="vbars">${bars}</div></div>
+    <div class="est2"><div class="panel"><h3>Lo que más se vende</h3><div class="hbars">${hb(e.prendas.slice(0,10),x=>x.u,maxP,x=>`<b>${x.u}</b> und · ${money(x.v)}`)}</div></div>
+    <div class="panel"><h3>Ventas por grado</h3><div class="hbars">${hb(e.grados.slice(0,14),x=>x.v,maxG,x=>`<b>${money(x.v)}</b> · ${x.n}`)}</div></div></div>
+    ${e.sinFecha?`<p class="sub">${e.sinFecha} pedido(s) sin fecha no entran en estas cuentas.</p>`:''}`;
+}
 function viewCuentas(){
   const d=cuentasData(S.desde,S.hasta);
   $('#view').innerHTML = `<h1>Cuentas</h1>
@@ -594,6 +630,7 @@ function viewCuentas(){
     <div class="stats"><div class="stat efe"><div class="l">Efectivo</div><div class="v">${money(d.ef)}</div></div><div class="stat neq"><div class="l">Nequi</div><div class="v">${money(d.nq)}</div></div><div class="stat dav"><div class="l">Daviplata</div><div class="v">${money(d.dv)}</div></div>${d.ll?`<div class="stat lla"><div class="l">Llave</div><div class="v">${money(d.ll)}</div></div>`:''}<div class="stat"><div class="l">Total recibido</div><div class="v">${money(d.ef+d.nq+d.dv+d.ll)}</div></div><div class="stat red"><div class="l">Le deben (todo)</div><div class="v">${money(d.porCobrar)}</div></div></div>
     <p class="sub" style="margin:0 0 14px">${d.nPed} pedido(s) anotados en estas fechas por ${money(d.ventas)}${d.desc?' · descuentos '+money(d.desc):''}.</p>
     <div class="toolbar"><button class="btn navy sm" type="button" data-print="cuentas">Imprimir cuentas</button></div>
+    ${estadisticasHtml(S.desde,S.hasta)}
     <div class="panel scroll"><h3>Pagos recibidos</h3>${d.pagos.length?`<table class="t"><thead><tr><th>Fecha</th><th>Pedido</th><th>Medio</th><th class="r">Valor</th></tr></thead><tbody>${d.pagos.map(p=>`<tr><td>${esc(fdate(p.fecha))}</td><td>#${esc(p.num)} ${esc(p.cliente)}</td><td>${esc(p.medio||'Efectivo')}</td><td class="r">${money(p.valor)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sin pagos en estas fechas.</div>'}</div>
     <div class="panel scroll"><h3>Quién debe</h3>${d.deudores.length?`<table class="t"><thead><tr><th>Cliente</th><th>Grado</th><th>Teléfono</th><th class="r">Debe</th></tr></thead><tbody>${d.deudores.map(({o,c})=>`<tr><td>#${esc(o.num)} ${esc(o.cliente)}</td><td>${esc(o.grado)}</td><td>${esc(o.telefono)}</td><td class="r"><b>${money(c.saldo)}</b></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nadie debe. Todo al día.</div>'}</div>`;
   $('#desde').onchange=e=>{ S.desde=e.target.value||today(); viewCuentas(); };
@@ -956,7 +993,7 @@ function aplicarBorrador(b,D,F){ const d=b.datos||{};
     D.items=(Array.isArray(d.items)?d.items:[]).map((it,ix)=>{ const p=prenda(elegirVariante(it.prenda,it.texto,it.talla,it.precio,d.grado||gradoDeCurso(d.curso))); const talla=String(it.talla||''); const cant=Math.max(1,num(it.cantidad)||1); const precio=num(it.precio)|| (p?precioDe(p.id,talla):0);
       return {id:uid('i'),prenda:p?p.id:'otro',nombre:p?p.nombre:(String(it.texto||'Prenda')),talla,cant,precio,_dudoso:(Array.isArray(d.inseguro)?d.inseguro:[]).map(x=>String(x).toLowerCase().replace(/\s+/g,' ').trim()).includes('item '+(ix+1)),pendiente:!entDe(it,d),_sinMarca:!esE(it)&&!esP(it),_pPrim:esP(it)&&/prim/i.test(String(it.texto||'')+' '+(p?p.nombre:'')),entregado:entDe(it,d)?cant:0,fechaEntrega:entDe(it,d)?D.fecha:''}; });
     if(d.cancelado){ F.pago='todo'; } else if(num(d.abono)>0){ F.pago='abono'; F.abono=num(d.abono); }
-    F.medio=/llave|bre-?b|transfer/i.test(String(d.medio||''))?'Nequi':['Efectivo','Nequi','Daviplata'].includes(d.medio)?d.medio:(/llave|nequi/i.test(String(d.notas||''))?'Nequi':/davi/i.test(String(d.notas||''))?'Daviplata':'Efectivo');
+    F.medio=/davi/i.test(String(d.medio||''))?'Daviplata':/llave|bre-?b|transfer/i.test(String(d.medio||''))?'Nequi':['Efectivo','Nequi','Daviplata'].includes(d.medio)?d.medio:(/llave|nequi/i.test(String(d.notas||''))?'Nequi':/davi/i.test(String(d.notas||''))?'Daviplata':'Efectivo');
     if(!D.grado && d.grado) D.notas=(D.notas?D.notas+' · ':'')+'Grado escrito: '+d.grado;
   }
 }
@@ -1050,7 +1087,12 @@ ASÍ ESCRIBE ESTE NEGOCIO (visto en sus recibos reales):
 - RENGLONES TACHADOS (con una raya encima) o marcados como devolución NO se cuentan: no los ponga en "items"; ponga el valor devuelto en "devolucion". Si escriben "Se devolvió 110.000" y el total corregido ("478.000 − 110.000 = 368.000"), el "total" es el corregido.
 - La TALLA a veces queda escrita en la columna Vr UNIT ("T10", "T8"): ahí no es un precio. Vr UNIT muchas veces está vacío.
 - Un número en la columna Vr TOTAL debajo del último renglón y sin artículo es un SUBTOTAL, no una prenda.
-- "Descuento 34.750" → "descuento". La fecha puede venir vacía: déjela vacía.`;
+- "Descuento 34.750" → "descuento". La fecha puede venir vacía: déjela vacía.
+- "Llave Daviplata", "Llave-Daviplata" o "Transferencia Davi" = "medio": "Daviplata" (la Llave sola sigue siendo Nequi). "QR Daviplata", "QR-Davivienda" = Daviplata.
+- "Pago completo", "Completo", "Cancelado y entregado" → "cancelado": true. "Apartar" o "Apartar sin abono" → no ha pagado ("abono": 0, "cancelado": false) y todo queda pendiente ("pendiente_todo": true). Un texto como "@PLATA3112694261" es la llave del negocio para que el cliente pague; NO es un pago.
+- "Entregado" o "Pendiente" escrito en la columna Vr TOTAL de cada renglón es la marca de ese renglón ("E" o "P"), no un valor.
+- Si después de "Cancelado y entregado" agregan otra prenda con "Pendiente sin pagar", esa prenda es "P" y su valor es lo que "debe".
+- Si el recibo no tiene prendas sino una nota ("Todo uniforme curso Noveno, talla tentativa XL, va por medidas"), deje "items" vacío, copie la nota en "notas" y ponga el abono si lo hay.`;
   if(viaGas){
     try{ const r=await fetch(gasURL,{method:'POST',body:JSON.stringify({op:'leer',img:await blobB64(img),prompt,nombre:(file.name||'recibo').replace(/\.[^.]+$/,'')})}); const x=await r.json();
       if(x.foto) b.fotoD=x.foto;
