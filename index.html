@@ -1333,17 +1333,17 @@ async function libroExcel(){
 
   /* ---- Libro: Primaria y Bachillerato ---- */
   const cols=[['Lib.',5],['Recibo',9],['Fecha',11],['Cliente',24],['Grado',7],['Teléfono',13],['E/P',5],['Prenda',25],['Cant',6],['Talla',7],['Precio',11,1],['Valor',11,1],['Total recibo',13,1],['Abono',12,1],['Saldo',12,1],['Medio de pago',14],['Entregó',11],['Canceló',9],['Observación',30]];
-  function libro(nombre,list){ if(!list.length) return;
+  function libro(nombre,list,soloPend){ if(!list.length) return;
     const ws=wb.addWorksheet(nombre,{views:[{state:'frozen',ySplit:4,xSplit:4}],pageSetup:{...pagina(),printTitlesRow:'4:4'},headerFooter:pie(nombre)});
     cols.forEach(([,w],i)=>ws.getColumn(i+1).width=w);
     titulo(ws,cols.length,'Libro de pedidos · '+nombre,'Uniformes Mery Calderón · Centro Don Bosco · Por libreta y recibo · E entregado · S separado en bolsa · P pendiente'+(list.some(o=>o._borr)?' · * sin revisar en la app':'')+' · '+fdate(today()));
     encab(ws,4,cols);
     let r=5; const T={u:0,tot:0,ab:0,sal:0};
-    list.forEach((o,oi)=>{ const c=calc(o); const it=(o.items||[]).length?o.items:[{}]; const r0=r; const fondo=oi%2?ALT:'FFFFFFFF';
+    list.forEach((o,oi)=>{ const c=calc(o); const its=(o.items||[]).filter(i=>!soloPend||num(i.cant)-num(i.entregado)>0); const it=its.length?its:[{}]; const r0=r; const fondo=oi%2?ALT:'FFFFFFFF';
       const medios=[...new Set((o.pagos||[]).map(p=>(p.medio||'Efectivo')+(p.cuenta?' ('+p.cuenta+')':'')))].join(', ')||(c.pagado?'Efectivo':'');
       const ei=entregaInfo(o); T.tot+=c.total; T.ab+=c.pagado; T.sal+=Math.max(0,c.saldo);
-      it.forEach((i,ix)=>{ const st=i.nombre?estadoItem(i):null; if(i.nombre) T.u+=num(i.cant); const ob=i.nombre?obsItem(i):'';
-        const row=ws.getRow(r); row.values=[num(o.libreta||libretaDe(o.recibo))||'',o.recibo||('#'+o.num),fdate(o.fecha),o.cliente+(o._borr?' *':'')+(o.notas?'\n'+o.notas:''),gradoTxt(o),tels(o),st?st.k:'',i.nombre||'',i.nombre?num(i.cant):'',i.talla||'',i.nombre?num(i.precio):'',i.nombre?num(i.cant)*num(i.precio):'',c.total,c.pagado,c.saldo>0?c.saldo:'Pagado',medios,ei.todo?(fdate(ei.fecha)||'Sí'):'',c.saldo<=0&&c.total>0?'✓ Sí':'',ob];
+      it.forEach((i,ix)=>{ const st=i.nombre?estadoItem(i):null; if(i.nombre) T.u+=soloPend?num(i.cant)-num(i.entregado):num(i.cant); const ob=i.nombre?obsItem(i):'';
+        const row=ws.getRow(r); row.values=[num(o.libreta||libretaDe(o.recibo))||'',o.recibo||('#'+o.num),fdate(o.fecha),o.cliente+(o._borr?' *':'')+(o.notas?'\n'+o.notas:''),gradoTxt(o),tels(o),st?st.k:'',i.nombre||'',i.nombre?(soloPend?num(i.cant)-num(i.entregado):num(i.cant)):'',i.talla||'',i.nombre?num(i.precio):'',i.nombre?(soloPend?num(i.cant)-num(i.entregado):num(i.cant))*num(i.precio):'',c.total,c.pagado,c.saldo>0?c.saldo:'Pagado',medios,ei.todo?(fdate(ei.fecha)||'Sí'):'',c.saldo<=0&&c.total>0?'✓ Sí':'',ob];
         row.eachCell({includeEmpty:true},(cell,ci)=>{ if(ci>cols.length) return; fillC(cell,fondo); grid(cell); cell.font={size:10}; cell.alignment={vertical:'middle',wrapText:[4,8,16,19].includes(ci),horizontal:[1,2,3,5,7,9,10,17,18].includes(ci)?'center':cols[ci-1][2]?'right':'left'}; if(cols[ci-1][2]) cell.numFmt=MONEY; });
         if(st){ const e=row.getCell(7); fillC(e,EST[st.k].f); e.font={bold:true,color:{argb:EST[st.k].c},size:10}; }
         if(ob) row.getCell(19).font={bold:true,size:10,color:{argb:GOLD}};
@@ -1358,7 +1358,7 @@ async function libroExcel(){
     tr.eachCell({includeEmpty:true},(cell,ci)=>{ if(ci>cols.length) return; cell.font={bold:true,color:{argb:'FFFFFFFF'}}; fillC(cell,NAVY); grid(cell); if(cols[ci-1][2]) cell.numFmt=MONEY; cell.alignment={horizontal:ci===9?'center':cols[ci-1][2]?'right':'left',vertical:'middle'}; }); tr.height=24; caja(ws,r,1,r,cols.length);
     ws.autoFilter={from:{row:4,column:1},to:{row:r-1,column:cols.length}};
   }
-  ['Primaria','Bachillerato'].forEach(nv=>libro(nv+' por entregar',todos.filter(o=>faltaO(o)&&nivelDe(o)===nv)));
+  ['Primaria','Bachillerato'].forEach(nv=>libro(nv+' por entregar',todos.filter(o=>faltaO(o)&&nivelDe(o)===nv),true));
   libro('Ya entregados',todos.filter(o=>!faltaO(o)));
 
   /* ---- Resumen: tablas una debajo de la otra ---- */
@@ -1708,19 +1708,19 @@ const faltaO=o=>(o.items||[]).some(i=>num(i.cant)-num(i.entregado)>0)||!(o.items
 function entregaInfo(o){ const it=o.items||[]; const todo=it.length&&it.every(i=>num(i.entregado)>=num(i.cant)); const fs=it.map(i=>i.fechaEntrega).filter(Boolean).sort(); return {todo,fecha:todo&&fs.length?fs[fs.length-1]:''}; }
 function obsItem(i){ return [i.nota,i.medidas?'Medidas: '+i.medidas:''].filter(Boolean).join(' · '); }
 function libroOrden(list){ return list.slice().sort((a,b)=>{ const ra=!!soloDig(a.recibo), rb=!!soloDig(b.recibo); if(ra!==rb) return ra?-1:1; return (ra?porRecibo(a,b):0)||num(a.num)-num(b.num); }); }
-function htmlLibro(list, titulo){ list=libroOrden(list);
+function htmlLibro(list, titulo, soloPend){ list=libroOrden(list);
   const secc=['Primaria','Bachillerato'].map(nv=>[nv,list.filter(o=>nivelDe(o)===nv)]).filter(x=>x[1].length);
-  const T={tot:0,ab:0,sal:0,u:0,ue:0};
+  const T={tot:0,ab:0,sal:0,u:0,ue:0,sep:0}; const cq=i=>soloPend?num(i.cant)-num(i.entregado):num(i.cant);
   const body=secc.map(([nv,l])=>`<h4 class="lb-s">${nv} · ${l.length} pedido${l.length===1?'':'s'}</h4><table class="lb"><colgroup><col style="width:3%"><col style="width:6.5%"><col style="width:11%"><col style="width:4.5%"><col style="width:7.5%"><col style="width:3.5%"><col style="width:12.5%"><col style="width:3.5%"><col style="width:4%"><col style="width:6%"><col style="width:7%"><col style="width:6%"><col style="width:6.5%"><col style="width:7%"><col style="width:11.5%"></colgroup><thead><tr><th>Lib.</th><th>Recibo</th><th>Cliente</th><th>Grado</th><th>Teléfono</th><th class="c">E/P</th><th>Prenda</th><th class="c">Cant</th><th class="c">Talla</th><th class="r">Precio</th><th class="r">Total</th><th class="r">Abono</th><th class="r">Saldo</th><th>Medio</th><th>Observación</th></tr></thead>
-   ${l.map((o,oi)=>{ const c=calc(o); const it=o.items||[]; const n=Math.max(1,it.length); T.tot+=c.total; T.ab+=c.pagado; T.sal+=Math.max(0,c.saldo); it.forEach(i=>{T.u+=num(i.cant); T.ue+=Math.min(num(i.cant),num(i.entregado));});
+   ${l.map((o,oi)=>{ const c=calc(o); const it=(o.items||[]).filter(i=>!soloPend||num(i.cant)-num(i.entregado)>0); const n=Math.max(1,it.length); T.tot+=c.total; T.ab+=c.pagado; T.sal+=Math.max(0,c.saldo); it.forEach(i=>{T.u+=num(i.cant); T.ue+=Math.min(num(i.cant),num(i.entregado)); if(i.separado&&num(i.cant)>num(i.entregado)) T.sep+=num(i.cant)-num(i.entregado);});
      const medios=[...new Set((o.pagos||[]).map(p=>(p.medio||'Efectivo')+(p.cuenta?' ('+p.cuenta+')':'')))].join(', ')||(c.pagado?'Efectivo':'—');
      return `<tbody class="lb-o${oi%2?' alt':''}">${(it.length?it:[{}]).map((i,ix)=>{ const st=i.nombre?estadoItem(i):{k:'',t:''}; const ob=i.nombre?obsItem(i):'';
        return `<tr>${ix===0?`<td rowspan="${n}" class="c">${esc(o.libreta||libretaDe(o.recibo)||'')}</td><td rowspan="${n}"><b>${esc(o.recibo||'#'+o.num)}</b><br><small>${esc(fdate(o.fecha))}</small></td><td rowspan="${n}"><b>${esc(o.cliente)}</b>${o._borr?' <small>*</small>':''}${o.notas?`<br><small>${esc(o.notas)}</small>`:''}${(()=>{ const ei=entregaInfo(o); const can=c.saldo<=0&&c.total>0; return `<div class="lb-f"><span>Entregó: ${ei.todo?`<b>${esc(fdate(ei.fecha)||'sí')}</b>`:'<i class="ln"></i>'}</span><span>${can?'<b class="ok">✓ Canceló todo</b>':'<i class="bx"></i> Canceló'}</span></div>`; })()}</td><td rowspan="${n}" class="c">${esc(gradoTxt(o))}</td><td rowspan="${n}">${esc(tels(o))}</td>`:''}
-       <td class="c"><span class="lb-e ${st.k}">${st.k||''}</span></td><td>${esc(i.nombre||'')}</td><td class="c">${i.nombre?num(i.cant):''}</td><td class="c">${esc(i.talla||'')}</td><td class="r">${i.nombre?money(num(i.precio)):''}</td>
+       <td class="c"><span class="lb-e ${st.k}">${st.k||''}</span></td><td>${esc(i.nombre||'')}</td><td class="c">${i.nombre?cq(i):''}</td><td class="c">${esc(i.talla||'')}</td><td class="r">${i.nombre?money(num(i.precio)):''}</td>
        ${ix===0?`<td rowspan="${n}" class="r"><b>${money(c.total)}</b>${c.desc?`<br><small>dcto ${money(c.desc)}</small>`:''}</td><td rowspan="${n}" class="r">${money(c.pagado)}</td><td rowspan="${n}" class="r ${c.saldo>0?'deb':''}"><b>${c.saldo>0?money(c.saldo):'Pagado'}</b></td><td rowspan="${n}">${esc(medios)}</td>`:''}<td class="ob">${esc(ob)}</td></tr>`; }).join('')}</tbody>`; }).join('')}</table>`).join('');
   return `<style>@page{size:letter landscape;margin:9mm}</style><div class="pr">${cabecera(titulo||'Libro de pedidos', list.length+' pedido(s)')}
-   <div class="sum"><div>Pedidos<b>${list.length}</b></div><div>Prendas<b>${T.u}</b><small>${T.ue} entregadas · ${T.u-T.ue} faltan</small></div><div>Por entregar<b>${T.u-T.ue}</b><small>prendas</small></div><div>Entregadas<b>${T.ue}</b><small>prendas</small></div></div>
-   <p class="lb-ley"><span class="lb-e E">E</span> Entregado &nbsp; <span class="lb-e S">S</span> Separado en bolsa &nbsp; <span class="lb-e P">P</span> Pendiente${list.some(o=>o._borr)?' &nbsp; * recibo leído de la foto, todavía sin revisar en la app':''} &nbsp; · Debajo de cada cliente: fecha en que se entregó todo y casilla para marcar cuando cancele.</p>${body}</div>`; }
+   <div class="sum">${soloPend?`<div>Clientes por entregar<b>${list.length}</b></div><div>Prendas que faltan<b>${T.u-T.ue}</b></div><div>Ya en bolsa<b>${T.sep}</b></div><div>Por hacer o conseguir<b>${T.u-T.ue-T.sep}</b></div>`:`<div>Pedidos<b>${list.length}</b></div><div>Prendas<b>${T.u}</b></div><div>Entregadas<b>${T.ue}</b></div><div>Faltan<b>${T.u-T.ue}</b></div>`}</div>
+   <p class="lb-ley">${soloPend?'Solo salen las prendas que faltan de cada recibo; lo entregado se revisa en la factura. &nbsp; ':'<span class="lb-e E">E</span> Entregado &nbsp; '}<span class="lb-e S">S</span> Separado en bolsa &nbsp; <span class="lb-e P">P</span> Pendiente${list.some(o=>o._borr)?' &nbsp; * recibo leído de la foto, todavía sin revisar en la app':''} &nbsp; · Debajo de cada cliente: fecha en que se entregó todo y casilla para marcar cuando cancele.</p>${body}</div>`; }
 function cabecera(titulo, extra){ return `<div class="ph"><div><div class="a">Uniformes Mery Calderón</div><div>Centro Don Bosco · ${esc(titulo)}</div></div><div class="b">${extra?esc(extra)+'<br>':''}Impreso ${esc(fdate(today()))}</div></div>`; }
 function htmlPedidos(list, titulo){
   return `<div class="pr">${cabecera(titulo, list.length+' pedido(s)')}${list.map(o=>{ const c=calc(o); const pend=pendientesTexto(o);
@@ -1798,7 +1798,7 @@ document.addEventListener('keydown', e=>{ const m=$('#modal'); if(!m||m.classLis
   m.scrollBy({top:mv,behavior:Math.abs(mv)>1e8?'auto':'smooth'}); e.preventDefault(); });
 document.addEventListener('change', e=>{ if(e.target&&e.target.id==='fCarlos'&&F) F.cuenta=e.target.checked?'Carlos':''; });
 document.querySelector('.nav').addEventListener('click', e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; S.tab=b.dataset.tab; $('#view').innerHTML=''; render(); window.scrollTo(0,0); });
-document.addEventListener('click', e=>{ const pr=e.target.closest('[data-print]'); if(pr){ const k=pr.dataset.print; imprimir(k==='debemos'?htmlDebemos():k==='libro'?htmlLibro(pedidosTodos().filter(faltaO),'Pedidos por entregar'):k==='libroent'?htmlLibro(pedidosTodos().filter(o=>!faltaO(o)),'Pedidos ya entregados'):k==='bolsas'?htmlBolsas():k==='jardineras'?htmlJardineras():k==='produccion'?htmlInventario():k==='cuentas'?htmlCuentas():k==='cotizaciones'?htmlCotizaciones():htmlPrecios()); return; }
+document.addEventListener('click', e=>{ const pr=e.target.closest('[data-print]'); if(pr){ const k=pr.dataset.print; imprimir(k==='debemos'?htmlDebemos():k==='libro'?htmlLibro(pedidosTodos().filter(faltaO),'Pedidos por entregar',true):k==='libroent'?htmlLibro(pedidosTodos().filter(o=>!faltaO(o)),'Pedidos ya entregados'):k==='bolsas'?htmlBolsas():k==='jardineras'?htmlJardineras():k==='produccion'?htmlInventario():k==='cuentas'?htmlCuentas():k==='cotizaciones'?htmlCotizaciones():htmlPrecios()); return; }
   const oc=e.target.closest('.oc[data-id]'); if(oc) detalle(oc.dataset.id); });
 $('#btnPrint').onclick=menuImprimir;
 
