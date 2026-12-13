@@ -103,6 +103,14 @@ label,.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margi
 .jd-m{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.jd-m div{background:#F3F5FA;border-radius:9px;padding:6px 2px;text-align:center}.jd-m span{display:block;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase}.jd-m b{font:800 21px/1.1 'Barlow Condensed',sans-serif;color:var(--navy)}
 .jd-falta{background:#FFF1CC;color:#7A5200;border-radius:9px;padding:9px;font-weight:700;text-align:center}.jd-st{margin-top:8px;color:var(--ok);font-weight:700;font-size:13px}
 .hx-t tr.hx-r td{border-bottom:0;padding-bottom:2px}.hx-t tr.hx-q td{padding-top:0;font-size:13px;color:var(--muted)}.hx-q .rp{line-height:1.6;margin:2px 0}.rpl{font-weight:800;color:var(--navy);margin-right:4px}.q-hacer .rpl{color:var(--red)}.rcb{border:1.5px solid var(--navy);background:#fff;color:var(--navy);font:800 13px 'Barlow',sans-serif;border-radius:8px;padding:2px 7px;margin:2px 1px;cursor:pointer}.rcb:active{background:var(--navy);color:#fff}.rpm{padding-left:10px;font-weight:700;color:var(--navy)}.rpm .sm{color:#7A5200}.hx-q .rp b{color:var(--navy)}.hx-q .rp.q-hacer b{color:var(--red)}.hx-q .rp.q-hacer{color:var(--ink,#222);font-weight:600}
+.rg{margin:6px 0 8px}.rgl{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:4px}.rgl span{background:var(--muted);color:#fff;border-radius:999px;padding:0 7px;margin-left:3px}
+.rg.q-hacer .rgl{color:var(--red)}.rg.q-hacer .rgl span{background:var(--red)}
+.rgb{display:flex;flex-wrap:wrap;gap:6px}
+.rbx{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:64px;padding:5px 8px;border:1.5px solid #CFCAC1;border-radius:10px;background:#fff;font-family:inherit;cursor:pointer;line-height:1.1}
+.rbx b{font:800 18px/1 'Barlow Condensed',sans-serif;color:var(--navy)}.rbx small{font-size:11px;font-weight:700;color:var(--muted);margin-top:2px}.rbx em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--navy);margin-top:3px;text-align:center}.rbx em.sm{color:#7A5200}
+.rbx.w{min-width:150px;align-items:flex-start}
+.q-hacer .rbx{border:2px solid var(--red);background:#FFF6F7}.q-hacer .rbx b{color:var(--red)}
+.rbx:active{background:var(--navy)}.rbx:active b,.rbx:active small{color:#fff}
 .pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:22px}
 .pcard{display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;font:inherit;color:inherit;box-shadow:var(--shadow);min-height:118px}
 .pcard b{font:800 19px/1.1 'Barlow Condensed',sans-serif;color:var(--navy)}.pcard span{font-size:14px;color:var(--muted);flex:1}.pcard em{font-style:normal;font-weight:800;color:var(--red);font-size:14px}
@@ -1201,15 +1209,18 @@ function htmlBolsas(){ const B=bolsasData(); let ul='';
 const REPN={hacer:'Hay que hacerlas',enr:'Las trae Enrique',local:'Ya están en el local'};
 function cantTxt(n){ return n>1?' ('+n+' prendas)':''; }
 function repTxt(l){ return (l||[]).map(q=>q.r+cantTxt(q.n)+(q.m?' — '+(q.m==='sin medidas'?'faltan las medidas':q.m):'')).join(', '); }
-function repHtml(x,app){ const R=x.rep||{}; const L=['hacer','enr','local'].filter(k=>(R[k]||[]).length);
-  const rc=q=>app&&q.id?`<button type="button" class="rcb" data-ver="${esc(q.id)}">${esc(q.r)}</button>`:`<b class="rcn">${esc(q.r)}</b>`;
-  return L.map(k=>{ const med=R[k].some(q=>q.m);
-    return `<div class="rp q-${k}"><span class="rpl">${REPN[k]}:</span>${med?R[k].map(q=>`<div class="rpm">${rc(q)}${esc(cantTxt(q.n))} <span class="${q.m==='sin medidas'?'sm':''}">${esc(q.m==='sin medidas'?'Faltan las medidas: llamar':q.m)}</span></div>`).join(''):' '+R[k].map(q=>rc(q)+esc(cantTxt(q.n))).join(', ')}</div>`; }).join('')||'—'; }
+function repHtml(x,app){ const R=x.rep||{}; const L=['hacer','enr','local'].filter(k=>(R[k]||[]).length); if(!L.length) return '—';
+  const box=q=>{ const med=q.m?(q.m==='sin medidas'?'<em class="sm">Faltan medidas</em>':`<em>${esc(q.m)}</em>`):''; const inn=`<b>${esc(q.r)}</b>${q.n>1?`<small>${q.n} prendas</small>`:''}${med}`;
+    return app&&q.id?`<button type="button" class="rbx${q.m?' w':''}" data-ver="${esc(q.id)}">${inn}</button>`:`<span class="rbx${q.m?' w':''}">${inn}</span>`; };
+  return L.map(k=>{ const n=R[k].reduce((a,q)=>a+q.n,0); return `<div class="rg q-${k}"><div class="rgl">${REPN[k]} <span>${n}</span></div><div class="rgb">${R[k].map(box).join('')}</div></div>`; }).join(''); }
 function resumenHacer(){ const D=debemosData(); const r={pend:0,local:0,enr:0,hacer:0}; D.forEach(x=>{ r.pend+=x.falta; r.local+=x.local||0; r.enr+=x.enr||0; r.hacer+=x.hacer; }); return r; }
 function htmlDebemos(){ const Dm=debemosData().filter(x=>x.falta>0); const G=[]; Dm.forEach(x=>{ let g=G[G.length-1]; if(!g||g.nombre!==x.nombre){ g={nombre:x.nombre,l:[]}; G.push(g); } g.l.push(x); });
   const tH=Dm.reduce((a,x)=>a+x.hacer,0); const RS=resumenHacer(); const sm=(l,k)=>l.reduce((a,x)=>a+(x[k]||0),0);
   return `<style>@page{size:letter landscape;margin:9mm}.pr .rs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 10px}.pr .rs div{border:2px solid #000;border-radius:6px;padding:6px 10px;text-align:center}.pr .rs span{display:block;font-size:14px;font-weight:700;text-transform:uppercase}.pr .rs b{font:800 30px/1.1 'Barlow Condensed',Arial,sans-serif}.pr .rs .h{border-width:3.5px;background:#E3E3E3}
-  .pr .dm-t td.rc{text-align:left;font-size:17px;line-height:1.4}.pr .rp b{font-weight:800}.pr .rpl{font-weight:800;margin-right:4px}.pr .rcn{font-weight:800}.pr .rpm{padding-left:8px;font-size:18px;font-weight:700}.pr .rpm .sm{text-decoration:underline}.pr .rp.q-hacer{font-size:18px;font-weight:700}.pr .dm-t tr.tt td{font-weight:800;background:#F0F0F0;border-top:3px solid #000}.pr .dm-t th{font-size:13px}</style>
+  .pr .dm-t td.rc{text-align:left;padding:4px 8px}.pr .rg{margin:3px 0 6px}.pr .rgl{font-size:13px;font-weight:800;text-transform:uppercase;margin-bottom:3px}.pr .rgl span{border:1.5px solid #000;border-radius:999px;padding:0 6px;margin-left:3px}
+.pr .rgb{display:flex;flex-wrap:wrap;gap:5px}.pr .rbx{display:inline-flex;flex-direction:column;align-items:center;min-width:62px;padding:3px 6px;border:1.5px solid #000;border-radius:6px;line-height:1.05}
+.pr .rbx b{font:800 22px/1 'Barlow Condensed',Arial,sans-serif}.pr .rbx small{font-size:12px;font-weight:700}.pr .rbx em{font-style:normal;font-size:13px;font-weight:700;margin-top:2px}.pr .rbx em.sm{text-decoration:underline}.pr .rbx.w{min-width:200px;align-items:flex-start}
+.pr .q-hacer .rbx{border-width:3px;background:#E6E6E6}.pr .q-enr .rbx{border-style:dashed}.pr .rpm{padding-left:8px;font-size:18px;font-weight:700}.pr .rpm .sm{text-decoration:underline}.pr .rp.q-hacer{font-size:18px;font-weight:700}.pr .dm-t tr.tt td{font-weight:800;background:#F0F0F0;border-top:3px solid #000}.pr .dm-t th{font-size:13px}</style>
   <div class="pr">${cabecera('Lo que hay que hacer', tH+' prendas por hacer')}
    <div class="rs"><div><span>Faltan por entregar</span><b>${RS.pend}</b></div><div><span>Ya están en el local</span><b>${RS.local}</b></div><div><span>Las trae Enrique</span><b>${RS.enr}</b></div><div class="h"><span>Hay que hacer</span><b>${RS.hacer}</b></div></div>
    ${G.length?G.map(g=>{ const h=sm(g.l,'hacer'); return `<div class="dm"><div class="dm-in"><div class="dm-h"><span></span><b>${esc(String(g.nombre).toUpperCase())}</b><span class="dm-r">Hacer <em>${h}</em></span></div>
