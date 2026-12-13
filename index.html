@@ -336,6 +336,12 @@ h1{position:relative;padding-bottom:8px}h1::after{content:"";position:absolute;l
 .items.falta{border-top:1px dashed #F0C36D;font-weight:700;color:#5C3B00}
 .items.falta .fl{display:block;font:800 12px 'Barlow',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#B86E00;margin-bottom:2px}
 .items.yaent{border-top:0;padding-top:0;font-size:13px;color:var(--muted)}
+.oc .plist{grid-column:1/-1;display:flex;flex-direction:column;gap:3px;margin-top:2px}
+.pli{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;color:#24272C;padding:3px 0}
+.pli .q{font-weight:800;text-align:right;color:var(--navy)}.pli .n b{color:var(--navy)}
+.pli .st{font:700 11.5px/1 'Barlow',sans-serif;padding:4px 8px;border-radius:99px;white-space:nowrap}
+.pli.ent .st{background:var(--ok-bg);color:var(--ok)}.pli.pen .st{background:var(--bad-bg);color:var(--bad)}.pli.sep .st{background:#FFF1CC;color:#7A5200}
+.pli.ent .n{color:var(--muted)}
 .items.ok-line{color:var(--ok);font-weight:700;border-top-color:#CFE9D9}
 .md.lla,.mchip.lla{--m:#0B6FB8}.stat.lla{border-left-color:#0B6FB8}
 .pl.sa{background:#FDE8EC;color:#B0102B;border:1px solid #F3B8C3}
@@ -588,7 +594,9 @@ function listaPedidos(){
     <div><div class="nm"><small>${(o.libreta||libretaDe(o.recibo))?'Libreta '+esc(o.libreta||libretaDe(o.recibo))+' · ':''}${o.recibo?"Recibo "+esc(o.recibo):"#"+esc(o.num)}</small>${esc(o.cliente)}${o.revisar?' <span class="pl warn">Revisar</span>':''}</div><div class="meta">${esc(gradoTxt(o)||'Sin grado')} · ${esc(tels(o)||'Sin teléfono')} · ${esc(fdate(o.fecha))}</div></div>
     <div class="amt"><b>${money(c.total)}</b><div style="color:${c.saldo>0?'var(--red)':'var(--ok)'}">${c.saldo>0?'Debe '+money(c.saldo):'Pagado'}</div></div>
     ${ent?`<div class="items ok-line">✓ Todo entregado${(()=>{ const fs=(o.items||[]).map(i=>i.fechaEntrega).filter(Boolean).sort(); return fs.length?' · '+esc(fdate(fs[fs.length-1])):''; })()}</div>`
-      :`<div class="items falta"><span class="fl">Falta entregar${dd>0?` · hace ${dd} día${dd===1?'':'s'}`:' · de hoy'}</span>${esc(pendientesTexto(o))}</div>${(o.items||[]).some(i=>num(i.entregado)>0)?`<div class="items yaent">Ya entregado: ${esc((o.items||[]).filter(i=>num(i.entregado)>0).map(i=>num(i.entregado)+' '+i.nombre+' T'+i.talla).join(', '))}</div>`:''}`}
+      :`<div class="items falta"><span class="fl">Falta entregar${dd>0?` · hace ${dd} día${dd===1?'':'s'}`:' · de hoy'}</span></div>`}
+    <div class="plist">${(o.items||[]).map(i=>{ const done=num(i.entregado)>=num(i.cant); const parcial=!done&&num(i.entregado)>0; const st=done?'ent':i.separado?'sep':'pen';
+      return `<div class="pli ${st}"><span class="q">${num(i.cant)}</span><span class="n">${esc(i.nombre)} <b>T${esc(i.talla||'?')}</b></span><span class="st">${done?'Entregado':i.separado?'Separado':parcial?'Faltan '+(num(i.cant)-num(i.entregado)):'Pendiente'}</span></div>`; }).join('')}</div>
     <div class="pills">${pills(c)}${hermanosDe(o).length?'<span class="pl fam">Hermanos</span>':''}${o.recoger&&o.recoger.fecha&&c.entrega!=='Entregado'?`<span class="pl cal">Recoge ${esc(fechaCorta(o.recoger.fecha))}</span>`:''}</div></button>`; }).join('');
 }
 function textoCot(kit,t,q){ return 'Uniformes Mery Calderón · Centro Don Bosco\n'+kit.nombre+' · talla '+t+'\n'+q.lineas.map(l=>'- '+l.nombre+' (T'+l.talla+'): '+money(l.precio)).join('\n')+'\nTotal: '+money(q.total)+'\nSepare con abono · Efectivo, Nequi o Daviplata\nWhatsApp 317 470 3740 · 311 269 4261'; }
