@@ -386,6 +386,12 @@ h1{position:relative;padding-bottom:8px}h1::after{content:"";position:absolute;l
 .pr .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 12px}
 .pr .sum div{border:1.5px solid #000;border-radius:4px;padding:6px 8px}
 .pr .sum b{display:block;font-size:15px}
+.pr .lb{font-size:10px;margin-bottom:8px;table-layout:fixed}.pr .lb td.ob{font-weight:700;color:#7A5200}.pr .lb th{font-size:9px;background:#14254A;color:#fff;border:1px solid #14254A;padding:4px 3px;text-transform:uppercase}
+.pr .lb td{border:1px solid #9AA3B5;padding:3px 4px;vertical-align:middle}.pr .lb td small{font-size:8.5px;color:#333}
+.pr .lb tbody.lb-o{break-inside:avoid;page-break-inside:avoid}.pr .lb tbody.lb-o.alt td{background:#F3F5FA}.pr .lb tbody.lb-o tr:first-child td{border-top:2px solid #14254A}
+.pr .lb td.deb{color:#C8102E}.pr .lb-s{font:800 14px 'Barlow Condensed',Arial,sans-serif;color:#14254A;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.05em}
+.pr .lb-e{display:inline-block;min-width:16px;text-align:center;font-weight:900;border-radius:3px;padding:1px 3px;border:1px solid #000}.pr .lb-e.E{background:#D7F0DF;border-color:#1E7B45;color:#1E7B45}.pr .lb-e.P{background:#FBE0E5;border-color:#C8102E;color:#C8102E}.pr .lb-e.S{background:#FFF1CC;border-color:#B8860B;color:#7A5200}
+.pr .lb-ley{font-size:10px;margin:0 0 6px}.pr .sum small{display:block;font-size:10px;font-weight:600}
 .pr table.mx th,.pr table.mx td{text-align:center;font-size:10.5px;padding:5px 3px}.pr table.mx td:first-child,.pr table.mx th:first-child{text-align:left}.pr table.mx tbody tr:nth-child(odd){background:#F2F2F2}.pr table.mx th.gh{background:#14254A;color:#fff;border:1px solid #fff}
 </style>
 </head>
@@ -1233,6 +1239,67 @@ function subirRecibos(){
 
 /* ---------- Informe en Excel ---------- */
 function cargarExcel(){ if(window.ExcelJS) return Promise.resolve(); return new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; s.onload=()=>ok(); s.onerror=()=>ko(new Error('excel')); document.head.appendChild(s); }); }
+async function libroExcel(){
+  if(!downloads){ toast('La descarga no está disponible en esta vista.'); return; }
+  if(!S.pedidos.size){ toast('Todavía no hay pedidos guardados'); return; }
+  toast('Preparando el libro…');
+  try{ await cargarExcel(); }catch(e){ toast('No se pudo preparar el Excel. Revise la conexión.'); return; }
+  const wb=new ExcelJS.Workbook(); wb.creator='Uniformes Mery Calderón'; wb.created=new Date();
+  const NAVY='FF14254A', RED='FFC8102E', MONEY='"$"#,##0', ALT='FFF3F5FA';
+  const bd=c=>({style:'thin',color:{argb:c||'FFB8C0D0'}});
+  const EST={E:{f:'FFD7F0DF',c:'FF1E7B45'},S:{f:'FFFFF1CC',c:'FF7A5200'},P:{f:'FFFBE0E5',c:RED}};
+  const todos=libroOrden([...S.pedidos.values()]);
+  const cols=[['Lib.',6],['Recibo',9],['Fecha',11],['Cliente',26],['Grado',8],['Teléfono',14],['E/P',6],['Prenda',26],['Cant',6],['Talla',7],['Precio',11,1],['Valor prenda',12,1],['Total recibo',13,1],['Abono',12,1],['Saldo',12,1],['Medio de pago',15],['Observación',34]];
+  function encabezado(ws,titulo,sub){ ws.mergeCells(1,1,1,cols.length); const t=ws.getCell(1,1); t.value=titulo; t.font={size:18,bold:true,color:{argb:RED}}; ws.getRow(1).height=28;
+    ws.mergeCells(2,1,2,cols.length); const s2=ws.getCell(2,1); s2.value=sub; s2.font={size:10,color:{argb:'FF5A5E66'}}; }
+  function libro(nombre,list){ if(!list.length) return;
+    const ws=wb.addWorksheet(nombre,{views:[{state:'frozen',ySplit:4,xSplit:4}],pageSetup:{paperSize:1,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.3,right:.3,top:.4,bottom:.5,header:.2,footer:.2},printTitlesRow:'4:4'},headerFooter:{oddFooter:'&LUniformes Mery Calderón · '+nombre+'&RPágina &P de &N'}});
+    cols.forEach(([,w],i)=>ws.getColumn(i+1).width=w);
+    encabezado(ws,'Libro de pedidos · '+nombre,'Uniformes Mery Calderón · Centro Don Bosco · Ordenado por libreta y recibo · E = entregado, S = separado en bolsa, P = pendiente · Generado el '+fdate(today()));
+    const h=ws.getRow(4); cols.forEach(([t,,m],i)=>{ const c=h.getCell(i+1); c.value=t; c.font={bold:true,color:{argb:'FFFFFFFF'},size:10}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:NAVY}}; c.alignment={vertical:'middle',horizontal:m?'right':'center',wrapText:true}; c.border={top:bd(NAVY),bottom:bd(NAVY),left:bd('FF2B3D66'),right:bd('FF2B3D66')}; }); h.height=24;
+    let r=5, T={u:0,tot:0,ab:0,sal:0};
+    list.forEach((o,oi)=>{ const c=calc(o); const it=(o.items||[]).length?o.items:[{}]; const r0=r; const fill=oi%2?ALT:'FFFFFFFF';
+      const medios=[...new Set((o.pagos||[]).map(p=>(p.medio||'Efectivo')+(p.cuenta?' ('+p.cuenta+')':'')))].join(', ')||(c.pagado?'Efectivo':'');
+      T.tot+=c.total; T.ab+=c.pagado; T.sal+=Math.max(0,c.saldo);
+      it.forEach((i,ix)=>{ const st=i.nombre?estadoItem(i):null; if(i.nombre) T.u+=num(i.cant);
+        const row=ws.getRow(r); row.values=[num(o.libreta||libretaDe(o.recibo))||'',o.recibo||('#'+o.num),fdate(o.fecha),o.cliente+(o.notas?'\n'+o.notas:''),gradoTxt(o),tels(o),st?st.k:'',i.nombre||'',i.nombre?num(i.cant):'',i.talla||'',i.nombre?num(i.precio):'',i.nombre?num(i.cant)*num(i.precio):'',c.total,c.pagado,Math.max(0,c.saldo),medios,i.nombre?obsItem(i):''];
+        row.eachCell({includeEmpty:true},(cell,ci)=>{ if(ci>cols.length) return; cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:fill}}; cell.border={left:bd(),right:bd(),bottom:bd('FFDCE1EA'),top:ix===0?{style:'medium',color:{argb:NAVY}}:bd('FFDCE1EA')}; cell.alignment={vertical:'middle',wrapText:[4,16,17].includes(ci),horizontal:[1,5,7,9,10].includes(ci)?'center':cols[ci-1][2]?'right':'left'}; cell.font={size:10}; if(cols[ci-1][2]) cell.numFmt=MONEY; });
+        if(st){ const e=row.getCell(7); e.fill={type:'pattern',pattern:'solid',fgColor:{argb:EST[st.k].f}}; e.font={bold:true,color:{argb:EST[st.k].c},size:10}; }
+        row.getCell(2).font={bold:true,size:10}; row.getCell(4).font={bold:true,size:10}; if(i.nota||i.medidas) row.getCell(17).font={bold:true,size:10,color:{argb:'FF7A5200'}}; { const ob=i.nombre?obsItem(i):''; row.height=ob.length>34?30:18; }
+        r++; });
+      if(r-1>r0) [1,2,3,4,5,6,13,14,15,16].forEach(ci=>ws.mergeCells(r0,ci,r-1,ci));
+      const sc=ws.getCell(r0,15); if(c.saldo>0) sc.font={bold:true,color:{argb:RED},size:10}; else { sc.value='Pagado'; sc.font={bold:true,color:{argb:'FF1E7B45'},size:10}; sc.alignment={horizontal:'right',vertical:'middle'}; }
+      ws.getCell(r0,13).font={bold:true,size:10};
+    });
+    const tr=ws.getRow(r+1); tr.values=['','','','TOTAL '+nombre.toUpperCase()+' · '+list.length+' pedidos','','','','',T.u,'','','',T.tot,T.ab,T.sal,'',''];
+    tr.eachCell({includeEmpty:true},(cell,ci)=>{ if(ci>cols.length) return; cell.font={bold:true,color:{argb:'FFFFFFFF'}}; cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:NAVY}}; if(cols[ci-1][2]) cell.numFmt=MONEY; if(ci===9) cell.alignment={horizontal:'center'}; });
+    ws.autoFilter={from:{row:4,column:1},to:{row:r-1,column:cols.length}};
+  }
+  ['Primaria','Bachillerato'].forEach(nv=>libro(nv,todos.filter(o=>nivelDe(o)===nv)));
+  // Resumen de prendas por talla
+  const res={}; todos.forEach(o=>(o.items||[]).forEach(i=>{ const p=prenda(i.prenda); const k=(p?p.nombre:i.nombre)+'|'+(i.talla||'?'); const x=res[k]=res[k]||{p:p?p.nombre:i.nombre,t:i.talla||'?',o:p?S.catalogo.indexOf(p):999,ped:0,ent:0,sep:0,pen:0}; const c=num(i.cant), e=Math.min(c,num(i.entregado)); x.ped+=c; x.ent+=e; if(c>e){ if(i.separado) x.sep+=c-e; else x.pen+=c-e; } }));
+  const rows=Object.values(res).sort((a,b)=>(a.o-b.o)||String(a.p).localeCompare(String(b.p))||(a.t===b.t?0:(sortTallas([a.t,b.t])[0]===a.t?-1:1)));
+  const ws=wb.addWorksheet('Resumen de prendas',{views:[{state:'frozen',ySplit:4}],pageSetup:{paperSize:1,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'4:4'}});
+  [30,8,10,12,12,12].forEach((w,i)=>ws.getColumn(i+1).width=w);
+  ws.mergeCells(1,1,1,6); ws.getCell(1,1).value='Resumen de prendas por talla'; ws.getCell(1,1).font={size:18,bold:true,color:{argb:RED}}; ws.getRow(1).height=28;
+  ws.mergeCells(2,1,2,6); ws.getCell(2,1).value='Todos los pedidos · Generado el '+fdate(today()); ws.getCell(2,1).font={size:10,color:{argb:'FF5A5E66'}};
+  const hh=ws.getRow(4); ['Prenda','Talla','Pedidas','Entregadas','En bolsa','Faltan'].forEach((t,i)=>{ const c=hh.getCell(i+1); c.value=t; c.font={bold:true,color:{argb:'FFFFFFFF'}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:NAVY}}; c.alignment={horizontal:i?'center':'left'}; });
+  let rr=5, prev=''; const TT={ped:0,ent:0,sep:0,pen:0};
+  rows.forEach(x=>{ const row=ws.getRow(rr); row.values=[x.p===prev?'':x.p,x.t,x.ped,x.ent||'',x.sep||'',x.pen||'']; Object.keys(TT).forEach(k=>TT[k]+=x[k]);
+    row.eachCell({includeEmpty:true},(c,ci)=>{ if(ci>6) return; c.border={bottom:bd('FFDCE1EA'),top:x.p!==prev?{style:'thin',color:{argb:NAVY}}:undefined}; c.alignment={horizontal:ci>1?'center':'left'}; });
+    row.getCell(1).font={bold:true}; row.getCell(4).font={color:{argb:'FF1E7B45'},bold:true}; row.getCell(5).font={color:{argb:'FF7A5200'},bold:true}; row.getCell(6).font={color:{argb:RED},bold:true}; prev=x.p; rr++; });
+  const tr=ws.getRow(rr+1); tr.values=['TOTAL','',TT.ped,TT.ent,TT.sep,TT.pen]; tr.eachCell(c=>{ c.font={bold:true,color:{argb:'FFFFFFFF'}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:NAVY}}; c.alignment={horizontal:'center'}; });
+  // Jardineras
+  const J=medidasData(); if(J.length){ const wj=wb.addWorksheet('Jardineras',{pageSetup:{paperSize:1,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0}});
+    const jc=[['Recibo',9],['Cliente',26],['Grado',8],['Teléfono',14],['Talla',7],['Cintura',9],['Talle',9],['Largo',9],['Busto',9],['Cadera',9],['Nota',24],['Estado',12]]; jc.forEach(([,w],i)=>wj.getColumn(i+1).width=w);
+    wj.mergeCells(1,1,1,jc.length); wj.getCell(1,1).value='Jardineras a la medida'; wj.getCell(1,1).font={size:18,bold:true,color:{argb:RED}};
+    const jh=wj.getRow(3); jc.forEach(([t],i)=>{ const c=jh.getCell(i+1); c.value=t; c.font={bold:true,color:{argb:'FFFFFFFF'}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:NAVY}}; c.alignment={horizontal:'center'}; });
+    J.forEach((x,ix)=>{ const row=wj.getRow(4+ix); row.values=[x.o.recibo||'#'+x.o.num,x.o.cliente,gradoTxt(x.o),tels(x.o),x.i.talla,...MEDK.map(([k])=>x.m[k]?num(x.m[k]):''),x.i.nota||'',x.listo?'Entregada':'Por hacer'];
+      row.eachCell({includeEmpty:true},(c,ci)=>{ if(ci>jc.length) return; c.border={bottom:bd()}; if(ci>=5&&ci<=10) { c.alignment={horizontal:'center'}; c.font={bold:true,size:12}; } });
+      row.getCell(12).font={bold:true,color:{argb:x.listo?'FF1E7B45':RED}}; }); }
+  const buf=await wb.xlsx.writeBuffer();
+  await descargar('Libro-de-pedidos-'+today()+'.xlsx', new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+}
 async function informeExcel(){
   if(!downloads){ toast('La descarga no está disponible en esta vista.'); return; }
   toast('Preparando el informe…');
@@ -1510,6 +1577,24 @@ function contarTodo(){
 }
 
 /* ---------- Impresión ---------- */
+function gradoN(o){ const g=String(o.grado||gradoDeCurso(o.curso)||'').toLowerCase(); if(/jard|trans|pre|kind/.test(g)) return 0; const m=g.match(/\d+/); return m?num(m[0]):-1; }
+function nivelDe(o){ const n=gradoN(o); if(n>=6) return 'Bachillerato'; if(n>=0) return 'Primaria'; return (o.items||[]).some(i=>/chaq_b|polo_bl|bata_az|overol/.test(i.prenda))?'Bachillerato':'Primaria'; }
+function estadoItem(i){ const c=num(i.cant), e=num(i.entregado); if(e>=c) return {k:'E',t:'Entregado'}; if(i.separado) return {k:'S',t:'En bolsa'}; if(e>0) return {k:'P',t:'Faltan '+(c-e)}; return {k:'P',t:'Pendiente'}; }
+function obsItem(i){ return [i.nota,i.medidas?'Medidas: '+i.medidas:''].filter(Boolean).join(' · '); }
+function libroOrden(list){ return list.slice().sort((a,b)=>{ const ra=!!soloDig(a.recibo), rb=!!soloDig(b.recibo); if(ra!==rb) return ra?-1:1; return (ra?porRecibo(a,b):0)||num(a.num)-num(b.num); }); }
+function htmlLibro(list, titulo){ list=libroOrden(list);
+  const secc=['Primaria','Bachillerato'].map(nv=>[nv,list.filter(o=>nivelDe(o)===nv)]).filter(x=>x[1].length);
+  const T={tot:0,ab:0,sal:0,u:0,ue:0};
+  const body=secc.map(([nv,l])=>`<h4 class="lb-s">${nv} · ${l.length} pedido${l.length===1?'':'s'}</h4><table class="lb"><colgroup><col style="width:3%"><col style="width:6.5%"><col style="width:11%"><col style="width:4.5%"><col style="width:7.5%"><col style="width:3.5%"><col style="width:12.5%"><col style="width:3.5%"><col style="width:4%"><col style="width:6%"><col style="width:7%"><col style="width:6%"><col style="width:6.5%"><col style="width:7%"><col style="width:11.5%"></colgroup><thead><tr><th>Lib.</th><th>Recibo</th><th>Cliente</th><th>Grado</th><th>Teléfono</th><th class="c">E/P</th><th>Prenda</th><th class="c">Cant</th><th class="c">Talla</th><th class="r">Precio</th><th class="r">Total</th><th class="r">Abono</th><th class="r">Saldo</th><th>Medio</th><th>Observación</th></tr></thead>
+   ${l.map((o,oi)=>{ const c=calc(o); const it=o.items||[]; const n=Math.max(1,it.length); T.tot+=c.total; T.ab+=c.pagado; T.sal+=Math.max(0,c.saldo); it.forEach(i=>{T.u+=num(i.cant); T.ue+=Math.min(num(i.cant),num(i.entregado));});
+     const medios=[...new Set((o.pagos||[]).map(p=>(p.medio||'Efectivo')+(p.cuenta?' ('+p.cuenta+')':'')))].join(', ')||(c.pagado?'Efectivo':'—');
+     return `<tbody class="lb-o${oi%2?' alt':''}">${(it.length?it:[{}]).map((i,ix)=>{ const st=i.nombre?estadoItem(i):{k:'',t:''}; const ob=i.nombre?obsItem(i):'';
+       return `<tr>${ix===0?`<td rowspan="${n}" class="c">${esc(o.libreta||libretaDe(o.recibo)||'')}</td><td rowspan="${n}"><b>${esc(o.recibo||'#'+o.num)}</b><br><small>${esc(fdate(o.fecha))}</small></td><td rowspan="${n}"><b>${esc(o.cliente)}</b>${o.notas?`<br><small>${esc(o.notas)}</small>`:''}</td><td rowspan="${n}" class="c">${esc(gradoTxt(o))}</td><td rowspan="${n}">${esc(tels(o))}</td>`:''}
+       <td class="c"><span class="lb-e ${st.k}">${st.k||''}</span></td><td>${esc(i.nombre||'')}</td><td class="c">${i.nombre?num(i.cant):''}</td><td class="c">${esc(i.talla||'')}</td><td class="r">${i.nombre?money(num(i.precio)):''}</td>
+       ${ix===0?`<td rowspan="${n}" class="r"><b>${money(c.total)}</b>${c.desc?`<br><small>dcto ${money(c.desc)}</small>`:''}</td><td rowspan="${n}" class="r">${money(c.pagado)}</td><td rowspan="${n}" class="r ${c.saldo>0?'deb':''}"><b>${c.saldo>0?money(c.saldo):'Pagado'}</b></td><td rowspan="${n}">${esc(medios)}</td>`:''}<td class="ob">${esc(ob)}</td></tr>`; }).join('')}</tbody>`; }).join('')}</table>`).join('');
+  return `<style>@page{size:letter landscape;margin:9mm}</style><div class="pr">${cabecera(titulo||'Libro de pedidos', list.length+' pedido(s)')}
+   <div class="sum"><div>Pedidos<b>${list.length}</b></div><div>Prendas<b>${T.u}</b><small>${T.ue} entregadas · ${T.u-T.ue} faltan</small></div><div>Vendido<b>${money(T.tot)}</b></div><div>Por cobrar<b>${money(T.sal)}</b></div></div>
+   <p class="lb-ley"><span class="lb-e E">E</span> Entregado &nbsp; <span class="lb-e S">S</span> Separado en bolsa &nbsp; <span class="lb-e P">P</span> Pendiente</p>${body}</div>`; }
 function cabecera(titulo, extra){ return `<div class="ph"><div><div class="a">Uniformes Mery Calderón</div><div>Centro Don Bosco · ${esc(titulo)}</div></div><div class="b">${extra?esc(extra)+'<br>':''}Impreso ${esc(fdate(today()))}</div></div>`; }
 function htmlPedidos(list, titulo){
   return `<div class="pr">${cabecera(titulo, list.length+' pedido(s)')}${list.map(o=>{ const c=calc(o); const pend=pendientesTexto(o);
@@ -1561,6 +1646,7 @@ function imprimir(html){ ultimoPrint=html;
 }
 function menuImprimir(){
   openModal(top('¿Qué quiere imprimir?') + `<div class="sh-body">
+    <div class="step lbstep"><div class="step-h"><b>Libro de pedidos</b></div><p class="sub" style="margin:0 0 10px">Como el cuaderno de enero, pero ordenado: por libreta y recibo, separado en Primaria y Bachillerato, una fila por prenda con E/S/P de color, abonos, saldo y observaciones (notas y medidas).</p><div class="g2"><button type="button" class="btn navy wide" data-print="libro">Imprimir libro</button><button type="button" class="btn wide" id="iLibroX">Libro en Excel</button></div></div>
     <div class="step"><div class="step-h"><b>Pedidos</b></div><div class="chips" id="iTipo"><button type="button" class="chip on" data-i="dia">De un día</button><button type="button" class="chip" data-i="entregar">Por entregar</button><button type="button" class="chip" data-i="saldo">Los que deben</button><button type="button" class="chip" data-i="todos">Todos</button><button type="button" class="chip" data-i="lista">Lista de pendientes (resumida)</button></div>
       <div id="iDiaBox"><label for="iDia">Día</label><input type="date" id="iDia" value="${today()}"></div><button type="button" class="btn wide" id="iPed" style="margin-top:12px">Ver pedidos</button></div>
     <div class="step"><div class="step-h"><b>Inventario y producción</b></div><p class="sub" style="margin:0 0 10px">Existencias, apartadas y por hacer, uniforme nuevo y viejo.</p><button type="button" class="btn navy wide" data-print="produccion">Ver inventario</button></div>
@@ -1574,7 +1660,7 @@ function menuImprimir(){
     if(tipo==='dia'){ list=list.filter(o=>o.fecha===dia); tit='Pedidos del '+fdate(dia); } else if(tipo==='entregar'){ list=filtrar(list,'entregar',''); tit='Pendientes por entregar'; } else if(tipo==='saldo'){ list=filtrar(list,'saldo',''); tit='Pedidos con saldo pendiente'; }
     else if(tipo==='lista'){ imprimir(htmlListaPendientes()); return; }
     imprimir(htmlPedidos(list,tit)); };
-  $('#iExcel').onclick=informeExcel;
+  $('#iExcel').onclick=informeExcel; if($('#iLibroX')) $('#iLibroX').onclick=libroExcel;
   $('#iCue').onclick=()=>{ S.desde=$('#iDesde').value||today(); S.hasta=$('#iHasta').value||today(); imprimir(htmlCuentas()); };
 }
 async function descargar(nombre, data){ if(!downloads){ try{ const b=data instanceof Blob?data:new Blob([data],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=nombre; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500); }catch(e){ toast('No se descargó el archivo.'); } return; } try{ await downloads.save({filename:nombre, data}); }catch(e){ toast('No se descargó el archivo.'); } }
@@ -1586,7 +1672,7 @@ document.addEventListener('keydown', e=>{ const m=$('#modal'); if(!m||m.classLis
   m.scrollBy({top:mv,behavior:Math.abs(mv)>1e8?'auto':'smooth'}); e.preventDefault(); });
 document.addEventListener('change', e=>{ if(e.target&&e.target.id==='fCarlos'&&F) F.cuenta=e.target.checked?'Carlos':''; });
 document.querySelector('.nav').addEventListener('click', e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; S.tab=b.dataset.tab; $('#view').innerHTML=''; render(); window.scrollTo(0,0); });
-document.addEventListener('click', e=>{ const pr=e.target.closest('[data-print]'); if(pr){ const k=pr.dataset.print; imprimir(k==='jardineras'?htmlJardineras():k==='produccion'?htmlInventario():k==='cuentas'?htmlCuentas():k==='cotizaciones'?htmlCotizaciones():htmlPrecios()); return; }
+document.addEventListener('click', e=>{ const pr=e.target.closest('[data-print]'); if(pr){ const k=pr.dataset.print; imprimir(k==='libro'?htmlLibro([...S.pedidos.values()],'Libro de pedidos'):k==='jardineras'?htmlJardineras():k==='produccion'?htmlInventario():k==='cuentas'?htmlCuentas():k==='cotizaciones'?htmlCotizaciones():htmlPrecios()); return; }
   const oc=e.target.closest('.oc[data-id]'); if(oc) detalle(oc.dataset.id); });
 $('#btnPrint').onclick=menuImprimir;
 
