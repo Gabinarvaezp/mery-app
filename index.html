@@ -86,6 +86,9 @@ label,.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margi
 .chkc{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;font-weight:600;color:var(--ink)}.chkc input{width:18px;height:18px;accent-color:var(--navy)}.ctac{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:#EEF1F8;color:var(--navy);margin-left:4px}
 .addp{margin-top:10px}.addp>summary{cursor:pointer;font-weight:700;color:var(--navy);padding:10px 0;list-style:none}.addp>summary::before{content:'+ '}.addp[open]>summary::before{content:'− '}
 .est-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:22px 0 10px}.est-h h2{margin:0}.est-h span{font-size:13px;color:var(--muted)}
+.ivt.duda{outline:3px solid #E0A100;outline-offset:-3px;background:#FFF4D6}.ivt.duda .tl{color:#7A5200}
+.enr{border-top:1px solid var(--line);padding:10px 0}.enr-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}.enr-h b{font-size:16px}.enr-h span{color:var(--muted);font-size:14px}.enr-h .bd{color:var(--red)}.enr-h .ok{color:var(--ok)}
+.enr-t th,.enr-t td{padding:6px 8px;font-variant-numeric:tabular-nums}.enr-t tr.enr-f td{font-weight:800;color:var(--red)}
 .pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:22px}
 .pcard{display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;font:inherit;color:inherit;box-shadow:var(--shadow);min-height:118px}
 .pcard b{font:800 19px/1.1 'Barlow Condensed',sans-serif;color:var(--navy)}.pcard span{font-size:14px;color:var(--muted);flex:1}.pcard em{font-style:normal;font-weight:800;color:var(--red);font-size:14px}
@@ -532,7 +535,7 @@ const KITS = [{"id": "k0", "nombre": "Diario niña 0° a 2°", "piezas": ["bata"
 const TALLAS_COT = ['4','6','8','10','12','14','16','S','M','L','XL','XXL'];
 function tallaPara(pid, t){ const p=prenda(pid); if(!p) return null; if(p.tallas[t]!=null && Number(p.tallas[t])>0) return t; const m={S:'28',M:'30',L:'32',XL:'34',XXL:'36'}[t]; return m && p.tallas[m]!=null && Number(p.tallas[m])>0 ? m : null; }
 function cotizar(kit, t){ const lineas=[]; for(const pid of kit.piezas){ const p=prenda(pid); const tt=tallaPara(pid,t); if(!p||!tt) return null; lineas.push({prenda:pid,nombre:p.nombre,talla:tt,precio:Number(p.tallas[tt])}); } return {lineas,total:lineas.reduce((a,l)=>a+l.precio,0)}; }
-const S = { cotTalla:'10', pedidos:new Map(), catalogo:clone(CATALOGO_BASE), stock:{}, tab:'pedidos', filtro:'entregar', q:'', desde:'2026-11-01', hasta:today(), carlos:{movs:[]}, cuaderno:{lineas:[],ok:[]}, modalId:null, modalKind:null };
+const S = { cotTalla:'10', pedidos:new Map(), catalogo:clone(CATALOGO_BASE), stock:{}, tab:'pedidos', filtro:'entregar', q:'', desde:'2026-11-01', hasta:today(), carlos:{movs:[]}, cuaderno:{lineas:[],ok:[]}, inv:{prendas:{},dudas:[]}, modalId:null, modalKind:null };
 let db = null, downloads = null, sampleFn = null, assetsCap = null, canImages = false, mcpCap = null;
 S.gs = {};
 S.borradores = new Map();
@@ -1108,6 +1111,22 @@ function entregar(o, idxs){ const f=today(); let ch=false;
   idxs.forEach(ix=>{ const it=o.items[ix]; const falta=num(it.cant)-num(it.entregado); if(falta<=0) return; it.entregado=num(it.cant); it.separado=false; it.fechaEntrega=f; const k=it.prenda+'|'+it.talla; if(S.stock[k]){ S.stock[k]=Math.max(0,num(S.stock[k])-falta); if(!S.stock[k]) delete S.stock[k]; ch=true; } });
   if(ch) guardarStock(); guardarPedido(o); toast('Entrega anotada'); }
 
+/* ---------- Enrique: cortes y entregas ---------- */
+function invP(pid){ return ((S.inv&&S.inv.prendas)||{})[pid]||null; }
+function entregadoDe(pid,de){ const x=invP(pid); const r={}; ((x&&x.entregas)||[]).filter(e=>!de||e.de===de).forEach(e=>Object.entries(e.t||{}).forEach(([t,n])=>{ r[t]=(r[t]||0)+num(n); })); return r; }
+function porLlegar(pid,t){ const x=invP(pid); if(!x||!x.corte) return 0; return Math.max(0,num(x.corte[t])-num(entregadoDe(pid,'Enrique')[t])); }
+function esDuda(k){ return ((S.inv&&S.inv.dudas)||[]).includes(k); }
+function guardarInv(){ try{ localStorage.setItem('mery_inv',JSON.stringify(S.inv)); }catch(e){} if(db) return enqueue('inv', ()=>db.doc('config/inventario').set(clone(S.inv))); }
+function enriqueData(){ const out=[]; Object.entries((S.inv&&S.inv.prendas)||{}).forEach(([pid,x])=>{ const p=prenda(pid); if(!p) return; const ent=entregadoDe(pid,'Enrique');
+    if(x.corte){ const ts=sortTallas([...new Set([...Object.keys(x.corte),...Object.keys(ent)])]); const rows=ts.map(t=>({t,ped:num(x.corte[t]),ent:num(ent[t]),falta:Math.max(0,num(x.corte[t])-num(ent[t]))})); out.push({pid,nombre:p.nombre,ord:S.catalogo.indexOf(p),fecha:x.corteFecha||'',rows,ped:rows.reduce((a,r)=>a+r.ped,0),ent:rows.reduce((a,r)=>a+r.ent,0),falta:rows.reduce((a,r)=>a+r.falta,0)}); }
+    else if(x.corteTotal){ const e=Object.values(ent).reduce((a,n)=>a+num(n),0); out.push({pid,nombre:p.nombre,ord:S.catalogo.indexOf(p),fecha:x.corteFecha||'',rows:null,ped:num(x.corteTotal),ent:e,falta:Math.max(0,num(x.corteTotal)-e)}); } });
+  return out.sort((a,b)=>a.ord-b.ord); }
+function enriqueHtml(){ const E=enriqueData(); if(!E.length) return ''; const tf=E.reduce((a,x)=>a+x.falta,0);
+  return `<section class="panel" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><span style="font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em">Pedido a Enrique</span><h3 style="margin:2px 0 0">Lo que le falta entregar a Enrique: ${tf} prendas</h3></div><button class="btn navy sm" type="button" data-print="enrique">Imprimir</button></div>
+   <p class="sub" style="margin:6px 0 10px">Lo que viene de Enrique ya se descuenta de lo que hay que hacer.</p>
+   ${E.map(x=>`<div class="enr"><div class="enr-h"><b>${esc(x.nombre)}</b><span>Pidió ${x.ped} · entregó ${x.ent} · <b class="${x.falta?'bd':'ok'}">${x.falta?'faltan '+x.falta:'completo'}</b></span></div>${x.rows?`<div class="scroll"><table class="t enr-t"><thead><tr><th></th>${x.rows.map(r=>`<th class="c">${esc(r.t)}</th>`).join('')}</tr></thead><tbody><tr><td>Pidió</td>${x.rows.map(r=>`<td class="c">${r.ped||'—'}</td>`).join('')}</tr><tr><td>Entregó</td>${x.rows.map(r=>`<td class="c">${r.ent||'—'}</td>`).join('')}</tr><tr class="enr-f"><td>Falta</td>${x.rows.map(r=>`<td class="c">${r.falta||'—'}</td>`).join('')}</tr></tbody></table></div>`:'<p class="sub" style="margin:4px 0 0">El pedido está anotado como total, sin tallas.</p>'}</div>`).join('')}</section>`; }
+function htmlEnrique(){ const E=enriqueData();
+  return `<style>@page{size:letter landscape;margin:9mm}</style><div class="pr">${cabecera('Lo que le falta entregar a Enrique', E.reduce((a,x)=>a+x.falta,0)+' prendas')}${E.map(x=>`<div class="dm"><div class="dm-in"><div class="dm-h"><span></span><b>${esc(String(x.nombre).toUpperCase())}</b><span class="dm-r">Faltan <em>${x.falta}</em></span></div>${x.rows?`<table class="dm-t"><thead><tr><th class="l">Talla</th>${x.rows.map(r=>`<th>${esc(r.t)}</th>`).join('')}</tr></thead><tbody><tr><td class="l">Pidió</td>${x.rows.map(r=>`<td>${r.ped||'—'}</td>`).join('')}</tr><tr><td class="l">Entregó</td>${x.rows.map(r=>`<td>${r.ent||'—'}</td>`).join('')}</tr><tr><td class="l"><b>Falta</b></td>${x.rows.map(r=>`<td class="hz">${r.falta||'—'}</td>`).join('')}</tr></tbody></table>`:`<p style="padding:8px 12px;margin:0">Pidió ${x.ped} · entregó ${x.ent} · faltan ${x.falta} (sin tallas)</p>`}</div></div>`).join('')}</div>`; }
 /* ---------- Inventario (uniforme nuevo y viejo) ---------- */
 function inventarioData(){
   const apart={};
@@ -1116,7 +1135,7 @@ function inventarioData(){
   S.catalogo.forEach(p=>{
     const ts=new Set(Object.keys(p.tallas||{}));
     Object.keys(apart).concat(Object.keys(S.stock)).forEach(k=>{ const [pid,t]=k.split('|'); if(pid===p.id) ts.add(t); });
-    const rows=sortTallas([...ts]).map(t=>{ const k=p.id+'|'+t; const ex=num(S.stock[k]), ap=num(apart[k]); return {key:k,talla:t,ex,ap,disp:Math.max(0,ex-ap),hacer:Math.max(0,ap-ex)}; });
+    const rows=sortTallas([...ts]).map(t=>{ const k=p.id+'|'+t; const ex=num(S.stock[k]), ap=num(apart[k]), pl=porLlegar(p.id,t); return {key:k,talla:t,ex,ap,pl,disp:Math.max(0,ex-ap),hacer:Math.max(0,ap-ex-pl)}; });
     const tot=rows.reduce((a,r)=>({ex:a.ex+r.ex,ap:a.ap+r.ap,disp:a.disp+r.disp,hacer:a.hacer+r.hacer}),{ex:0,ap:0,disp:0,hacer:0});
     secs[p.linea==='viejo'?'viejo':'nuevo'].push({id:p.id,nombre:p.nombre,icono:p.icono,rows,tot});
   });
@@ -1127,7 +1146,7 @@ function bolsasData(){ const L=[]; libroOrden(pedidosTodos()).forEach(o=>{ const
   const lista=pend.every(i=>i.separado); L.push({o,pend,lista,c:calc(o)}); }); return L; }
 function debemosData(){ const R={}; pedidosTodos().forEach(o=>(o.items||[]).forEach(i=>{ const f=num(i.cant)-num(i.entregado); if(f<=0) return; const p=prenda(i.prenda); const nt=textoBonito(i.nota||''); const k=(p?p.id:'otro:'+i.nombre)+'|'+(i.talla||'?')+'|'+nt.toLowerCase();
   const x=R[k]=R[k]||{nombre:p?p.nombre:i.nombre,talla:i.talla||'?',nota:nt,ord:p?S.catalogo.indexOf(p):999,deb:0,bolsa:0,falta:0,ex:p?num(S.stock[p.id+'|'+i.talla]):0,qu:[]}; x.deb+=f; if(i.separado) x.bolsa+=f; else { x.falta+=f; x.qu.push((o.recibo||'#'+o.num)); } }));
-  return Object.values(R).map(x=>({...x,hacer:Math.max(0,x.falta-x.ex)})).sort((a,b)=>(a.ord-b.ord)||String(a.nombre).localeCompare(String(b.nombre))||(a.talla===b.talla?0:(sortTallas([a.talla,b.talla])[0]===a.talla?-1:1))); }
+  return Object.entries(R).map(([k,x])=>({...x,hacer:Math.max(0,x.falta-x.ex-porLlegar(k.split('|')[0],x.talla))})).sort((a,b)=>(a.ord-b.ord)||String(a.nombre).localeCompare(String(b.nombre))||(a.talla===b.talla?0:(sortTallas([a.talla,b.talla])[0]===a.talla?-1:1))); }
 function viewBolsas(){
   const seg=S.bolSeg||'bolsas'; const B=bolsasData(); const Dm=debemosData();
   const tDeb=Dm.reduce((a,x)=>a+x.deb,0), tBol=Dm.reduce((a,x)=>a+x.bolsa,0), tHac=Dm.reduce((a,x)=>a+x.hacer,0);
@@ -1175,14 +1194,14 @@ function viewInventario(){
   const hacerList=hacerG.length?`<section class="hacer"><div class="hacer-h"><div><span class="k">Producción</span><h3>Lo que toca hacer</h3></div><div class="hacer-n"><b>${hacerG.reduce((a,g)=>a+g.tot.hacer,0)}</b><span>prendas</span></div></div>
     ${hacerG.map(g=>`<div class="hacer-r"><div class="hacer-p">${icon(g.icono)}<div><b>${esc(g.nombre)}</b><small>${g.tot.hacer} por hacer</small></div></div>
       <div class="hacer-t">${g.rows.filter(r=>r.hacer).map(r=>`<div class="ht"><span class="tt">T${esc(r.talla)}</span><span class="tn">×${r.hacer}</span>${quien[r.key]?`<span class="tq">${esc(quien[r.key].slice(0,3).join(' · '))}${quien[r.key].length>3?' +'+(quien[r.key].length-3):''}</span>`:''}</div>`).join('')}</div></div>`).join('')}</section>`:'';
-  const card=g=>{ const own=new Set(Object.keys(prenda(g.id)?.tallas||{})); const rows=g.rows.filter(r=>own.has(r.talla)||r.ex||r.ap);
+  const card=g=>{ const own=new Set(Object.keys(prenda(g.id)?.tallas||{})); const rows=g.rows.filter(r=>own.has(r.talla)||r.ex||r.ap||r.pl);
     return `<div class="ivc"><div class="ivh">${icon(g.icono)}<div style="flex:1"><b>${esc(g.nombre)}</b><div class="ivs">En el local <b>${g.tot.ex}</b> · Apartadas ${g.tot.ap} · Disponibles ${g.tot.disp}</div></div>${g.tot.hacer?`<span class="pl bad">Hacer ${g.tot.hacer}</span>`:''}</div>
-      <div class="ivg">${rows.map(r=>`<label class="ivt ${r.hacer?'falta':(r.ex?'hay':'')}"><span class="tl">${esc(r.talla)}</span><input class="stock" type="number" min="0" inputmode="numeric" data-k="${esc(r.key)}" value="${r.ex||''}" placeholder="0" aria-label="${esc(g.nombre)} talla ${esc(r.talla)}"><span class="ap">${r.hacer?'faltan '+r.hacer:(r.ap?'aparta '+r.ap:'&nbsp;')}</span></label>`).join('')}</div></div>`; };
+      <div class="ivg">${rows.map(r=>`<label class="ivt ${r.hacer?'falta':(r.ex?'hay':'')}${esDuda(r.key)?' duda':''}"><span class="tl">${esc(r.talla)}${esDuda(r.key)?' ?':''}</span><input class="stock" type="number" min="0" inputmode="numeric" data-k="${esc(r.key)}" value="${r.ex||''}" placeholder="0" aria-label="${esc(g.nombre)} talla ${esc(r.talla)}"><span class="ap">${r.hacer?'faltan '+r.hacer:(r.ap?'aparta '+r.ap:(r.pl?'vienen '+r.pl:'&nbsp;'))}</span></label>`).join('')}</div></div>`; };
   const grupos=Object.keys(GRUPOS).map(gk=>[gk,list.filter(g=>(prenda(g.id)||{}).grupo===gk)]).filter(x=>x[1].length);
   const body=grupos.map(([gk,l])=>`<h3 class="ivgrp">${esc(GRUPOS[gk]==='Diario'?'Uniforme de diario':GRUPOS[gk]==='Deportivo'?'Uniforme deportivo':GRUPOS[gk])}</h3><div class="ivcards">${l.map(card).join('')}</div>`).join('');
   $('#view').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><h1 style="margin-bottom:8px">Inventario</h1>
       <div class="toolbar" style="margin:0 0 8px"><button class="btn sec sm" type="button" data-print="produccion">Imprimir</button><button class="btn sec sm" type="button" id="invExcel">Excel</button></div></div>
-    ${resumenPrendas()}${hacerList}${jardinerasPanel()}
+    ${(S.inv&&S.inv.dudas&&S.inv.dudas.length)?`<div class="rv-sum bad" style="margin-top:12px">Revise las casillas con <b>?</b>: no se leían bien en el cuaderno (${S.inv.dudas.length}). Al corregirlas se quita la marca.</div>`:''}${S.inv&&S.inv.conteoFecha?`<p class="sub" style="margin:10px 0 0">En el local: conteo de la abuelita del ${esc(fdate(S.inv.conteoFecha))}. Se descuenta solo cuando se entrega una prenda.</p>`:''}${resumenPrendas()}${hacerList}${enriqueHtml()}${jardinerasPanel()}
     <div class="invacts"><button type="button" class="invact" id="invSumar"><b>Sumar prendas hechas</b><span>Toque la prenda, la talla y cuántas. Para cuando termina de coser.</span></button><button type="button" class="invact" id="invContar"><b>Contar todo el local</b><span>Prenda por prenda con botones + y −. Para el conteo completo.</span></button><button type="button" class="invact" id="invFoto"><b>Subir foto del cuaderno</b><span>Si la abuelita ya lo tiene anotado a mano.</span></button></div>
     <div class="stats"><div class="stat"><div class="l">Prendas en el local</div><div class="v">${tot('ex')}</div></div><div class="stat"><div class="l">Apartadas en pedidos</div><div class="v">${tot('ap')}</div></div><div class="stat"><div class="l">Disponibles</div><div class="v">${tot('disp')}</div></div><div class="stat red"><div class="l">Por hacer</div><div class="v">${tot('hacer')}</div></div></div>
     <div class="seg" id="invSeg" style="max-width:420px"><button type="button" data-l="nuevo" class="${L==='nuevo'?'on':''}">Uniforme nuevo</button><button type="button" data-l="viejo" class="${L==='viejo'?'on':''}">Uniforme viejo</button></div>
@@ -1191,7 +1210,7 @@ function viewInventario(){
     :`<div class="empty"><b>Sin prendas del uniforme ${L}</b>${L==='viejo'?'Agréguelas en Precios con “Agregar prenda del uniforme viejo”.':''}</div>`}`;
   $('#invExcel').onclick=informeExcel; $('#invFoto').onclick=subirFotoInventario; $('#invSumar').onclick=sumarPrendas; $('#invContar').onclick=contarTodo;
   $('#invSeg').onclick=e=>{ const b=e.target.closest('[data-l]'); if(b){ S.invLinea=b.dataset.l; viewInventario(); } };
-  $('#view').querySelectorAll('.stock').forEach(inp=>inp.addEventListener('change', e=>{ const k=e.target.dataset.k, n=Math.max(0,num(e.target.value)); if(n) S.stock[k]=n; else delete S.stock[k]; guardarStock(); viewInventario(); }));
+  $('#view').querySelectorAll('.stock').forEach(inp=>inp.addEventListener('change', e=>{ const k=e.target.dataset.k, n=Math.max(0,num(e.target.value)); if(n) S.stock[k]=n; else delete S.stock[k]; guardarStock(); if(esDuda(k)){ S.inv.dudas=S.inv.dudas.filter(x=>x!==k); guardarInv(); } viewInventario(); }));
 }
 function subirFotoInventario(){
   const auto=sampleFn&&canImages;
@@ -2065,7 +2084,7 @@ document.addEventListener('keydown', e=>{ const m=$('#modal'); if(!m||m.classLis
   m.scrollBy({top:mv,behavior:Math.abs(mv)>1e8?'auto':'smooth'}); e.preventDefault(); });
 document.addEventListener('change', e=>{ if(e.target&&e.target.id==='fCarlos'&&F) F.cuenta=e.target.checked?'Carlos':''; });
 document.querySelector('.nav').addEventListener('click', e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; S.tab=b.dataset.tab; $('#view').innerHTML=''; render(); window.scrollTo(0,0); });
-document.addEventListener('click', e=>{ const pr=e.target.closest('[data-print]'); if(pr){ const k=pr.dataset.print; imprimir(k==='debemos'?htmlDebemos():k==='llamar'?htmlLlamar():k==='revisar'?htmlRevisarPrint():k==='libro'?htmlPorEntregar(pedidosTodos().filter(faltaO)):k==='libroent'?htmlLibro(pedidosTodos().filter(o=>!faltaO(o)),'Pedidos ya entregados'):k==='bolsas'?htmlBolsas():k==='jardineras'?htmlJardineras():k==='produccion'?htmlInventario():k==='cuentas'?htmlCuentas():k==='cotizaciones'?htmlCotizaciones():htmlPrecios()); return; }
+document.addEventListener('click', e=>{ const pr=e.target.closest('[data-print]'); if(pr){ const k=pr.dataset.print; imprimir(k==='debemos'?htmlDebemos():k==='llamar'?htmlLlamar():k==='enrique'?htmlEnrique():k==='revisar'?htmlRevisarPrint():k==='libro'?htmlPorEntregar(pedidosTodos().filter(faltaO)):k==='libroent'?htmlLibro(pedidosTodos().filter(o=>!faltaO(o)),'Pedidos ya entregados'):k==='bolsas'?htmlBolsas():k==='jardineras'?htmlJardineras():k==='produccion'?htmlInventario():k==='cuentas'?htmlCuentas():k==='cotizaciones'?htmlCotizaciones():htmlPrecios()); return; }
   const ll=e.target.closest('[data-llamado]'); if(ll){ e.stopPropagation(); const o=S.pedidos.get(ll.dataset.llamado); if(o){ o.llamado=today(); guardarPedido(o); toast('Listo, '+o.cliente+' ya no sale en Por llamar'); } return; }
   const tl=e.target.closest('[data-tel]'); if(tl){ e.stopPropagation(); location.href='tel:'+tl.dataset.tel; return; }
   const oc=e.target.closest('.oc[data-id]'); if(oc) detalle(oc.dataset.id); });
@@ -2085,6 +2104,7 @@ async function init(){
   db.collection('borradores').onSnapshot(snap=>{ S.borradores=new Map(snap.docs.map(d=>[d.id,{...clone(d.data()),id:d.id}])); if(S.tab==='pedidos' && $('#revision')) revisionView(); if([...S.borradores.values()].some(x=>x.estado==='por_leer'||atascado(x))) setTimeout(leerCola,800); }, ()=>{});
   db.doc('config/precios2027').onSnapshot(s=>{ const d=s.exists?s.data():null; if(d && Array.isArray(d.catalogo) && d.catalogo.length){ S.catalogo=clone(d.catalogo); S.catalogo.forEach(p=>{ if(!p.icono) p.icono=(CATALOGO_BASE.find(c=>c.id===p.id)||{}).icono||'camibuso'; }); if(S.tab!=='precios') render(); } }, ()=>{});
   db.doc('config/cuaderno').onSnapshot(s=>{ const d=s.exists?s.data():null; S.cuaderno={lineas:clone((d&&d.lineas)||[]),ok:clone((d&&d.ok)||[])}; if(S.tab==='revisar'&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.cq-add'))) render(); }, ()=>{});
+  db.doc('config/inventario').onSnapshot(s=>{ const d=s.exists?s.data():null; S.inv={...(d||{}),prendas:clone((d&&d.prendas)||{}),dudas:clone((d&&d.dudas)||[])}; if(S.tab==='produccion'&&!(document.activeElement&&document.activeElement.classList.contains('stock'))) render(); }, ()=>{});
   db.doc('config/carlos').onSnapshot(s=>{ const d=s.exists?s.data():null; S.carlos={movs:clone((d&&d.movs)||[])}; if(S.tab==='cuentas'&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.cmov'))) render(); }, ()=>{});
   db.doc('config/existencias').onSnapshot(s=>{ S.stock=s.exists?clone(s.data().stock||{}):{}; if(S.tab==='produccion' && !(document.activeElement&&document.activeElement.classList.contains('stock'))) render(); }, ()=>{});
 }
