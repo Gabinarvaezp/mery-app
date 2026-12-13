@@ -764,8 +764,8 @@ const top = (t, extra='') => `<div class="sh-top"><h2>${t}</h2><div style="displ
 
 /* Nuevo / editar pedido */
 let D=null, F=null;
-function nuevoPedido(pre, extra, sinForm){ D={id:uid('p'),num:siguienteNum(),recibo:'',fecha:today(),cliente:'',libreta:'',telefono:'',telefono2:'',curso:'',hermanos:[],direccion:'',vendedor:'',grado:'',notas:'',descuento:0,items:(pre||[]).map(l=>({id:uid('i'),prenda:l.prenda,nombre:l.nombre,talla:l.talla,cant:1,precio:l.precio,entregado:0,fechaEntrega:''})),pagos:[],creado:new Date().toISOString()}; F={nuevo:true,grupo:'kits',sel:null,talla:null,cant:1,pago:'no',abono:0,medio:'Efectivo'}; if(extra) extra(D,F); if(!sinForm) formPedido(); }
-function editarPedido(id){ const o=S.pedidos.get(id); if(!o) return; D=clone(o); F={nuevo:false,grupo:'kits',sel:null,talla:null,cant:1,pago:'no',abono:0,medio:'Efectivo'}; formPedido(); }
+function nuevoPedido(pre, extra, sinForm){ D={id:uid('p'),num:siguienteNum(),recibo:'',fecha:today(),cliente:'',libreta:'',telefono:'',telefono2:'',curso:'',hermanos:[],direccion:'',vendedor:'',grado:'',notas:'',descuento:0,items:(pre||[]).map(l=>({id:uid('i'),prenda:l.prenda,nombre:l.nombre,talla:l.talla,cant:1,precio:l.precio,entregado:0,fechaEntrega:''})),pagos:[],creado:new Date().toISOString()}; F={nuevo:true,grupo:'diario',sel:null,talla:null,cant:1,pago:'no',abono:0,medio:'Efectivo'}; if(extra) extra(D,F); if(!sinForm) formPedido(); }
+function editarPedido(id){ const o=S.pedidos.get(id); if(!o) return; D=clone(o); F={nuevo:false,grupo:'diario',sel:null,talla:null,cant:1,pago:'no',abono:0,medio:'Efectivo'}; formPedido(); }
 function formPedido(){
   const rl=D._borrador?revisionLista():[]; const rpos=rl.findIndex(b=>b.id===D._borrador);
   openModal(top(D._borrador?'Revisar recibo '+(rpos+1)+' de '+rl.length:(F.nuevo?'Nuevo pedido':'Editar pedido')+' #'+esc(D.num)) + `<div class="sh-body">
@@ -782,7 +782,7 @@ function formPedido(){
     </div>`;
     const sPre=`<div class="step"><div class="step-h"><span class="n">${rev?1:2}</span><b>Prendas</b></div>
       ${rev?'<div class="cart" id="fCart"></div><details class="addp"><summary>Agregar otra prenda</summary>':''}
-      <div class="seg" id="fGrupos">${['kits','diario','deporte','taller'].concat(S.catalogo.some(p=>p.grupo==='otro'&&p.linea!=='viejo')?['otro']:[]).concat(S.catalogo.some(p=>p.linea==='viejo')?['viejo']:[]).map(g=>`<button type="button" data-gr="${g}">${g==='kits'?'Completos':g==='viejo'?'Uniforme viejo':GRUPOS[g]}</button>`).join('')}</div>
+      <div class="seg" id="fGrupos">${['diario','deporte','taller'].concat(S.catalogo.some(p=>p.grupo==='otro'&&p.linea!=='viejo')?['otro']:[]).concat(S.catalogo.some(p=>p.linea==='viejo')?['viejo']:[]).map(g=>`<button type="button" data-gr="${g}">${g==='kits'?'Completos':g==='viejo'?'Uniforme viejo':GRUPOS[g]}</button>`).join('')}</div>
       <div class="tiles" id="fTiles"></div>
       <div id="fPicker"></div>
       ${rev?'</details>':'<div class="cart" id="fCart"></div>'}
@@ -817,7 +817,7 @@ function formPedido(){
       <div class="pick-row"><div class="qty"><button type="button" data-q="-1" aria-label="Menos">−</button><span>${F.cant}</span><button type="button" data-q="1" aria-label="Más">+</button></div>
       <button type="button" class="btn" id="fAdd" ${F.talla?'':'disabled style="opacity:.45"'}>Agregar al pedido</button></div></div>`; };
   const cart=()=>{ const sub=D.items.reduce((a,i)=>a+num(i.cant)*num(i.precio),0);
-    const cab=D._borrador?`<div class="rcab"><b>${esc(D.cliente||'Sin nombre')}</b><span>${esc([D.recibo?'Recibo '+D.recibo:'',gradoTxt(D)].filter(Boolean).join(' · '))}</span></div>`:'';
+    const cab='';
     $('#fCart').innerHTML = D.items.length ? cab+`<div class="rec"><div class="rh"><span>Cant.</span><span>Artículo y talla</span><span class="r">Vr total</span></div>`+D.items.map((i,ix)=>{ const p=prenda(i.prenda); const ts=p?sortTallas(Object.keys(p.tallas||{})):[]; const fuera=i.talla&&p&&!ts.includes(i.talla); const lp=precioDe(i.prenda,i.talla); const esJ=/jardin/i.test(i.prenda+' '+i.nombre)||!!i.medidas; const m=parseMed(i.medidas);
       return `<div class="ci${(i._dudoso||i._pPrim)?' dudoso':''}" data-ix="${ix}">
       <div class="qty"><button type="button" data-cq="-1" aria-label="Menos">−</button><span>${num(i.cant)}</span><button type="button" data-cq="1" aria-label="Más">+</button></div>
