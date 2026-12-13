@@ -1358,7 +1358,8 @@ async function libroExcel(){
     tr.eachCell({includeEmpty:true},(cell,ci)=>{ if(ci>cols.length) return; cell.font={bold:true,color:{argb:'FFFFFFFF'}}; fillC(cell,NAVY); grid(cell); if(cols[ci-1][2]) cell.numFmt=MONEY; cell.alignment={horizontal:ci===9?'center':cols[ci-1][2]?'right':'left',vertical:'middle'}; }); tr.height=24; caja(ws,r,1,r,cols.length);
     ws.autoFilter={from:{row:4,column:1},to:{row:r-1,column:cols.length}};
   }
-  ['Primaria','Bachillerato'].forEach(nv=>libro(nv,todos.filter(o=>nivelDe(o)===nv)));
+  ['Primaria','Bachillerato'].forEach(nv=>libro(nv+' por entregar',todos.filter(o=>faltaO(o)&&nivelDe(o)===nv)));
+  libro('Ya entregados',todos.filter(o=>!faltaO(o)));
 
   /* ---- Resumen: tablas una debajo de la otra ---- */
   const rs=wb.addWorksheet('Resumen',{pageSetup:pagina('portrait'),headerFooter:pie('Resumen')});
@@ -1694,6 +1695,7 @@ function contarTodo(){
 function gradoN(o){ const g=String(o.grado||gradoDeCurso(o.curso)||'').toLowerCase(); if(/jard|trans|pre|kind/.test(g)) return 0; const m=g.match(/\d+/); return m?num(m[0]):-1; }
 function nivelDe(o){ const n=gradoN(o); if(n>=6) return 'Bachillerato'; if(n>=0) return 'Primaria'; return (o.items||[]).some(i=>/chaq_b|polo_bl|bata_az|overol/.test(i.prenda))?'Bachillerato':'Primaria'; }
 function estadoItem(i){ const c=num(i.cant), e=num(i.entregado); if(e>=c) return {k:'E',t:'Entregado'}; if(i.separado) return {k:'S',t:'En bolsa'}; if(e>0) return {k:'P',t:'Faltan '+(c-e)}; return {k:'P',t:'Pendiente'}; }
+const faltaO=o=>(o.items||[]).some(i=>num(i.cant)-num(i.entregado)>0)||!(o.items||[]).length;
 function entregaInfo(o){ const it=o.items||[]; const todo=it.length&&it.every(i=>num(i.entregado)>=num(i.cant)); const fs=it.map(i=>i.fechaEntrega).filter(Boolean).sort(); return {todo,fecha:todo&&fs.length?fs[fs.length-1]:''}; }
 function obsItem(i){ return [i.nota,i.medidas?'Medidas: '+i.medidas:''].filter(Boolean).join(' · '); }
 function libroOrden(list){ return list.slice().sort((a,b)=>{ const ra=!!soloDig(a.recibo), rb=!!soloDig(b.recibo); if(ra!==rb) return ra?-1:1; return (ra?porRecibo(a,b):0)||num(a.num)-num(b.num); }); }
@@ -1761,7 +1763,7 @@ function imprimir(html){ ultimoPrint=html;
 }
 function menuImprimir(){
   openModal(top('¿Qué quiere imprimir?') + `<div class="sh-body">
-    <div class="step lbstep"><div class="step-h"><b>Libro de pedidos</b></div><p class="sub" style="margin:0 0 10px">Como el cuaderno de enero, pero ordenado: por libreta y recibo, separado en Primaria y Bachillerato, una fila por prenda con E/S/P de color, abonos, saldo y observaciones (notas y medidas).</p><div class="g2"><button type="button" class="btn navy wide" data-print="libro">Imprimir libro</button><button type="button" class="btn wide" id="iLibroX">Libro en Excel</button></div></div>
+    <div class="step lbstep"><div class="step-h"><b>Libro de pedidos</b></div><p class="sub" style="margin:0 0 10px">Solo los pedidos a los que les falta algo, por libreta y recibo, separados en Primaria y Bachillerato. Los ya entregados van aparte. El Excel trae todo, cada cosa en su pestaña.</p><div class="g2"><button type="button" class="btn navy wide" data-print="libro">Imprimir por entregar</button><button type="button" class="btn wide" id="iLibroX">Libro en Excel</button></div><button type="button" class="btn sec wide" data-print="libroent" style="margin-top:8px">Ver ya entregados</button></div>
     <div class="step"><div class="step-h"><b>Pedidos</b></div><div class="chips" id="iTipo"><button type="button" class="chip on" data-i="dia">De un día</button><button type="button" class="chip" data-i="entregar">Por entregar</button><button type="button" class="chip" data-i="saldo">Los que deben</button><button type="button" class="chip" data-i="todos">Todos</button><button type="button" class="chip" data-i="lista">Lista de pendientes (resumida)</button></div>
       <div id="iDiaBox"><label for="iDia">Día</label><input type="date" id="iDia" value="${today()}"></div><button type="button" class="btn wide" id="iPed" style="margin-top:12px">Ver pedidos</button></div>
     <div class="step"><div class="step-h"><b>Inventario y producción</b></div><p class="sub" style="margin:0 0 10px">Existencias, apartadas y por hacer, uniforme nuevo y viejo.</p><button type="button" class="btn navy wide" data-print="produccion">Ver inventario</button></div>
@@ -1787,7 +1789,7 @@ document.addEventListener('keydown', e=>{ const m=$('#modal'); if(!m||m.classLis
   m.scrollBy({top:mv,behavior:Math.abs(mv)>1e8?'auto':'smooth'}); e.preventDefault(); });
 document.addEventListener('change', e=>{ if(e.target&&e.target.id==='fCarlos'&&F) F.cuenta=e.target.checked?'Carlos':''; });
 document.querySelector('.nav').addEventListener('click', e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; S.tab=b.dataset.tab; $('#view').innerHTML=''; render(); window.scrollTo(0,0); });
-document.addEventListener('click', e=>{ const pr=e.target.closest('[data-print]'); if(pr){ const k=pr.dataset.print; imprimir(k==='debemos'?htmlDebemos():k==='libro'?htmlLibro(pedidosTodos(),'Libro de pedidos'):k==='bolsas'?htmlBolsas():k==='jardineras'?htmlJardineras():k==='produccion'?htmlInventario():k==='cuentas'?htmlCuentas():k==='cotizaciones'?htmlCotizaciones():htmlPrecios()); return; }
+document.addEventListener('click', e=>{ const pr=e.target.closest('[data-print]'); if(pr){ const k=pr.dataset.print; imprimir(k==='debemos'?htmlDebemos():k==='libro'?htmlLibro(pedidosTodos().filter(faltaO),'Pedidos por entregar'):k==='libroent'?htmlLibro(pedidosTodos().filter(o=>!faltaO(o)),'Pedidos ya entregados'):k==='bolsas'?htmlBolsas():k==='jardineras'?htmlJardineras():k==='produccion'?htmlInventario():k==='cuentas'?htmlCuentas():k==='cotizaciones'?htmlCotizaciones():htmlPrecios()); return; }
   const oc=e.target.closest('.oc[data-id]'); if(oc) detalle(oc.dataset.id); });
 $('#btnPrint').onclick=menuImprimir;
 
