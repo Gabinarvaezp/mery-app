@@ -392,7 +392,7 @@ h1{position:relative;padding-bottom:8px}h1::after{content:"";position:absolute;l
 .chip .cnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:#B0102B;color:#fff;font-size:11.5px;line-height:18px;text-align:center}
 </style>
 <style id="printCss">
-@page{size:letter;margin:12mm}
+@page{size:letter landscape;margin:10mm}
 .pr{font-family:'Barlow',Arial,sans-serif;color:#000;font-size:12px}
 .pr .ph{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #C8102E;padding-bottom:6px;margin-bottom:10px}
 .pr .ph .a{font:800 22px/1 'Barlow Condensed',Arial,sans-serif;color:#C8102E}
@@ -1482,7 +1482,7 @@ async function libroExcel(){
     ws.mergeCells(2,1,2,n); const b=ws.getCell(2,1); b.value=sub; b.font={size:10,color:{argb:'FF5A5E66'}}; }
   function encab(ws,row,cols,c0){ c0=c0||1; const h=ws.getRow(row); cols.forEach((x,i)=>{ const c=h.getCell(c0+i); c.value=x[0]; c.font={bold:true,color:{argb:'FFFFFFFF'},size:10}; fillC(c,NAVY); c.alignment={vertical:'middle',horizontal:'center',wrapText:true}; grid(c); }); h.height=26; caja(ws,row,c0,row,c0+cols.length-1); }
   function seccion(ws,row,n,t,c0){ c0=c0||1; ws.mergeCells(row,c0,row,c0+n-1); const c=ws.getCell(row,c0); c.value=t; c.font={bold:true,size:13,color:{argb:NAVY}}; c.border={bottom:{style:'medium',color:{argb:NAVY}}}; ws.getRow(row).height=22; }
-  const pagina=(o)=>({paperSize:1,orientation:o||'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.3,right:.3,top:.4,bottom:.5,header:.2,footer:.2}});
+  const pagina=(o)=>({paperSize:1,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.3,right:.3,top:.4,bottom:.5,header:.2,footer:.2}});
   const pie=n=>({oddFooter:'&LUniformes Mery Calderón · '+n+'&RPágina &P de &N'});
 
   /* ---- Libro: Primaria y Bachillerato ---- */
@@ -1939,11 +1939,28 @@ function htmlCotizaciones(){
 }
 
 let ultimoPrint='';
-function imprimir(html){ ultimoPrint=html;
-  openModal(top('Imprimir') + `<div class="sh-body"><p class="sub" style="margin:0 0 12px">Hoja carta. Descargue el archivo y ábralo: sale directo el cuadro para imprimir o guardar como PDF.</p>
-    ${downloads?'<button type="button" class="btn wide" id="goDown">Descargar para imprimir</button>':'<div class="note">La descarga no está disponible en esta vista.</div>'}
+function imprimir(html){ html=String(html).replace(/size:\s*letter(\s+(portrait|landscape))?/g,'size:letter landscape'); if(!/@page/.test(html)) html='<style>@page{size:letter landscape;margin:9mm}</style>'+html; ultimoPrint=html;
+  openModal(top('Imprimir') + `<div class="sh-body"><p class="sub" style="margin:0 0 12px">Hoja carta. Descargue el PDF y mándelo a imprimir.</p>
+    ${downloads?'<button type="button" class="btn wide" id="goPdf">Descargar PDF</button><button type="button" class="btn sec wide" id="goDown" style="margin-top:8px">Abrir para imprimir directo</button>':'<div class="note">La descarga no está disponible en esta vista.</div>'}
     <div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px;max-height:56vh;overflow:auto">${html}</div></div>`, 'print');
   if($('#goDown')) $('#goDown').onclick=()=>{ const doc=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Uniformes Mery Calderón</title><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet"><style>body{margin:0;padding:16px}${$('#printCss').textContent}@media print{body{padding:0}}</style></head><body>${ultimoPrint}<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>`; descargar('uniformes-'+today()+'.html', doc); };
+  if($('#goPdf')) $('#goPdf').onclick=()=>descargarPdf(ultimoPrint);
+}
+function cargarPdf(){ if(window.html2pdf) return Promise.resolve(); return new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'; s.onload=()=>ok(); s.onerror=()=>ko(new Error('pdf')); document.head.appendChild(s); }); }
+async function descargarPdf(html){
+  const b=$('#goPdf'); if(b){ b.disabled=true; b.textContent='Preparando PDF…'; }
+  try{ await cargarPdf(); }catch(e){ toast('No se pudo preparar el PDF. Revise la conexión.'); if(b){ b.disabled=false; b.textContent='Descargar PDF'; } return; }
+  const horiz=true;
+  const t=(html.match(/Centro Don Bosco · ([^<]+)</)||[])[1]||'Hoja';
+  const nombre=(t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'')||'Hoja')+'-'+today()+'.pdf';
+  const wrap=document.createElement('div'); wrap.style.cssText='position:fixed;left:-12000px;top:0;width:0;height:0;overflow:hidden';
+  const box=document.createElement('div'); box.style.cssText='background:#fff;width:'+(horiz?985:740)+'px;padding:0;box-sizing:border-box';
+  box.innerHTML=html.replace(/<style>@page[^<]*<\/style>/g,''); wrap.appendChild(box); document.body.appendChild(wrap);
+  try{ if(document.fonts&&document.fonts.ready) await document.fonts.ready;
+    const blob=await html2pdf().set({margin:[8,8,10,8],filename:nombre,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true},jsPDF:{unit:'mm',format:'letter',orientation:horiz?'landscape':'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.pb','.pblk','h4']}}).from(box).outputPdf('blob');
+    await descargar(nombre, blob); toast('PDF listo');
+  }catch(e){ toast('No se pudo hacer el PDF.'); }
+  wrap.remove(); if(b){ b.disabled=false; b.textContent='Descargar PDF'; }
 }
 function menuImprimir(){
   openModal(top('¿Qué quiere imprimir?') + `<div class="sh-body">
