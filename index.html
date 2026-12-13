@@ -80,6 +80,7 @@ label,.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margi
 .empty b{display:block;color:var(--navy);font-size:17px;margin-bottom:4px}
 .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
 .chkc{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;font-weight:600;color:var(--ink)}.chkc input{width:18px;height:18px;accent-color:var(--navy)}.ctac{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:#EEF1F8;color:var(--navy);margin-left:4px}
+.addp{margin-top:10px}.addp>summary{cursor:pointer;font-weight:700;color:var(--navy);padding:10px 0;list-style:none}.addp>summary::before{content:'+ '}.addp[open]>summary::before{content:'− '}
 .est-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:22px 0 10px}.est-h h2{margin:0}.est-h span{font-size:13px;color:var(--muted)}
 .vbars{display:flex;align-items:flex-end;gap:6px;height:170px;overflow-x:auto;padding:22px 2px 0;scroll-snap-type:x proximity}
 .vbar{flex:1 0 34px;max-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;scroll-snap-align:end}
@@ -683,22 +684,23 @@ function formPedido(){
   openModal(top(D._borrador?'Revisar recibo '+(rpos+1)+' de '+rl.length:(F.nuevo?'Nuevo pedido':'Editar pedido')+' #'+esc(D.num)) + `<div class="sh-body">
     ${(D.foto||D.fotoD||fotoUrl(D))?`<div class="revfoto" id="fFoto" title="Toque para agrandar">${imgTag(D,'')}<span class="zoom">Toque para agrandar</span></div>`:''}
     ${D._borrador?`<div id="fChecks"></div>`:''}${D._dudas&&!D._borrador?`<div class="note" style="color:var(--warn)">${esc(D._dudas)}</div>`:''}
-    <div class="step"><div class="step-h"><span class="n">1</span><b>Cliente</b></div>
+    ${(()=>{ const rev=!!D._borrador&&(D.items||[]).length; const sCli=`<div class="step"><div class="step-h"><span class="n">${rev?2:1}</span><b>Cliente</b></div>
       <div class="g2" style="margin-bottom:12px"><div style="display:grid;grid-template-columns:76px 1fr;gap:8px"><div><label for="fLib">Libreta</label><input id="fLib" inputmode="numeric" value="${esc(D.libreta||'')}" placeholder="N°"></div><div><label for="fRecibo">N° de recibo</label><input id="fRecibo" inputmode="numeric" value="${esc(D.recibo||'')}" placeholder="Del talonario"></div></div><div><label for="fVend">Vendedor</label><input id="fVend" value="${esc(D.vendedor||'')}" autocomplete="off" placeholder="Quién atendió"></div></div>
       <div class="g2"><div><label for="fCliente">Nombre</label><input id="fCliente" value="${esc(D.cliente)}" autocomplete="off" placeholder="Nombre del acudiente o estudiante"></div>
       <div><label for="fCurso">Curso</label><input id="fCurso" inputmode="numeric" value="${esc(D.curso||'')}" placeholder="Ej: 601"></div></div>
       <div class="g2" style="margin-top:12px"><div><label for="fTel">Celular 1 (WhatsApp)</label><input id="fTel" inputmode="tel" value="${esc(D.telefono)}" placeholder="300 000 0000"></div>
       <div><label for="fTel2">Celular 2</label><input id="fTel2" inputmode="tel" value="${esc(D.telefono2||'')}" placeholder="Opcional"></div></div>
-      <div class="g2" style="margin-top:12px"><div><label for="fDir">Dirección</label><input id="fDir" value="${esc(D.direccion||'')}" autocomplete="off" placeholder="Opcional"></div>
-      <div><label for="fHer">Recibos de hermanos</label><input id="fHer" inputmode="numeric" value="${esc((D.hermanos||[]).join(', '))}" placeholder="Ej: 0203"></div></div>
+      <div style="margin-top:12px"><label for="fHer">Recibos de hermanos</label><input id="fHer" inputmode="numeric" value="${esc((D.hermanos||[]).join(', '))}" placeholder="Ej: 0203"></div>
       <div style="margin-top:12px"><span class="lbl">Grado</span><div class="grades" id="fGrados">${GRADOS.map(g=>`<button type="button" class="chip ${D.grado===g?'on':''}" data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div></div>
-    </div>
-    <div class="step"><div class="step-h"><span class="n">2</span><b>Prendas</b></div>
+    </div>`;
+    const sPre=`<div class="step"><div class="step-h"><span class="n">${rev?1:2}</span><b>Prendas</b></div>
+      ${rev?'<div class="cart" id="fCart"></div><details class="addp"><summary>Agregar otra prenda</summary>':''}
       <div class="seg" id="fGrupos">${['kits','diario','deporte','taller'].concat(S.catalogo.some(p=>p.grupo==='otro'&&p.linea!=='viejo')?['otro']:[]).concat(S.catalogo.some(p=>p.linea==='viejo')?['viejo']:[]).map(g=>`<button type="button" data-gr="${g}">${g==='kits'?'Completos':g==='viejo'?'Uniforme viejo':GRUPOS[g]}</button>`).join('')}</div>
       <div class="tiles" id="fTiles"></div>
       <div id="fPicker"></div>
-      <div class="cart" id="fCart"></div>
-    </div>
+      ${rev?'</details>':'<div class="cart" id="fCart"></div>'}
+    </div>`;
+    return rev?sPre+sCli:sCli+sPre; })()}
     <div class="step"><div class="step-h"><span class="n">3</span><b>Pago</b></div>
       ${F.nuevo?`<div class="seg" id="fPago"><button type="button" data-p="no">Sin abono</button><button type="button" data-p="abono">Abonó</button><button type="button" data-p="todo">Pagó todo</button></div>
       <div id="fAbonoBox" class="g2" style="margin-bottom:12px"></div>`:''}
@@ -713,7 +715,7 @@ function formPedido(){
   if($('#fFoto')) $('#fFoto').onclick=()=>$('#fFoto').classList.toggle('big');
   const sigRev=()=>{ const l=revisionLista(); if(!l.length){ toast('Revisión terminada'); return; } const i=Math.max(0,rpos); const nx=l[i]||l[0]; revisarBorrador(nx.id); };
   if($('#fSkip')) $('#fSkip').onclick=()=>{ const l=revisionLista(); const nx=l[(rpos+1)%l.length]; closeModal(); revisarBorrador(nx.id); };
-  const leer=()=>{ D.recibo=$('#fRecibo').value.trim(); D.cliente=$('#fCliente').value.trim(); D.recibo=(($('#fRecibo')||{value:D.recibo||''}).value||'').trim()||D.recibo; D.libreta=(($('#fLib')||{value:''}).value||'').trim()||libretaDe(D.recibo); D.telefono=$('#fTel').value.trim(); D.telefono2=($('#fTel2')||{value:''}).value.trim(); D.curso=($('#fCurso')||{value:''}).value.trim(); D.hermanos=String(($('#fHer')||{value:''}).value).split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean); D.direccion=($('#fDir')||{value:''}).value.trim(); D.vendedor=($('#fVend')||{value:''}).value.trim(); D.fecha=$('#fFecha').value||today(); D.descuento=num($('#fDesc').value); D.notas=$('#fNotas').value.trim(); if($('#fAbono')) F.abono=num($('#fAbono').value); };
+  const leer=()=>{ D.recibo=$('#fRecibo').value.trim(); D.cliente=$('#fCliente').value.trim(); D.recibo=(($('#fRecibo')||{value:D.recibo||''}).value||'').trim()||D.recibo; D.libreta=(($('#fLib')||{value:''}).value||'').trim()||libretaDe(D.recibo); D.telefono=$('#fTel').value.trim(); D.telefono2=($('#fTel2')||{value:''}).value.trim(); D.curso=($('#fCurso')||{value:''}).value.trim(); D.hermanos=String(($('#fHer')||{value:''}).value).split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean); D.direccion=$('#fDir')?$('#fDir').value.trim():(D.direccion||''); D.vendedor=($('#fVend')||{value:''}).value.trim(); D.fecha=$('#fFecha').value||today(); D.descuento=num($('#fDesc').value); D.notas=$('#fNotas').value.trim(); if($('#fAbono')) F.abono=num($('#fAbono').value); };
   const grupos=()=>{ document.querySelectorAll('#fGrupos button').forEach(b=>b.classList.toggle('on',b.dataset.gr===F.grupo));
     if(F.grupo==='kits'){ $('#fTiles').innerHTML=KITS.map(k=>`<button type="button" class="tile ${F.sel==='kit:'+k.id?'on':''}" data-p="kit:${k.id}">${icon(iconoDe(k.piezas[0]))}<span>${esc(k.nombre)}</span></button>`).join(''); return; }
     $('#fTiles').innerHTML=S.catalogo.filter(p=>F.grupo==='viejo'?p.linea==='viejo':(p.grupo===F.grupo&&p.linea!=='viejo')).map(p=>`<button type="button" class="tile ${F.sel===p.id?'on':''}" data-p="${esc(p.id)}">${icon(p.icono)}<span>${esc(p.nombre)}</span></button>`).join(''); };
