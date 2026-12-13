@@ -85,7 +85,7 @@ label,.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margi
 .vbars{display:flex;align-items:flex-end;gap:6px;height:170px;overflow-x:auto;padding:22px 2px 0;scroll-snap-type:x proximity}
 .vbar{flex:1 0 34px;max-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;scroll-snap-align:end}
 .vbar i{display:block;width:100%;background:var(--navy);border-radius:6px 6px 2px 2px;min-height:3px;position:relative}
-.vbar.top i{background:var(--red)}
+.vbar.top i{background:var(--red)}.vbar.cero small{opacity:.55}.est-t tr.z td{color:var(--muted)}.est-t td b{font-variant-numeric:tabular-nums}
 .vbar i b{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font:700 11px/1 'Barlow Condensed',sans-serif;color:var(--ink);white-space:nowrap}
 .vbar small{margin-top:6px;font-size:11px;color:var(--muted);text-align:center;line-height:1.15}.vbar small em{display:block;font-style:normal;font-weight:700;color:var(--ink)}
 .hbars{display:grid;gap:9px}.hbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14px}.hbar .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hbar .q{font-variant-numeric:tabular-nums;color:var(--muted)}.hbar .q b{color:var(--ink)}
@@ -348,6 +348,15 @@ h1{position:relative;padding-bottom:8px}h1::after{content:"";position:absolute;l
 .oc .plist{grid-column:1/-1;display:flex;flex-direction:column;gap:3px;margin-top:2px}
 .rsp{font-size:14px}.rsp th,.rsp td{padding:8px 6px}.rsp th{font-size:11.5px;white-space:nowrap}
 .rsp td.ok{color:var(--ok);font-weight:700}.rsp td.sp{color:#7A5200;font-weight:700}.rsp td.bd{color:var(--bad);font-weight:800}
+.bol{background:#fff;border:1px solid var(--line);border-left:5px solid var(--bad);border-radius:14px;padding:12px 14px;margin-bottom:10px}.bol.lista{border-left-color:#E3B341}
+.bol-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.bol-h small{display:block;font-size:12px;font-weight:700;color:var(--navy)}.bol-h b{display:block;font-size:16px}.bol-h span{font-size:13px;color:var(--muted)}.bol-r{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.bol-l{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.bol-i{display:grid;grid-template-columns:26px 22px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;width:100%;background:#FBFBFD;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;color:var(--ink);cursor:pointer}
+.bol-i:disabled{cursor:default;opacity:.85}.bol-i .ck{width:22px;height:22px;border:2px solid #B9C2D6;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#7A5200}
+.bol-i.s{background:#FFF8E1;border-color:#E3B341}.bol-i.s .ck{border-color:#E3B341;background:#FFE9A8}.bol-i .q{font-weight:800;color:var(--navy);text-align:right}.bol-i .n b{color:var(--navy)}.bol-i .n em{display:block;font-style:normal;font-size:12.5px;font-weight:700;color:#7A5200}.bol-i .n em.m{color:var(--navy)}
+.bol-i .st{font:700 11.5px/1 'Barlow',sans-serif;padding:4px 8px;border-radius:99px;background:var(--bad-bg);color:var(--bad)}.bol-i.s .st{background:#FFF1CC;color:#7A5200}
+.bol-a{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}.bol-nota{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.deb tr.g td{border-top:2px solid var(--line);padding-top:10px;padding-bottom:2px}.deb td.dn{font-weight:800;color:var(--navy);border-bottom:0}.deb td.dt{padding-left:14px}.deb td.s{color:#7A5200;font-weight:700}.deb td.h{color:var(--bad);font-weight:800}
 .pli{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;color:#24272C;padding:3px 0}
 .pli .q{font-weight:800;text-align:right;color:var(--navy)}.pli .n b{color:var(--navy)}
 .pli .st{font:700 11.5px/1 'Barlow',sans-serif;padding:4px 8px;border-radius:99px;white-space:nowrap}
@@ -391,6 +400,10 @@ h1{position:relative;padding-bottom:8px}h1::after{content:"";position:absolute;l
 .pr .lb tbody.lb-o{break-inside:avoid;page-break-inside:avoid}.pr .lb tbody.lb-o.alt td{background:#F3F5FA}.pr .lb tbody.lb-o tr:first-child td{border-top:2px solid #14254A}
 .pr .lb td.deb{color:#C8102E}.pr .lb-s{font:800 14px 'Barlow Condensed',Arial,sans-serif;color:#14254A;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.05em}
 .pr .lb-e{display:inline-block;min-width:16px;text-align:center;font-weight:900;border-radius:3px;padding:1px 3px;border:1px solid #000}.pr .lb-e.E{background:#D7F0DF;border-color:#1E7B45;color:#1E7B45}.pr .lb-e.P{background:#FBE0E5;border-color:#C8102E;color:#C8102E}.pr .lb-e.S{background:#FFF1CC;border-color:#B8860B;color:#7A5200}
+.pr .lb-f{display:flex;flex-direction:column;gap:3px;margin-top:5px;font-size:9px;color:#333}.pr .lb-f .ln{display:inline-block;width:62px;border-bottom:1px solid #000;height:9px;vertical-align:bottom}.pr .lb-f .bx{display:inline-block;width:9px;height:9px;border:1.2px solid #000;vertical-align:middle;margin-right:2px}.pr .lb-f .ok{color:#1E7B45}
+.pr .bg{columns:2;column-gap:10px}.pr .bg-l{column-span:all;font:800 13px 'Barlow Condensed',Arial,sans-serif;color:#14254A;text-transform:uppercase;margin:8px 0 4px;border-bottom:1.5px solid #14254A}
+.pr .bgc{break-inside:avoid;page-break-inside:avoid;border:1.5px solid #000;border-radius:4px;padding:6px 8px;margin-bottom:8px}.pr .bgc-h{font-size:12px;border-bottom:1px solid #999;padding-bottom:3px;margin-bottom:3px}.pr .bgc-h span{display:block;font-size:10px}
+.pr .bgc table td{border-bottom:1px dotted #999;padding:3px 3px;font-size:11px}.pr .bgc .box{width:12px;height:12px;font-size:10px;line-height:11px;text-align:center}.pr .bgc-f{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:10.5px;margin-top:5px}.pr .bgc-f .blank{width:56px}
 .pr .lb-ley{font-size:10px;margin:0 0 6px}.pr .sum small{display:block;font-size:10px;font-weight:600}
 .pr table.mx th,.pr table.mx td{text-align:center;font-size:10.5px;padding:5px 3px}.pr table.mx td:first-child,.pr table.mx th:first-child{text-align:left}.pr table.mx tbody tr:nth-child(odd){background:#F2F2F2}.pr table.mx th.gh{background:#14254A;color:#fff;border:1px solid #fff}
 </style>
@@ -400,6 +413,7 @@ h1{position:relative;padding-bottom:8px}h1::after{content:"";position:absolute;l
   <div class="brand"><div class="mark" aria-hidden="true"><img src="data:image/png;base64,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" alt=""></div><div><b>Uniformes Mery Calderón</b><span>Centro Don Bosco · Pedidos</span></div></div>
   <nav class="nav" aria-label="Secciones">
     <button type="button" data-tab="pedidos" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l1 2h3v15H5V6h3z"/><path d="M9 11h6M9 15h4"/></svg>Pedidos</button>
+    <button type="button" data-tab="bolsas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 13H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Bolsas</button>
     <button type="button" data-tab="produccion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l12 0M8 3v5l-4 13h16L16 8V3"/><path d="M7 15h10"/></svg>Inventario</button>
     <button type="button" data-tab="cuentas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>Cuentas</button>
     <button type="button" data-tab="precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>Precios</button>
@@ -495,6 +509,15 @@ function pendientesTexto(o){
 function claveRecibo(lib,rec){ return [num(soloDig(lib))||999, num(soloDig(rec))||999999]; }
 function porRecibo(a,b){ const x=claveRecibo(libretaDe(a.recibo)||a.libreta,a.recibo), y=claveRecibo(libretaDe(b.recibo)||b.libreta,b.recibo); return x[0]-y[0]||x[1]-y[1]; }
 function ordenBorr(a,b){ const ra=soloDig((a.datos||{}).recibo), rb=soloDig((b.datos||{}).recibo); if(ra&&rb){ const x=claveRecibo(libretaDe(ra)||a.libreta,ra), y=claveRecibo(libretaDe(rb)||b.libreta,rb); return x[0]-y[0]||x[1]-y[1]; } if(ra) return -1; if(rb) return 1; return String(a.creado).localeCompare(String(b.creado)); }
+const _pbCache=new Map();
+function pedidoDeBorrador(b){ const key=b.id+'|'+(b.updatedAt||b.version||'')+'|'+JSON.stringify(b.datos||{}).length; const c0=_pbCache.get(b.id); if(c0&&c0.key===key) return c0.o;
+  const D={id:'b:'+b.id,num:0,items:[],pagos:[],fecha:'',recoger:{}}, F={}; try{ aplicarBorrador(b,D,F); }catch(e){ return null; }
+  const c=calc(D); const ab=F.pago==='todo'?c.total:F.pago==='abono'?num(F.abono):0; if(ab>0) pushPagos(D.pagos,D.fecha||'',ab,F);
+  ['_borrador','_bid','_dudas','_inseguro'].forEach(k=>delete D[k]); D._borr=b.id; _pbCache.set(b.id,{key,o:D}); return D; }
+function pedidosTodos(){ const saved=[...S.pedidos.values()]; const vistos=new Set(saved.map(o=>soloDig(o.recibo)).filter(Boolean)); const out=saved.slice();
+  [...S.borradores.values()].filter(b=>b.estado==='leido'&&b.datos).sort(ordenBorr).forEach(b=>{ const o=pedidoDeBorrador(b); if(!o) return; const r=soloDig(o.recibo); if(r&&vistos.has(r)) return; if(r) vistos.add(r); out.push(o); });
+  return out; }
+function nSinRevisar(){ return pedidosTodos().filter(o=>o._borr).length; }
 function ordenados(){ return [...S.pedidos.values()].sort((a,b)=>{ const r=-porRecibo(a,b); return (soloDig(a.recibo)&&soloDig(b.recibo)&&r)?r:num(b.num)-num(a.num); }); }
 function siguienteNum(){ let m=0; S.pedidos.forEach(p=>{ m=Math.max(m,num(p.num)); }); return m+1; }
 
@@ -522,7 +545,7 @@ function guardarCatalogo(){
 function produccionData(){
   const rows = {};
   const key=(p,t)=>p+'|'+t;
-  S.pedidos.forEach(o=>(o.items||[]).forEach(i=>{ const pend=num(i.cant)-num(i.entregado); if(pend<=0) return; const k=key(i.prenda,i.talla); rows[k]=rows[k]||{prenda:i.prenda,nombre:i.nombre,talla:i.talla,pend:0}; rows[k].pend+=pend; }));
+  pedidosTodos().forEach(o=>(o.items||[]).forEach(i=>{ const pend=num(i.cant)-num(i.entregado); if(pend<=0) return; const k=key(i.prenda,i.talla); rows[k]=rows[k]||{prenda:i.prenda,nombre:i.nombre,talla:i.talla,pend:0}; rows[k].pend+=pend; }));
   Object.entries(S.stock).forEach(([k,n])=>{ if(num(n)>0 && !rows[k]){ const [p,t]=k.split('|'); const pr=prenda(p); rows[k]={prenda:p,nombre:pr?pr.nombre:p,talla:t,pend:0}; } });
   const byP = {};
   Object.entries(rows).forEach(([k,r])=>{ r.key=k; r.hechas=num(S.stock[k]); r.hacer=Math.max(0,r.pend-r.hechas); (byP[r.prenda]=byP[r.prenda]||{nombre:r.nombre,rows:[]}).rows.push(r); });
@@ -563,7 +586,7 @@ function guardarCatalogo(){ if(gasURL&&!db){ gasPush({op:'put',k:'catalogo',v:cl
 /* ---------- Vistas ---------- */
 function render(){
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on', b.dataset.tab===S.tab));
-  if(S.tab==='cotizar') S.tab='pedidos'; if(S.tab==='pedidos') viewPedidos(); else if(S.tab==='produccion') viewInventario(); else if(S.tab==='cuentas') viewCuentas(); else viewPrecios();
+  if(S.tab==='cotizar') S.tab='pedidos'; if(S.tab==='bolsas') viewBolsas(); else if(S.tab==='pedidos') viewPedidos(); else if(S.tab==='produccion') viewInventario(); else if(S.tab==='cuentas') viewCuentas(); else viewPrecios();
   if(S.modalKind==='detalle') detalle(S.modalId, true);
 }
 function viewPedidos(){
@@ -645,28 +668,36 @@ function viewProduccion(){
 function estadisticas(desde, hasta){
   const inR=f=>f&&f>=desde&&f<=hasta;
   const dias={}, prendas={}, grados={}; let n=0, vendido=0, unid=0, sinFecha=0;
-  S.pedidos.forEach(o=>{ if(!o.fecha){ sinFecha++; return; } if(!inR(o.fecha)) return; const c=calc(o); n++; vendido+=c.total; unid+=c.unidades;
+  const lib={}, med={}; let nb=0;
+  pedidosTodos().forEach(o=>{ if(!o.fecha){ sinFecha++; return; } if(!inR(o.fecha)) return; const c=calc(o); n++; if(o._borr) nb++; vendido+=c.total; unid+=c.unidades;
+    const lb=String(o.libreta||libretaDe(o.recibo)||'?'); const ll=lib[lb]=lib[lb]||{v:0,n:0}; ll.v+=c.total; ll.n++; (o.pagos||[]).forEach(p=>{ const m=(p.medio||'Efectivo')+(p.cuenta?' · '+p.cuenta:''); med[m]=(med[m]||0)+num(p.valor); });
     const d=dias[o.fecha]=dias[o.fecha]||{v:0,n:0,u:0}; d.v+=c.total; d.n++; d.u+=c.unidades;
     const g=o.grado||'Sin grado'; const gg=grados[g]=grados[g]||{v:0,n:0}; gg.v+=c.total; gg.n++;
     (o.items||[]).forEach(i=>{ const pr=prenda(i.prenda); const k=pr?pr.nombre:(i.nombre||'Otra'); const x=prendas[k]=prendas[k]||{u:0,v:0}; x.u+=num(i.cant); x.v+=num(i.cant)*num(i.precio); }); });
-  return {n,vendido,unid,sinFecha,dias:Object.entries(dias).sort((a,b)=>a[0].localeCompare(b[0])),prendas:Object.entries(prendas).sort((a,b)=>b[1].u-a[1].u),grados:Object.entries(grados).sort((a,b)=>b[1].v-a[1].v)};
+  const ks=Object.keys(dias).sort(); for(let j=1;j<ks.length;j++){ const a=new Date(ks[j-1]+'T12:00:00'), z=new Date(ks[j]+'T12:00:00'); const gap=Math.round((z-a)/864e5); if(gap>1&&gap<=4){ for(let d=new Date(a.getTime()+864e5); d<z; d.setDate(d.getDate()+1)){ const k=d.toISOString().slice(0,10); if(!dias[k]) dias[k]={v:0,n:0,u:0}; } } }
+  return {n,nb,lib:Object.entries(lib).sort((a,b)=>num(a[0])-num(b[0])),med:Object.entries(med).sort((a,b)=>b[1]-a[1]),vendido,unid,sinFecha,dias:Object.entries(dias).sort((a,b)=>a[0].localeCompare(b[0])),prendas:Object.entries(prendas).sort((a,b)=>b[1].u-a[1].u),grados:Object.entries(grados).sort((a,b)=>b[1].v-a[1].v)};
 }
 const DSEM=['dom','lun','mar','mié','jue','vie','sáb'];
 const corto=v=>v>=1e6?(Math.round(v/1e5)/10).toLocaleString('es-CO')+'M':Math.round(v/1000).toLocaleString('es-CO')+'k';
-function estadisticasHtml(desde, hasta){
-  const e=estadisticas(desde,hasta);
-  if(!e.n) return `<div class="est-h"><h2>Estadísticas</h2></div><div class="panel"><div class="empty">Todavía no hay ventas en estas fechas.</div></div>`;
-  const maxD=Math.max(...e.dias.map(([,d])=>d.v),1); const mejor=e.dias.reduce((a,b)=>b[1].v>a[1].v?b:a);
+function estadisticasHtml(){
+  const e=estadisticas('2000-01-01','2100-12-31');
+  if(!e.n) return `<div class="est-h"><h2>Estadísticas</h2></div><div class="panel"><div class="empty">Todavía no hay recibos leídos con fecha.</div></div>`;
+  const conV=e.dias.filter(([,d])=>d.n); const maxD=Math.max(...e.dias.map(([,d])=>d.v),1); const mejor=conV.reduce((a,b)=>b[1].v>a[1].v?b:a);
   const fd=f=>{ const x=new Date(f+'T12:00:00'); return `<em>${x.getDate()}/${x.getMonth()+1}</em>${DSEM[x.getDay()]}`; };
-  const bars=e.dias.map(([f,d])=>`<div class="vbar ${f===mejor[0]?'top':''}" title="${esc(fdate(f))}: ${money(d.v)} · ${d.n} pedido(s)"><i style="height:${Math.max(2,Math.round(d.v/maxD*100))}%"><b>${corto(d.v)}</b></i><small>${fd(f)}</small></div>`).join('');
-  const maxP=Math.max(...e.prendas.map(([,x])=>x.u),1), maxG=Math.max(...e.grados.map(([,x])=>x.v),1);
-  const hb=(rows,val,max,q)=>rows.map(([k,x])=>`<div class="hbar"><span class="n">${esc(k)}</span><span class="q">${q(x)}</span><span class="tr"><i style="width:${Math.max(2,Math.round(val(x)/max*100))}%"></i></span></div>`).join('');
-  return `<div class="est-h"><h2>Estadísticas</h2><span>${e.dias.length} día(s) con ventas</span></div>
-    <div class="stats"><div class="stat"><div class="l">Vendido</div><div class="v">${money(e.vendido)}</div></div><div class="stat"><div class="l">Pedidos</div><div class="v">${e.n}</div></div><div class="stat"><div class="l">Promedio por pedido</div><div class="v">${money(Math.round(e.vendido/e.n))}</div></div><div class="stat"><div class="l">Prendas</div><div class="v">${e.unid}</div></div></div>
-    <div class="panel"><h3>Ventas por día</h3><p class="sub" style="margin:2px 0 0">El mejor día fue el <b>${esc(fdate(mejor[0]))}</b>: ${money(mejor[1].v)} en ${mejor[1].n} pedido(s).</p><div class="vbars">${bars}</div></div>
-    <div class="est2"><div class="panel"><h3>Lo que más se vende</h3><div class="hbars">${hb(e.prendas.slice(0,10),x=>x.u,maxP,x=>`<b>${x.u}</b> und · ${money(x.v)}`)}</div></div>
-    <div class="panel"><h3>Ventas por grado</h3><div class="hbars">${hb(e.grados.slice(0,14),x=>x.v,maxG,x=>`<b>${money(x.v)}</b> · ${x.n}`)}</div></div></div>
-    ${e.sinFecha?`<p class="sub">${e.sinFecha} pedido(s) sin fecha no entran en estas cuentas.</p>`:''}`;
+  const bars=e.dias.map(([f,d])=>`<div class="vbar ${f===mejor[0]?'top':''} ${d.n?'':'cero'}" title="${esc(fdate(f))}: ${money(d.v)} · ${d.n} pedido(s)"><i style="height:${d.n?Math.max(3,Math.round(d.v/maxD*100)):0}%"><b>${d.n?corto(d.v):'0'}</b></i><small>${fd(f)}</small></div>`).join('');
+  const maxP=Math.max(...e.prendas.map(([,x])=>x.u),1), maxG=Math.max(...e.grados.map(([,x])=>x.v),1), maxL=Math.max(...e.lib.map(([,x])=>x.v),1), maxM=Math.max(...e.med.map(([,v])=>v),1);
+  const hb=(rows,val,max,q,lab)=>rows.map(([k,x])=>`<div class="hbar"><span class="n">${esc(lab?lab(k):k)}</span><span class="q">${q(x)}</span><span class="tr"><i style="width:${Math.max(2,Math.round(val(x)/max*100))}%"></i></span></div>`).join('');
+  const tabla=e.dias.map(([f,d])=>`<tr class="${d.n?'':'z'}"><td style="white-space:nowrap">${esc(DSEM[new Date(f+'T12:00:00').getDay()])} ${esc(fdate(f).slice(0,5))}</td><td class="r">${d.n||'—'}</td><td class="r">${d.u||'—'}</td><td class="r"><b>${d.n?money(d.v):'—'}</b></td></tr>`).join('');
+  return `<div class="est-h"><h2>Estadísticas</h2><span>Todas las fechas de los recibos</span></div>
+    ${e.nb?`<p class="note" style="margin:0 0 10px">Incluye <b>${e.nb}</b> recibo(s) que ya se leyeron pero todavía no se han revisado. Los valores pueden cambiar un poco al revisarlos.</p>`:''}
+    <div class="stats"><div class="stat"><div class="l">Vendido</div><div class="v">${money(e.vendido)}</div></div><div class="stat"><div class="l">Pedidos</div><div class="v">${e.n}</div></div><div class="stat"><div class="l">Promedio por pedido</div><div class="v">${money(Math.round(e.vendido/e.n))}</div></div><div class="stat"><div class="l">Prendas vendidas</div><div class="v">${e.unid}</div></div></div>
+    <div class="panel"><h3>Ventas por día</h3><p class="sub" style="margin:2px 0 0">El mejor día fue el <b>${esc(DSEM[new Date(mejor[0]+'T12:00:00').getDay()])} ${esc(fdate(mejor[0]))}</b>: ${money(mejor[1].v)} en ${mejor[1].n} pedido(s).</p><div class="vbars">${bars}</div>
+      <div class="scroll" style="margin-top:10px"><table class="t est-t"><thead><tr><th>Día</th><th class="r">Pedidos</th><th class="r">Prendas</th><th class="r">Vendido</th></tr></thead><tbody>${tabla}</tbody></table></div></div>
+    <div class="est2"><div class="panel"><h3>Lo que más se vende</h3><div class="hbars">${hb(e.prendas.slice(0,12),x=>x.u,maxP,x=>`<b>${x.u}</b> und · ${money(x.v)}`)}</div></div>
+    <div class="panel"><h3>Ventas por grado</h3><div class="hbars">${hb(e.grados.slice(0,14),x=>x.v,maxG,x=>`<b>${money(x.v)}</b> · ${x.n} ped.`)}</div></div>
+    <div class="panel"><h3>Ventas por libreta</h3><div class="hbars">${hb(e.lib,x=>x.v,maxL,x=>`<b>${money(x.v)}</b> · ${x.n} ped.`,k=>'Libreta '+k)}</div></div>
+    ${e.med.length?`<div class="panel"><h3>Plata recibida por medio</h3><div class="hbars">${hb(e.med,v=>v,maxM,v=>`<b>${money(v)}</b>`)}</div></div>`:''}</div>
+    ${e.sinFecha?`<p class="sub">${e.sinFecha} recibo(s) sin fecha no entran en las ventas por día.</p>`:''}`;
 }
 function viewCuentas(){
   const d=cuentasData(S.desde,S.hasta);
@@ -676,7 +707,7 @@ function viewCuentas(){
     <div class="stats"><div class="stat efe"><div class="l">Efectivo</div><div class="v">${money(d.ef)}</div></div><div class="stat neq"><div class="l">Nequi</div><div class="v">${money(d.nq)}</div></div><div class="stat dav"><div class="l">Daviplata</div><div class="v">${money(d.dv)}</div></div>${d.ll?`<div class="stat lla"><div class="l">Llave</div><div class="v">${money(d.ll)}</div></div>`:''}<div class="stat"><div class="l">Total recibido</div><div class="v">${money(d.ef+d.nq+d.dv+d.ll)}</div></div>${d.carlos?`<div class="stat"><div class="l">En cuenta de Carlos</div><div class="v">${money(d.carlos)}</div></div><div class="stat"><div class="l">En cuentas de Mery</div><div class="v">${money(d.nq+d.dv+d.ll-d.carlos)}</div></div>`:''}<div class="stat red"><div class="l">Le deben (todo)</div><div class="v">${money(d.porCobrar)}</div></div></div>
     <p class="sub" style="margin:0 0 14px">${d.nPed} pedido(s) anotados en estas fechas por ${money(d.ventas)}${d.desc?' · descuentos '+money(d.desc):''}.</p>
     <div class="toolbar"><button class="btn navy sm" type="button" data-print="cuentas">Imprimir cuentas</button></div>
-    ${estadisticasHtml(S.desde,S.hasta)}
+    ${estadisticasHtml()}
     <div class="panel scroll"><h3>Pagos recibidos</h3>${d.pagos.length?`<table class="t"><thead><tr><th>Fecha</th><th>Pedido</th><th>Medio</th><th class="r">Valor</th></tr></thead><tbody>${d.pagos.map(p=>`<tr><td>${esc(fdate(p.fecha))}</td><td>#${esc(p.num)} ${esc(p.cliente)}</td><td>${esc(p.medio||'Efectivo')}${p.cuenta?' · '+esc(p.cuenta):''}</td><td class="r">${money(p.valor)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sin pagos en estas fechas.</div>'}</div>
     <div class="panel scroll"><h3>Quién debe</h3>${d.deudores.length?`<table class="t"><thead><tr><th>Cliente</th><th>Grado</th><th>Teléfono</th><th class="r">Debe</th></tr></thead><tbody>${d.deudores.map(({o,c})=>`<tr><td>#${esc(o.num)} ${esc(o.cliente)}</td><td>${esc(o.grado)}</td><td>${esc(o.telefono)}</td><td class="r"><b>${money(c.saldo)}</b></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nadie debe. Todo al día.</div>'}</div>`;
   $('#desde').onchange=e=>{ S.desde=e.target.value||today(); viewCuentas(); };
@@ -874,7 +905,7 @@ function entregar(o, idxs){ const f=today(); let ch=false;
 /* ---------- Inventario (uniforme nuevo y viejo) ---------- */
 function inventarioData(){
   const apart={};
-  S.pedidos.forEach(o=>(o.items||[]).forEach(i=>{ const p=num(i.cant)-num(i.entregado); if(p>0&&!i.separado){ const k=i.prenda+'|'+i.talla; apart[k]=(apart[k]||0)+p; } }));
+  pedidosTodos().forEach(o=>(o.items||[]).forEach(i=>{ const p=num(i.cant)-num(i.entregado); if(p>0&&!i.separado){ const k=i.prenda+'|'+i.talla; apart[k]=(apart[k]||0)+p; } }));
   const secs={nuevo:[],viejo:[]};
   S.catalogo.forEach(p=>{
     const ts=new Set(Object.keys(p.tallas||{}));
@@ -886,10 +917,51 @@ function inventarioData(){
   const otros=Object.keys(apart).filter(k=>!prenda(k.split('|')[0]));
   return {secs,otros:otros.map(k=>({k,ap:apart[k]}))};
 }
+function bolsasData(){ const L=[]; libroOrden(pedidosTodos()).forEach(o=>{ const pend=(o.items||[]).filter(i=>num(i.cant)-num(i.entregado)>0); if(!pend.length) return;
+  const lista=pend.every(i=>i.separado); L.push({o,pend,lista,c:calc(o)}); }); return L; }
+function debemosData(){ const R={}; pedidosTodos().forEach(o=>(o.items||[]).forEach(i=>{ const f=num(i.cant)-num(i.entregado); if(f<=0) return; const p=prenda(i.prenda); const k=(p?p.id:'otro:'+i.nombre)+'|'+(i.talla||'?');
+  const x=R[k]=R[k]||{nombre:p?p.nombre:i.nombre,talla:i.talla||'?',ord:p?S.catalogo.indexOf(p):999,deb:0,bolsa:0,falta:0,ex:p?num(S.stock[p.id+'|'+i.talla]):0,qu:[]}; x.deb+=f; if(i.separado) x.bolsa+=f; else { x.falta+=f; x.qu.push((o.recibo||'#'+o.num)); } }));
+  return Object.values(R).map(x=>({...x,hacer:Math.max(0,x.falta-x.ex)})).sort((a,b)=>(a.ord-b.ord)||String(a.nombre).localeCompare(String(b.nombre))||(a.talla===b.talla?0:(sortTallas([a.talla,b.talla])[0]===a.talla?-1:1))); }
+function viewBolsas(){
+  const seg=S.bolSeg||'bolsas'; const B=bolsasData(); const Dm=debemosData();
+  const tDeb=Dm.reduce((a,x)=>a+x.deb,0), tBol=Dm.reduce((a,x)=>a+x.bolsa,0), tHac=Dm.reduce((a,x)=>a+x.hacer,0);
+  const nb=nSinRevisar();
+  const f=S.bolF||'todas'; const BL=B.filter(x=>f==='todas'||(f==='armar'?!x.lista:x.lista));
+  let ul=''; const cards=BL.map(x=>{ const o=x.o; const lb=String(o.libreta||libretaDe(o.recibo)||''); const cab=lb!==ul?`<div class="agdia">${lb?'Libreta '+esc(lb):'Sin libreta'}</div>`:''; ul=lb;
+    return cab+`<div class="bol ${x.lista?'lista':''}" data-id="${esc(o.id)}"><div class="bol-h"><div><small>${esc(o.recibo?'Recibo '+o.recibo:'#'+o.num)}${o._borr?' · sin revisar':''}</small><b>${esc(o.cliente||'Sin nombre')}</b><span>${esc([gradoTxt(o),tels(o)].filter(Boolean).join(' · '))}</span></div>
+      <div class="bol-r">${x.c.saldo>0?`<span class="pl bad">Debe ${money(x.c.saldo)}</span>`:'<span class="pl ok">Pagado</span>'}${x.lista?'<span class="pl" style="background:#FFF1CC;color:#7A5200">Lista en bolsa</span>':''}</div></div>
+      <div class="bol-l">${x.pend.map(i=>{ const ix=(o.items||[]).indexOf(i); const fl=num(i.cant)-num(i.entregado); return `<button type="button" class="bol-i ${i.separado?'s':'p'}" ${o._borr?'disabled':''} data-bi="${ix}"><span class="ck">${i.separado?'✓':''}</span><span class="q">${fl}</span><span class="n">${esc(i.nombre)} <b>T${esc(i.talla||'?')}</b>${i.nota?`<em>${esc(i.nota)}</em>`:''}${i.medidas?`<em class="m">${esc(i.medidas)}</em>`:''}</span><span class="st">${i.separado?'En bolsa':'Falta'}</span></button>`; }).join('')}</div>
+      ${o._borr?'<p class="bol-nota">Revise este recibo en Pedidos para poder marcar la bolsa.</p>':`<div class="bol-a">${x.lista?'':'<button type="button" class="btn sec sm" data-btodo>Todo a la bolsa</button>'}<button type="button" class="btn sm" data-bent>Ver pedido y entregar</button></div>`}</div>`; }).join('');
+  const tabla=Dm.length?`<div class="panel scroll"><table class="t deb rsp"><thead><tr><th>Prenda y talla</th><th class="r">Debemos</th><th class="r">En bolsa</th><th class="r">En local</th><th class="r">Hacer</th></tr></thead><tbody>
+    ${(()=>{ let pv=''; return Dm.map(x=>{ const t=`${x.nombre!==pv?`<tr class="g"><td colspan="5" class="dn">${esc(x.nombre)}</td></tr>`:''}<tr><td class="dt">Talla <b>${esc(x.talla)}</b></td><td class="r"><b>${x.deb}</b></td><td class="r s">${x.bolsa||'—'}</td><td class="r">${x.ex||'—'}</td><td class="r h">${x.hacer||'—'}</td></tr>`; pv=x.nombre; return t; }).join(''); })()}
+    <tr class="tot"><td>Total</td><td class="r">${tDeb}</td><td class="r">${tBol}</td><td class="r">${Dm.reduce((a,x)=>a+x.ex,0)}</td><td class="r">${tHac}</td></tr></tbody></table></div>`:'<div class="empty"><b>No debemos nada</b>Todas las prendas están entregadas.</div>';
+  $('#view').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><h1 style="margin-bottom:6px">Bolsas y pendientes</h1><div class="toolbar" style="margin:0 0 8px"><button class="btn navy sm" type="button" data-print="${seg==='bolsas'?'bolsas':'debemos'}">Imprimir</button></div></div>
+    ${nb?`<p class="note" style="margin:0 0 10px">Incluye ${nb} recibo(s) leídos que todavía no se han revisado.</p>`:''}
+    <div class="stats"><div class="stat"><div class="l">Clientes por entregar</div><div class="v">${B.length}</div></div><div class="stat"><div class="l">Bolsas por armar</div><div class="v">${B.filter(x=>!x.lista).length}</div></div><div class="stat"><div class="l">Prendas que debemos</div><div class="v">${tDeb}</div></div><div class="stat red"><div class="l">Hay que hacer</div><div class="v">${tHac}</div></div></div>
+    <div class="seg" id="bolSeg" style="max-width:520px"><button type="button" data-s="bolsas" class="${seg==='bolsas'?'on':''}">Bolsas por cliente</button><button type="button" data-s="debemos" class="${seg==='debemos'?'on':''}">Lo que debemos hacer</button></div>
+    ${seg==='bolsas'?`<div class="chips" id="bolF"><button type="button" class="chip ${f==='todas'?'on':''}" data-f="todas">Todas (${B.length})</button><button type="button" class="chip ${f==='armar'?'on':''}" data-f="armar">Por armar (${B.filter(x=>!x.lista).length})</button><button type="button" class="chip ${f==='listas'?'on':''}" data-f="listas">Listas para entregar (${B.filter(x=>x.lista).length})</button></div>
+      <p class="sub" style="margin:0 0 10px">Por libreta y recibo. Toque una prenda cuando la meta en la bolsa del cliente.</p>${cards||'<div class="empty"><b>Nada por aquí</b>No hay bolsas con ese filtro.</div>'}`
+    :`<p class="sub" style="margin:0 0 10px">Todas las prendas que les debemos a los clientes, por prenda y talla. "Hay que hacer" es lo que falta menos lo que ya hay en el local (Inventario).</p>${tabla}`}`;
+  $('#bolSeg').onclick=e=>{ const b=e.target.closest('[data-s]'); if(b){ S.bolSeg=b.dataset.s; viewBolsas(); } };
+  const bf=$('#bolF'); if(bf) bf.onclick=e=>{ const b=e.target.closest('[data-f]'); if(b){ S.bolF=b.dataset.f; viewBolsas(); } };
+  $('#view').querySelectorAll('.bol').forEach(card=>card.onclick=e=>{ const o=S.pedidos.get(card.dataset.id); if(!o) return;
+    const bi=e.target.closest('[data-bi]'); if(bi){ const it=o.items[num(bi.dataset.bi)]; it.separado=!it.separado; guardarPedido(o); return; }
+    if(e.target.closest('[data-btodo]')){ (o.items||[]).forEach(i=>{ if(num(i.cant)-num(i.entregado)>0) i.separado=true; }); guardarPedido(o); toast('Bolsa de '+o.cliente+' lista'); return; }
+    if(e.target.closest('[data-bent]')){ detalle(o.id); return; } });
+}
+function htmlBolsas(){ const B=bolsasData(); let ul='';
+  return `<style>@page{size:letter landscape;margin:9mm}.pr .bg{columns:3}</style><div class="pr">${cabecera('Bolsas por cliente', B.length+' cliente(s) · '+B.reduce((a,x)=>a+x.pend.reduce((s,i)=>s+num(i.cant)-num(i.entregado),0),0)+' prendas')}<div class="bg">${B.map(x=>{ const o=x.o; const lb=String(o.libreta||libretaDe(o.recibo)||''); const cab=lb!==ul?`<h4 class="bg-l">${lb?'Libreta '+esc(lb):'Sin libreta'}</h4>`:''; ul=lb;
+    return cab+`<div class="bgc"><div class="bgc-h"><b>${esc(o.recibo?'N° '+o.recibo:'#'+o.num)}</b> ${esc(o.cliente)}${o._borr?' *':''}<span>${esc([gradoTxt(o),tels(o)].filter(Boolean).join(' · '))}</span></div>
+     <table>${x.pend.map(i=>`<tr><td class="c" style="width:18px"><span class="box">${i.separado?'✓':''}</span></td><td class="r" style="width:16px"><b>${num(i.cant)-num(i.entregado)}</b></td><td>${esc(i.nombre)} <b>T${esc(i.talla||'?')}</b>${i.nota?`<br><small><b>${esc(i.nota)}</b></small>`:''}${i.medidas?`<br><small>Medidas: ${esc(i.medidas)}</small>`:''}</td></tr>`).join('')}</table>
+     <div class="bgc-f"><span>${x.c.saldo>0?'Debe <b>'+money(x.c.saldo)+'</b>':'<b>Pagado</b>'}</span><span><span class="box"></span> Bolsa lista</span><span>Entregó: <span class="blank"></span></span></div></div>`; }).join('')}</div></div>`; }
+function htmlDebemos(){ const Dm=debemosData(); let pv='';
+  return `<style>@page{size:letter landscape;margin:9mm}</style><div class="pr">${cabecera('Lo que debemos hacer', Dm.reduce((a,x)=>a+x.deb,0)+' prendas que debemos')}<table><thead><tr><th>Prenda</th><th class="c">Talla</th><th class="r">Debemos</th><th class="r">Ya en bolsa</th><th class="r">Faltan</th><th class="r">En el local</th><th class="r">Hay que hacer</th><th>Recibos que faltan</th></tr></thead><tbody>
+   ${Dm.map(x=>{ const t=`<tr${x.nombre!==pv?' class="grp"':''}><td>${x.nombre!==pv?esc(x.nombre):''}</td><td class="c"><b>${esc(x.talla)}</b></td><td class="r"><b>${x.deb}</b></td><td class="r">${x.bolsa||''}</td><td class="r">${x.falta||''}</td><td class="r">${x.ex||''}</td><td class="r"><b>${x.hacer||''}</b></td><td><small>${esc(x.qu.join(', '))}</small></td></tr>`; pv=x.nombre; return t; }).join('')}
+   <tr class="tot"><td>Total</td><td></td><td class="r">${Dm.reduce((a,x)=>a+x.deb,0)}</td><td class="r">${Dm.reduce((a,x)=>a+x.bolsa,0)}</td><td class="r">${Dm.reduce((a,x)=>a+x.falta,0)}</td><td class="r">${Dm.reduce((a,x)=>a+x.ex,0)}</td><td class="r">${Dm.reduce((a,x)=>a+x.hacer,0)}</td><td></td></tr></tbody></table></div>`; }
 function viewInventario(){
   const {secs}=inventarioData(); const L=S.invLinea||'nuevo'; const list=secs[L];
   const all=secs.nuevo.concat(secs.viejo); const tot=k=>all.reduce((a,g)=>a+g.tot[k],0);
-  const quien={}; S.pedidos.forEach(o=>(o.items||[]).forEach(i=>{ const f=num(i.cant)-num(i.entregado); if(f>0&&!i.separado){ const k=i.prenda+'|'+i.talla; (quien[k]=quien[k]||[]).push(String(o.cliente||'').split(' ').slice(0,2).join(' ')+(o.recibo?' ('+o.recibo+')':'')); } }));
+  const quien={}; pedidosTodos().forEach(o=>(o.items||[]).forEach(i=>{ const f=num(i.cant)-num(i.entregado); if(f>0&&!i.separado){ const k=i.prenda+'|'+i.talla; (quien[k]=quien[k]||[]).push(String(o.cliente||'').split(' ').slice(0,2).join(' ')+(o.recibo?' ('+o.recibo+')':'')); } }));
   const hacerG=list.filter(g=>g.tot.hacer);
   const hacerList=hacerG.length?`<section class="hacer"><div class="hacer-h"><div><span class="k">Producción</span><h3>Lo que toca hacer</h3></div><div class="hacer-n"><b>${hacerG.reduce((a,g)=>a+g.tot.hacer,0)}</b><span>prendas</span></div></div>
     ${hacerG.map(g=>`<div class="hacer-r"><div class="hacer-p">${icon(g.icono)}<div><b>${esc(g.nombre)}</b><small>${g.tot.hacer} por hacer</small></div></div>
@@ -950,14 +1022,14 @@ function revisarInventario(found,dudas){
 }
 const MEDK=[['C','Cintura'],['T','Talle'],['L','Largo'],['BU','Busto'],['CA','Cadera']];
 function parseMed(t){ const o={}; String(t||'').replace(/(Ca|Bu|C|T|L)\s*[:=]?\s*(\d+(?:[.,]\d+)?)/gi,(m,k,v)=>{ o[k.toUpperCase()]=v; return m; }); return o; }
-function medidasData(){ const L=[]; ordenados().forEach(o=>(o.items||[]).forEach(i=>{ const mm=medTxt(i); if(!mm && !(i.prenda==='jardinera' && num(i.entregado)<num(i.cant) && /medid|tallar/i.test(o.notas||''))) return;
+function medidasData(){ const L=[]; libroOrden(pedidosTodos()).forEach(o=>(o.items||[]).forEach(i=>{ const mm=medTxt(i); if(!mm && !(i.prenda==='jardinera' && num(i.entregado)<num(i.cant) && /medid|tallar/i.test(o.notas||''))) return;
   L.push({o,i,m:parseMed(mm),txt:mm,listo:num(i.entregado)>=num(i.cant)}); }));
   return L.sort((a,b)=>(a.listo-b.listo)||(num(a.o.recibo)||1e9)-(num(b.o.recibo)||1e9)); }
 function htmlJardineras(){ const L=medidasData();
   return `<div class="pr">${cabecera('Prendas a la medida (jardineras)', L.filter(x=>!x.listo).length+' por hacer')}<table><thead><tr><th>Recibo</th><th>Cliente</th><th>Grado</th><th>Teléfono</th><th>Prenda</th><th>Talla</th>${MEDK.map(([k,n])=>`<th class="c">${n}</th>`).join('')}<th class="c">Hecha</th><th class="c">Entregada</th></tr></thead><tbody>
   ${L.map(x=>`<tr><td><b>${esc(reciboTxt(x.o)||'#'+x.o.num)}</b><br><small>${esc(fdate(x.o.fecha))}</small></td><td>${esc(x.o.cliente)}</td><td>${esc(gradoTxt(x.o))}</td><td>${esc(tels(x.o))}</td><td>${esc(x.i.nombre)}</td><td>${esc(x.i.talla)}</td>${MEDK.map(([k])=>`<td class="c"><b>${esc(x.m[k]||'')}</b></td>`).join('')}<td class="c"><span class="box"></span></td><td class="c">${x.listo?'<b>SÍ</b>':'<span class="box"></span>'}</td></tr>`).join('')||'<tr><td colspan="13">No hay prendas a la medida.</td></tr>'}</tbody></table>
   <p style="margin-top:8px;font-size:11px">Medidas en centímetros. C = cintura · T = talle · L = largo · Bu = busto · Ca = cadera.</p></div>`; }
-function resumenPrendas(){ const R={}; S.pedidos.forEach(o=>(o.items||[]).forEach(i=>{ const p=prenda(i.prenda); const k=p?p.nombre:(i.nombre||'Otra'); const x=R[k]=R[k]||{ped:0,ent:0,sep:0,pen:0,ord:p?S.catalogo.indexOf(p):999}; const c=num(i.cant), e=Math.min(c,num(i.entregado)); x.ped+=c; x.ent+=e; if(c-e>0){ if(i.separado) x.sep+=c-e; else x.pen+=c-e; } }));
+function resumenPrendas(){ const R={}; pedidosTodos().forEach(o=>(o.items||[]).forEach(i=>{ const p=prenda(i.prenda); const k=p?p.nombre:(i.nombre||'Otra'); const x=R[k]=R[k]||{ped:0,ent:0,sep:0,pen:0,ord:p?S.catalogo.indexOf(p):999}; const c=num(i.cant), e=Math.min(c,num(i.entregado)); x.ped+=c; x.ent+=e; if(c-e>0){ if(i.separado) x.sep+=c-e; else x.pen+=c-e; } }));
   const rows=Object.entries(R).sort((a,b)=>a[1].ord-b[1].ord); if(!rows.length) return '';
   const T=rows.reduce((a,[,x])=>({ped:a.ped+x.ped,ent:a.ent+x.ent,sep:a.sep+x.sep,pen:a.pen+x.pen}),{ped:0,ent:0,sep:0,pen:0});
   return `<section class="panel" style="margin-top:14px"><div style="margin-bottom:8px"><span style="font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em">Todos los pedidos</span><h3 style="margin:2px 0 0">Cuántas prendas hay en pedidos</h3></div>
@@ -1071,7 +1143,7 @@ const esS=it=>String(it.marca||'').trim().toUpperCase()==='S';
 const esE=it=>{ const m=String(it.marca||'').trim().toUpperCase(); return m==='E'||m==='✓'||m==='V'||m==='✔'||m==='OK'; };
 /* Regla del negocio: ✓/E = entregado, P = pendiente. Si el recibo usa chulitos, las prendas SIN chulito quedan pendientes. Sin ninguna marca: se entregó, salvo "Pendiente" o "Encargo". */
 const conChulitos=d=>(Array.isArray(d.items)?d.items:[]).some(esE);
-const sinPagarTodo=d=>!d.cancelado && (num(d.debe)>0 || num(d.abono)<num(d.total));
+const sinPagarTodo=d=>{ if(d.cancelado) return false; const tot=num(d.total)||(Array.isArray(d.items)?d.items:[]).reduce((a,i)=>a+(num(i.cantidad)||1)*num(i.precio),0); return num(d.debe)>0 || num(d.abono)<tot; };
 const hayEntrega=d=>!!d.entregado||conChulitos(d)||/entregad[oa]|se llev[oó]/i.test(String(d.notas||''));
 const pendPorAbono=d=>!d.pendiente_todo&&!conChulitos(d)&&!(Array.isArray(d.items)?d.items:[]).some(esP)&&sinPagarTodo(d)&&!hayEntrega(d);
 const entDe=(it,d)=>esS(it)?false:esE(it)?true:esP(it)?false:d.pendiente_todo?false:conChulitos(d)?(!!d.entregado):pendPorAbono(d)?false:true;
@@ -1241,37 +1313,37 @@ function subirRecibos(){
 function cargarExcel(){ if(window.ExcelJS) return Promise.resolve(); return new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; s.onload=()=>ok(); s.onerror=()=>ko(new Error('excel')); document.head.appendChild(s); }); }
 async function libroExcel(){
   if(!downloads){ toast('La descarga no está disponible en esta vista.'); return; }
-  if(!S.pedidos.size){ toast('Todavía no hay pedidos guardados'); return; }
+  if(!pedidosTodos().length){ toast('Todavía no hay recibos'); return; }
   toast('Preparando el libro…');
   try{ await cargarExcel(); }catch(e){ toast('No se pudo preparar el Excel. Revise la conexión.'); return; }
   const wb=new ExcelJS.Workbook(); wb.creator='Uniformes Mery Calderón'; wb.created=new Date();
   const NAVY='FF14254A', RED='FFC8102E', MONEY='"$"#,##0', ALT='FFF3F5FA';
   const bd=c=>({style:'thin',color:{argb:c||'FFB8C0D0'}});
   const EST={E:{f:'FFD7F0DF',c:'FF1E7B45'},S:{f:'FFFFF1CC',c:'FF7A5200'},P:{f:'FFFBE0E5',c:RED}};
-  const todos=libroOrden([...S.pedidos.values()]);
-  const cols=[['Lib.',6],['Recibo',9],['Fecha',11],['Cliente',26],['Grado',8],['Teléfono',14],['E/P',6],['Prenda',26],['Cant',6],['Talla',7],['Precio',11,1],['Valor prenda',12,1],['Total recibo',13,1],['Abono',12,1],['Saldo',12,1],['Medio de pago',15],['Observación',34]];
+  const todos=libroOrden(pedidosTodos());
+  const cols=[['Lib.',6],['Recibo',9],['Fecha',11],['Cliente',26],['Grado',8],['Teléfono',14],['E/P',6],['Prenda',26],['Cant',6],['Talla',7],['Precio',11,1],['Valor prenda',12,1],['Total recibo',13,1],['Abono',12,1],['Saldo',12,1],['Medio de pago',15],['Entregó (fecha)',13],['Canceló',9],['Observación',34]];
   function encabezado(ws,titulo,sub){ ws.mergeCells(1,1,1,cols.length); const t=ws.getCell(1,1); t.value=titulo; t.font={size:18,bold:true,color:{argb:RED}}; ws.getRow(1).height=28;
     ws.mergeCells(2,1,2,cols.length); const s2=ws.getCell(2,1); s2.value=sub; s2.font={size:10,color:{argb:'FF5A5E66'}}; }
   function libro(nombre,list){ if(!list.length) return;
     const ws=wb.addWorksheet(nombre,{views:[{state:'frozen',ySplit:4,xSplit:4}],pageSetup:{paperSize:1,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:.3,right:.3,top:.4,bottom:.5,header:.2,footer:.2},printTitlesRow:'4:4'},headerFooter:{oddFooter:'&LUniformes Mery Calderón · '+nombre+'&RPágina &P de &N'}});
     cols.forEach(([,w],i)=>ws.getColumn(i+1).width=w);
-    encabezado(ws,'Libro de pedidos · '+nombre,'Uniformes Mery Calderón · Centro Don Bosco · Ordenado por libreta y recibo · E = entregado, S = separado en bolsa, P = pendiente · Generado el '+fdate(today()));
+    encabezado(ws,'Libro de pedidos · '+nombre,'Uniformes Mery Calderón · Centro Don Bosco · Ordenado por libreta y recibo · E = entregado, S = separado en bolsa, P = pendiente'+(list.some(o=>o._borr)?' · * = recibo sin revisar en la app':'')+' · Generado el '+fdate(today()));
     const h=ws.getRow(4); cols.forEach(([t,,m],i)=>{ const c=h.getCell(i+1); c.value=t; c.font={bold:true,color:{argb:'FFFFFFFF'},size:10}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:NAVY}}; c.alignment={vertical:'middle',horizontal:m?'right':'center',wrapText:true}; c.border={top:bd(NAVY),bottom:bd(NAVY),left:bd('FF2B3D66'),right:bd('FF2B3D66')}; }); h.height=24;
     let r=5, T={u:0,tot:0,ab:0,sal:0};
     list.forEach((o,oi)=>{ const c=calc(o); const it=(o.items||[]).length?o.items:[{}]; const r0=r; const fill=oi%2?ALT:'FFFFFFFF';
       const medios=[...new Set((o.pagos||[]).map(p=>(p.medio||'Efectivo')+(p.cuenta?' ('+p.cuenta+')':'')))].join(', ')||(c.pagado?'Efectivo':'');
       T.tot+=c.total; T.ab+=c.pagado; T.sal+=Math.max(0,c.saldo);
       it.forEach((i,ix)=>{ const st=i.nombre?estadoItem(i):null; if(i.nombre) T.u+=num(i.cant);
-        const row=ws.getRow(r); row.values=[num(o.libreta||libretaDe(o.recibo))||'',o.recibo||('#'+o.num),fdate(o.fecha),o.cliente+(o.notas?'\n'+o.notas:''),gradoTxt(o),tels(o),st?st.k:'',i.nombre||'',i.nombre?num(i.cant):'',i.talla||'',i.nombre?num(i.precio):'',i.nombre?num(i.cant)*num(i.precio):'',c.total,c.pagado,Math.max(0,c.saldo),medios,i.nombre?obsItem(i):''];
-        row.eachCell({includeEmpty:true},(cell,ci)=>{ if(ci>cols.length) return; cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:fill}}; cell.border={left:bd(),right:bd(),bottom:bd('FFDCE1EA'),top:ix===0?{style:'medium',color:{argb:NAVY}}:bd('FFDCE1EA')}; cell.alignment={vertical:'middle',wrapText:[4,16,17].includes(ci),horizontal:[1,5,7,9,10].includes(ci)?'center':cols[ci-1][2]?'right':'left'}; cell.font={size:10}; if(cols[ci-1][2]) cell.numFmt=MONEY; });
+        const row=ws.getRow(r); row.values=[num(o.libreta||libretaDe(o.recibo))||'',o.recibo||('#'+o.num),fdate(o.fecha),o.cliente+(o._borr?' *':'')+(o.notas?'\n'+o.notas:''),gradoTxt(o),tels(o),st?st.k:'',i.nombre||'',i.nombre?num(i.cant):'',i.talla||'',i.nombre?num(i.precio):'',i.nombre?num(i.cant)*num(i.precio):'',c.total,c.pagado,Math.max(0,c.saldo),medios,(()=>{ const ei=entregaInfo(o); return ei.todo?(fdate(ei.fecha)||'Sí'):''; })(),c.saldo<=0&&c.total>0?'✓ Sí':'',i.nombre?obsItem(i):''];
+        row.eachCell({includeEmpty:true},(cell,ci)=>{ if(ci>cols.length) return; cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:fill}}; cell.border={left:bd(),right:bd(),bottom:bd('FFDCE1EA'),top:ix===0?{style:'medium',color:{argb:NAVY}}:bd('FFDCE1EA')}; cell.alignment={vertical:'middle',wrapText:[4,16,19].includes(ci),horizontal:[1,5,7,9,10].includes(ci)?'center':cols[ci-1][2]?'right':'left'}; cell.font={size:10}; if(cols[ci-1][2]) cell.numFmt=MONEY; });
         if(st){ const e=row.getCell(7); e.fill={type:'pattern',pattern:'solid',fgColor:{argb:EST[st.k].f}}; e.font={bold:true,color:{argb:EST[st.k].c},size:10}; }
-        row.getCell(2).font={bold:true,size:10}; row.getCell(4).font={bold:true,size:10}; if(i.nota||i.medidas) row.getCell(17).font={bold:true,size:10,color:{argb:'FF7A5200'}}; { const ob=i.nombre?obsItem(i):''; row.height=ob.length>34?30:18; }
+        row.getCell(2).font={bold:true,size:10}; row.getCell(4).font={bold:true,size:10}; if(i.nota||i.medidas) row.getCell(19).font={bold:true,size:10,color:{argb:'FF7A5200'}}; { const ob=i.nombre?obsItem(i):''; row.height=ob.length>34?30:18; }
         r++; });
-      if(r-1>r0) [1,2,3,4,5,6,13,14,15,16].forEach(ci=>ws.mergeCells(r0,ci,r-1,ci));
+      if(r-1>r0) [1,2,3,4,5,6,13,14,15,16,17,18].forEach(ci=>ws.mergeCells(r0,ci,r-1,ci)); { const cc=ws.getCell(r0,18); if(cc.value) cc.font={bold:true,color:{argb:'FF1E7B45'},size:10}; ws.getCell(r0,18).alignment={horizontal:'center',vertical:'middle'}; ws.getCell(r0,17).alignment={horizontal:'center',vertical:'middle'}; }
       const sc=ws.getCell(r0,15); if(c.saldo>0) sc.font={bold:true,color:{argb:RED},size:10}; else { sc.value='Pagado'; sc.font={bold:true,color:{argb:'FF1E7B45'},size:10}; sc.alignment={horizontal:'right',vertical:'middle'}; }
       ws.getCell(r0,13).font={bold:true,size:10};
     });
-    const tr=ws.getRow(r+1); tr.values=['','','','TOTAL '+nombre.toUpperCase()+' · '+list.length+' pedidos','','','','',T.u,'','','',T.tot,T.ab,T.sal,'',''];
+    const tr=ws.getRow(r+1); tr.values=['','','','TOTAL '+nombre.toUpperCase()+' · '+list.length+' pedidos','','','','',T.u,'','','',T.tot,T.ab,T.sal,'','','',''];
     tr.eachCell({includeEmpty:true},(cell,ci)=>{ if(ci>cols.length) return; cell.font={bold:true,color:{argb:'FFFFFFFF'}}; cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:NAVY}}; if(cols[ci-1][2]) cell.numFmt=MONEY; if(ci===9) cell.alignment={horizontal:'center'}; });
     ws.autoFilter={from:{row:4,column:1},to:{row:r-1,column:cols.length}};
   }
@@ -1580,6 +1652,7 @@ function contarTodo(){
 function gradoN(o){ const g=String(o.grado||gradoDeCurso(o.curso)||'').toLowerCase(); if(/jard|trans|pre|kind/.test(g)) return 0; const m=g.match(/\d+/); return m?num(m[0]):-1; }
 function nivelDe(o){ const n=gradoN(o); if(n>=6) return 'Bachillerato'; if(n>=0) return 'Primaria'; return (o.items||[]).some(i=>/chaq_b|polo_bl|bata_az|overol/.test(i.prenda))?'Bachillerato':'Primaria'; }
 function estadoItem(i){ const c=num(i.cant), e=num(i.entregado); if(e>=c) return {k:'E',t:'Entregado'}; if(i.separado) return {k:'S',t:'En bolsa'}; if(e>0) return {k:'P',t:'Faltan '+(c-e)}; return {k:'P',t:'Pendiente'}; }
+function entregaInfo(o){ const it=o.items||[]; const todo=it.length&&it.every(i=>num(i.entregado)>=num(i.cant)); const fs=it.map(i=>i.fechaEntrega).filter(Boolean).sort(); return {todo,fecha:todo&&fs.length?fs[fs.length-1]:''}; }
 function obsItem(i){ return [i.nota,i.medidas?'Medidas: '+i.medidas:''].filter(Boolean).join(' · '); }
 function libroOrden(list){ return list.slice().sort((a,b)=>{ const ra=!!soloDig(a.recibo), rb=!!soloDig(b.recibo); if(ra!==rb) return ra?-1:1; return (ra?porRecibo(a,b):0)||num(a.num)-num(b.num); }); }
 function htmlLibro(list, titulo){ list=libroOrden(list);
@@ -1589,12 +1662,12 @@ function htmlLibro(list, titulo){ list=libroOrden(list);
    ${l.map((o,oi)=>{ const c=calc(o); const it=o.items||[]; const n=Math.max(1,it.length); T.tot+=c.total; T.ab+=c.pagado; T.sal+=Math.max(0,c.saldo); it.forEach(i=>{T.u+=num(i.cant); T.ue+=Math.min(num(i.cant),num(i.entregado));});
      const medios=[...new Set((o.pagos||[]).map(p=>(p.medio||'Efectivo')+(p.cuenta?' ('+p.cuenta+')':'')))].join(', ')||(c.pagado?'Efectivo':'—');
      return `<tbody class="lb-o${oi%2?' alt':''}">${(it.length?it:[{}]).map((i,ix)=>{ const st=i.nombre?estadoItem(i):{k:'',t:''}; const ob=i.nombre?obsItem(i):'';
-       return `<tr>${ix===0?`<td rowspan="${n}" class="c">${esc(o.libreta||libretaDe(o.recibo)||'')}</td><td rowspan="${n}"><b>${esc(o.recibo||'#'+o.num)}</b><br><small>${esc(fdate(o.fecha))}</small></td><td rowspan="${n}"><b>${esc(o.cliente)}</b>${o.notas?`<br><small>${esc(o.notas)}</small>`:''}</td><td rowspan="${n}" class="c">${esc(gradoTxt(o))}</td><td rowspan="${n}">${esc(tels(o))}</td>`:''}
+       return `<tr>${ix===0?`<td rowspan="${n}" class="c">${esc(o.libreta||libretaDe(o.recibo)||'')}</td><td rowspan="${n}"><b>${esc(o.recibo||'#'+o.num)}</b><br><small>${esc(fdate(o.fecha))}</small></td><td rowspan="${n}"><b>${esc(o.cliente)}</b>${o._borr?' <small>*</small>':''}${o.notas?`<br><small>${esc(o.notas)}</small>`:''}${(()=>{ const ei=entregaInfo(o); const can=c.saldo<=0&&c.total>0; return `<div class="lb-f"><span>Entregó: ${ei.todo?`<b>${esc(fdate(ei.fecha)||'sí')}</b>`:'<i class="ln"></i>'}</span><span>${can?'<b class="ok">✓ Canceló todo</b>':'<i class="bx"></i> Canceló'}</span></div>`; })()}</td><td rowspan="${n}" class="c">${esc(gradoTxt(o))}</td><td rowspan="${n}">${esc(tels(o))}</td>`:''}
        <td class="c"><span class="lb-e ${st.k}">${st.k||''}</span></td><td>${esc(i.nombre||'')}</td><td class="c">${i.nombre?num(i.cant):''}</td><td class="c">${esc(i.talla||'')}</td><td class="r">${i.nombre?money(num(i.precio)):''}</td>
        ${ix===0?`<td rowspan="${n}" class="r"><b>${money(c.total)}</b>${c.desc?`<br><small>dcto ${money(c.desc)}</small>`:''}</td><td rowspan="${n}" class="r">${money(c.pagado)}</td><td rowspan="${n}" class="r ${c.saldo>0?'deb':''}"><b>${c.saldo>0?money(c.saldo):'Pagado'}</b></td><td rowspan="${n}">${esc(medios)}</td>`:''}<td class="ob">${esc(ob)}</td></tr>`; }).join('')}</tbody>`; }).join('')}</table>`).join('');
   return `<style>@page{size:letter landscape;margin:9mm}</style><div class="pr">${cabecera(titulo||'Libro de pedidos', list.length+' pedido(s)')}
    <div class="sum"><div>Pedidos<b>${list.length}</b></div><div>Prendas<b>${T.u}</b><small>${T.ue} entregadas · ${T.u-T.ue} faltan</small></div><div>Vendido<b>${money(T.tot)}</b></div><div>Por cobrar<b>${money(T.sal)}</b></div></div>
-   <p class="lb-ley"><span class="lb-e E">E</span> Entregado &nbsp; <span class="lb-e S">S</span> Separado en bolsa &nbsp; <span class="lb-e P">P</span> Pendiente</p>${body}</div>`; }
+   <p class="lb-ley"><span class="lb-e E">E</span> Entregado &nbsp; <span class="lb-e S">S</span> Separado en bolsa &nbsp; <span class="lb-e P">P</span> Pendiente${list.some(o=>o._borr)?' &nbsp; * recibo leído de la foto, todavía sin revisar en la app':''} &nbsp; · Debajo de cada cliente: fecha en que se entregó todo y casilla para marcar cuando cancele.</p>${body}</div>`; }
 function cabecera(titulo, extra){ return `<div class="ph"><div><div class="a">Uniformes Mery Calderón</div><div>Centro Don Bosco · ${esc(titulo)}</div></div><div class="b">${extra?esc(extra)+'<br>':''}Impreso ${esc(fdate(today()))}</div></div>`; }
 function htmlPedidos(list, titulo){
   return `<div class="pr">${cabecera(titulo, list.length+' pedido(s)')}${list.map(o=>{ const c=calc(o); const pend=pendientesTexto(o);
@@ -1672,7 +1745,7 @@ document.addEventListener('keydown', e=>{ const m=$('#modal'); if(!m||m.classLis
   m.scrollBy({top:mv,behavior:Math.abs(mv)>1e8?'auto':'smooth'}); e.preventDefault(); });
 document.addEventListener('change', e=>{ if(e.target&&e.target.id==='fCarlos'&&F) F.cuenta=e.target.checked?'Carlos':''; });
 document.querySelector('.nav').addEventListener('click', e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; S.tab=b.dataset.tab; $('#view').innerHTML=''; render(); window.scrollTo(0,0); });
-document.addEventListener('click', e=>{ const pr=e.target.closest('[data-print]'); if(pr){ const k=pr.dataset.print; imprimir(k==='libro'?htmlLibro([...S.pedidos.values()],'Libro de pedidos'):k==='jardineras'?htmlJardineras():k==='produccion'?htmlInventario():k==='cuentas'?htmlCuentas():k==='cotizaciones'?htmlCotizaciones():htmlPrecios()); return; }
+document.addEventListener('click', e=>{ const pr=e.target.closest('[data-print]'); if(pr){ const k=pr.dataset.print; imprimir(k==='debemos'?htmlDebemos():k==='libro'?htmlLibro(pedidosTodos(),'Libro de pedidos'):k==='bolsas'?htmlBolsas():k==='jardineras'?htmlJardineras():k==='produccion'?htmlInventario():k==='cuentas'?htmlCuentas():k==='cotizaciones'?htmlCotizaciones():htmlPrecios()); return; }
   const oc=e.target.closest('.oc[data-id]'); if(oc) detalle(oc.dataset.id); });
 $('#btnPrint').onclick=menuImprimir;
 
