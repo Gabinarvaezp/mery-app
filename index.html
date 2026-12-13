@@ -86,6 +86,18 @@ label,.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margi
 .chkc{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;font-weight:600;color:var(--ink)}.chkc input{width:18px;height:18px;accent-color:var(--navy)}.ctac{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:#EEF1F8;color:var(--navy);margin-left:4px}
 .addp{margin-top:10px}.addp>summary{cursor:pointer;font-weight:700;color:var(--navy);padding:10px 0;list-style:none}.addp>summary::before{content:'+ '}.addp[open]>summary::before{content:'− '}
 .est-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:22px 0 10px}.est-h h2{margin:0}.est-h span{font-size:13px;color:var(--muted)}
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:22px}
+.pcard{display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;font:inherit;color:inherit;box-shadow:var(--shadow);min-height:118px}
+.pcard b{font:800 19px/1.1 'Barlow Condensed',sans-serif;color:var(--navy)}.pcard span{font-size:14px;color:var(--muted);flex:1}.pcard em{font-style:normal;font-weight:800;color:var(--red);font-size:14px}
+.pcard:hover{border-color:var(--navy)}
+.rv-h{margin:6px 0 10px;font-size:20px}.rv-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rv-sum{border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:16px}.rv-sum.bad{background:#FBE0E5;color:#8A0F24}.rv-sum.ok{background:#D7F0DF;color:#1E7B45}
+.rv-g h3{display:flex;align-items:center;gap:8px}.cnt2{background:var(--red);color:#fff;border-radius:999px;padding:1px 9px;font-size:13px}
+.rv-i{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}.rv-i:first-of-type{border-top:0}.rv-i.done{color:var(--muted)}
+.rv-b{display:flex;gap:6px;flex-shrink:0}
+details.panel summary{cursor:pointer;font-weight:800;color:var(--navy);font-size:16px}
+.cq-add{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.cq-add input,.cq-add select{width:auto;min-width:0;flex:1 1 110px}.cq-c{display:flex;align-items:center;gap:6px;font-weight:700;flex:0 0 auto}.cq-c input{flex:0 0 auto;width:18px;height:18px}
+@media(max-width:520px){.rv-i{flex-direction:column;align-items:flex-start}.pcards{grid-template-columns:1fr 1fr;gap:8px}.pcard{min-height:0;padding:12px}.pcard b{font-size:17px}.pcard span{font-size:13px}}
 .ch4{margin:14px 0 6px;font-size:14px;color:var(--navy)}
 .cmov{display:grid;grid-template-columns:120px 90px 1fr 34px;gap:6px;margin-bottom:6px}.cmov input{min-width:0}
 .cdif{margin-top:10px;background:#FFF6E0;border:1px solid #F0D58A;color:#6B4A00;border-radius:10px;padding:8px 10px;font-size:14px;display:grid;gap:4px}
@@ -430,6 +442,7 @@ h1{position:relative;padding-bottom:8px}h1::after{content:"";position:absolute;l
     <button type="button" data-tab="pedidos" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l1 2h3v15H5V6h3z"/><path d="M9 11h6M9 15h4"/></svg>Pedidos</button>
     <button type="button" data-tab="bolsas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 13H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Bolsas</button>
     <button type="button" data-tab="produccion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l12 0M8 3v5l-4 13h16L16 8V3"/><path d="M7 15h10"/></svg>Inventario</button>
+    <button type="button" data-tab="revisar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l2 2 4-4"/><path d="M5 4h14v16H5z"/></svg>Revisar</button>
     <button type="button" data-tab="cuentas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>Cuentas</button>
     <button type="button" data-tab="precios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>Precios</button>
   </nav>
@@ -468,7 +481,7 @@ const KITS = [{"id": "k0", "nombre": "Diario niña 0° a 2°", "piezas": ["bata"
 const TALLAS_COT = ['4','6','8','10','12','14','16','S','M','L','XL','XXL'];
 function tallaPara(pid, t){ const p=prenda(pid); if(!p) return null; if(p.tallas[t]!=null && Number(p.tallas[t])>0) return t; const m={S:'28',M:'30',L:'32',XL:'34',XXL:'36'}[t]; return m && p.tallas[m]!=null && Number(p.tallas[m])>0 ? m : null; }
 function cotizar(kit, t){ const lineas=[]; for(const pid of kit.piezas){ const p=prenda(pid); const tt=tallaPara(pid,t); if(!p||!tt) return null; lineas.push({prenda:pid,nombre:p.nombre,talla:tt,precio:Number(p.tallas[tt])}); } return {lineas,total:lineas.reduce((a,l)=>a+l.precio,0)}; }
-const S = { cotTalla:'10', pedidos:new Map(), catalogo:clone(CATALOGO_BASE), stock:{}, tab:'pedidos', filtro:'entregar', q:'', desde:'2026-11-01', hasta:today(), carlos:{movs:[]}, modalId:null, modalKind:null };
+const S = { cotTalla:'10', pedidos:new Map(), catalogo:clone(CATALOGO_BASE), stock:{}, tab:'pedidos', filtro:'entregar', q:'', desde:'2026-11-01', hasta:today(), carlos:{movs:[]}, cuaderno:{lineas:[],ok:[]}, modalId:null, modalKind:null };
 let db = null, downloads = null, sampleFn = null, assetsCap = null, canImages = false, mcpCap = null;
 S.gs = {};
 S.borradores = new Map();
@@ -601,7 +614,7 @@ function guardarCatalogo(){ if(gasURL&&!db){ gasPush({op:'put',k:'catalogo',v:cl
 /* ---------- Vistas ---------- */
 function render(){
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on', b.dataset.tab===S.tab));
-  if(S.tab==='cotizar') S.tab='pedidos'; if(S.tab==='bolsas') viewBolsas(); else if(S.tab==='pedidos') viewPedidos(); else if(S.tab==='produccion') viewInventario(); else if(S.tab==='cuentas') viewCuentas(); else viewPrecios();
+  if(S.tab==='cotizar') S.tab='pedidos'; if(S.tab==='bolsas') viewBolsas(); else if(S.tab==='pedidos') viewPedidos(); else if(S.tab==='produccion') viewInventario(); else if(S.tab==='cuentas') viewCuentas(); else if(S.tab==='revisar') viewRevisar(); else viewPrecios();
   if(S.modalKind==='detalle') detalle(S.modalId, true);
 }
 function seguirForm(){ const g=formLocal(); if(!g) return; if(g.D._borrador&&S.borradores.get(g.D._borrador)){ revisarBorrador(g.D._borrador); return; } D=g.D; F=g.F; formPedido(); }
@@ -727,6 +740,76 @@ function estadisticasHtml(){
     ${e.sinFecha?`<p class="sub">${e.sinFecha} recibo(s) sin fecha no entran en las ventas por día.</p>`:''}`;
 }
 const INICIO_VENTAS='2026-11-01';
+/* ---- Revisar: cuadre con el cuaderno + lo que toca imprimir ---- */
+const P_TXT={C:'Canceló',A:'Abonó',S:'Sin abono'}, E_TXT={E:'Entregado',P:'Pendiente'};
+const rec4=x=>{ const d=soloDig(String(x||'')); return d?d.padStart(4,'0'):''; };
+const recsDe=r=>String(r||'').split(/[-–,y ]+/).map(rec4).filter(Boolean);
+function cuadreCuaderno(){
+  const lines=(S.cuaderno&&S.cuaderno.lineas)||[]; const okSet=new Set((S.cuaderno&&S.cuaderno.ok)||[]);
+  const peds=pedidosTodos(); const byR=new Map(); peds.forEach(o=>{ const k=rec4(o.recibo); if(k) byR.set(k,o); });
+  const grupos=new Map(); lines.forEach(l=>{ const k=recsDe(l.r).join('-'); if(!k) return; const g=grupos.get(k)||{k,recs:recsDe(l.r),lines:[]}; g.lines.push(l); grupos.set(k,g); });
+  const enCuaderno=new Set(); grupos.forEach(g=>g.recs.forEach(r=>enCuaderno.add(r)));
+  const out=[]; const add=(tipo,k,o,txt)=>{ const key=tipo+':'+k; out.push({tipo,k,key,o,txt,ok:okSet.has(key)}); };
+  grupos.forEach(g=>{ const os=g.recs.map(r=>byR.get(r)); const nom=os.filter(Boolean).map(o=>o.cliente).join(' y ');
+    const falt=g.recs.filter((r,i)=>!os[i]); if(falt.length){ add('falta',g.k,null,`Recibo ${falt.join(', ')} está en el cuaderno pero no en la app. Falta subir la foto.`); if(falt.length===g.recs.length) return; }
+    const oo=os.filter(Boolean); const pagos=oo.flatMap(o=>o.pagos||[]); const sumA=pagos.reduce((a,p)=>a+num(p.valor),0);
+    const conV=g.lines.filter(l=>l.v!==null&&l.v!==''&&l.v!==undefined); const sumC=conV.reduce((a,l)=>a+num(l.v),0); const o0=oo[0];
+    if(conV.length&&sumC!==sumA) add('plata',g.k,o0,`${g.recs.join(' y ')} · ${nom}: el cuaderno dice ${money(sumC)} y la app tiene ${money(sumA)}.`);
+    if(!conV.length&&g.lines.some(l=>l.p!=='S')&&sumA) add('plata',g.k,o0,`${g.recs.join(' y ')} · ${nom}: en el cuaderno no está anotado el valor. La app tiene ${money(sumA)}.`);
+    const mc=g.lines.filter(l=>l.p!=='S'); if(mc.length&&mc.every(l=>l.m)&&sumA){ const sm=x=>[...new Set(x)].sort().join(' y '); const a=sm(pagos.filter(p=>num(p.valor)>0).map(p=>p.medio==='Llave'?'Nequi':(p.medio||'Efectivo'))), c=sm(mc.map(l=>l.m)); if(a&&a!==c) add('medio',g.k,o0,`${g.recs.join(' y ')} · ${nom}: el cuaderno dice ${c} y la app dice ${a}.`); }
+    const cC=g.lines.filter(l=>l.c).reduce((a,l)=>a+num(l.v),0), cA=pagos.filter(p=>p.cuenta==='Carlos').reduce((a,p)=>a+num(p.valor),0);
+    if(cC!==cA) add('carlos',g.k,o0,`${g.recs.join(' y ')} · ${nom}: ${cC?'el cuaderno dice que '+money(cC)+' fue a Carlos':'en el cuaderno no dice Carlos'}${cA?' y en la app '+money(cA)+' está a Carlos':' y en la app no está a Carlos'}.`);
+    const saldo=oo.reduce((a,o)=>a+Math.max(0,calc(o).saldo),0);
+    if(g.lines.some(l=>l.p==='C')&&saldo>0) add('saldo',g.k,o0,`${g.recs.join(' y ')} · ${nom}: el cuaderno dice que canceló, pero en la app debe ${money(saldo)}.`);
+    if(g.lines.every(l=>l.p==='S')&&sumA) add('saldo',g.k,o0,`${g.recs.join(' y ')} · ${nom}: el cuaderno dice sin abono, pero en la app hay ${money(sumA)}.`);
+    const eC=g.lines.some(l=>l.e==='P')?'P':g.lines.some(l=>l.e==='E')?'E':''; const falta=oo.some(faltaO);
+    if(eC==='E'&&falta) add('entrega',g.k,o0,`${g.recs.join(' y ')} · ${nom}: el cuaderno dice entregado, pero en la app hay prendas pendientes.`);
+    if(eC==='P'&&!falta) add('entrega',g.k,o0,`${g.recs.join(' y ')} · ${nom}: el cuaderno dice pendiente, pero en la app todo está entregado.`);
+  });
+  const minR=lines.length?Math.min(...[...enCuaderno].map(Number)):0;
+  peds.forEach(o=>{ const k=rec4(o.recibo); if(!k||Number(k)<minR||enCuaderno.has(k)) return; const pg=(o.pagos||[]).reduce((a,p)=>a+num(p.valor),0); add('nocuad',k,o,`Recibo ${k} · ${o.cliente}${pg?' ('+money(pg)+')':''} está en la app pero no en el cuaderno.`); });
+  const dias=new Map(); lines.forEach(l=>{ if(!l.d) return; const x=dias.get(l.d)||{c:0,a:0,recs:new Set()}; x.c+=num(l.v); recsDe(l.r).forEach(r=>x.recs.add(r)); dias.set(l.d,x); });
+  dias.forEach(x=>{ x.recs.forEach(r=>{ const o=byR.get(r); if(o) x.a+=(o.pagos||[]).reduce((a,p)=>a+num(p.valor),0); }); });
+  return {items:out, dias:[...dias.entries()].sort((a,b)=>a[0].localeCompare(b[0])), n:lines.length};
+}
+const TIPOS_REV=[['falta','Falta subir a la app'],['nocuad','Falta en el cuaderno'],['plata','La plata no es igual'],['saldo','Canceló o no canceló'],['medio','Medio de pago distinto'],['carlos','Cuenta de Carlos'],['entrega','Entregado o pendiente']];
+function guardarCuaderno(){ try{ localStorage.setItem('mery_cuaderno',JSON.stringify(S.cuaderno)); }catch(e){} if(db) return enqueue('cuaderno', ()=>db.doc('config/cuaderno').set(clone(S.cuaderno))); }
+function htmlRevisarPrint(){ const R=cuadreCuaderno(); const pend=R.items.filter(x=>!x.ok);
+  return `<style>@page{size:letter landscape;margin:10mm}</style><div class="pr">${cabecera('Cuadre con el cuaderno', pend.length+' cosa'+(pend.length===1?'':'s')+' por revisar')}${TIPOS_REV.map(([t,l])=>{ const L=pend.filter(x=>x.tipo===t); return L.length?`<h4>${esc(l)} (${L.length})</h4><table><tbody>${L.map(x=>`<tr><td style="width:24px"><span class="box"></span></td><td>${esc(x.txt)}</td></tr>`).join('')}</tbody></table>`:''; }).join('')||'<p>Todo cuadra con el cuaderno.</p>'}</div>`; }
+function viewRevisar(){
+  const R=cuadreCuaderno(); const pend=R.items.filter(x=>!x.ok), hechos=R.items.filter(x=>x.ok);
+  const nPend=pedidosTodos().filter(faltaO).length, Dm=debemosData(), nHacer=Dm.reduce((a,x)=>a+x.hacer,0), nDeb=Dm.reduce((a,x)=>a+x.deb,0), nB=bolsasData().length, nL=ordenados().filter(porLlamar).length, nJ=medidasData().length;
+  const card=(k,t,d,n,extra)=>`<button type="button" class="pcard" ${k==='excel'?'id="rvExcel"':`data-print="${k}"`}><b>${t}</b><span>${d}</span>${n!==''?`<em>${n}</em>`:''}${extra||''}</button>`;
+  $('#view').innerHTML=`<h1>Revisar</h1><p class="sub">Lo que hay que imprimir para la abuelita y lo que no cuadra con el cuaderno.</p>
+  <h2 class="rv-h">Para imprimir</h2>
+  <div class="pcards">
+    ${card('libro','Lo que falta entregar','Cada recibo con sus prendas pendientes y espacio para anotar cuándo entregó y si canceló.',nPend+' recibo'+(nPend===1?'':'s'))}
+    ${card('debemos','Lo que hay que hacer','Prendas por talla que debemos y cuántas hay que hacer.',nHacer+' por hacer de '+nDeb)}
+    ${card('bolsas','Bolsas por cliente','Una bolsa por recibo con lo que hay que meter.',nB+' bolsa'+(nB===1?'':'s'))}
+    ${card('llamar','Clientes por llamar','Con teléfono, para qué llamar y espacio para anotar.',nL+' cliente'+(nL===1?'':'s'))}
+    ${card('jardineras','Jardineras a la medida','Las medidas de cada jardinera.',nJ+' jardinera'+(nJ===1?'':'s'))}
+    ${card('excel','Descargar Excel','El libro completo, como su Excel: por recibo, bolsas y conteo por prenda.','')}
+  </div>
+  <div class="rv-top"><h2 class="rv-h">Cuadre con el cuaderno</h2>${R.n?`<button type="button" class="btn sec sm" data-print="revisar">Imprimir lista</button>`:''}</div>
+  ${!R.n?'<div class="panel"><div class="empty">Todavía no hay líneas del cuaderno.</div></div>':`
+  <div class="rv-sum ${pend.length?'bad':'ok'}">${pend.length?`<b>${pend.length}</b> cosa${pend.length===1?'':'s'} por revisar`:'<b>Todo cuadra con el cuaderno</b>'}</div>
+  ${TIPOS_REV.map(([t,l])=>{ const L=pend.filter(x=>x.tipo===t); return L.length?`<div class="panel rv-g"><h3>${esc(l)} <span class="cnt2">${L.length}</span></h3>${L.map(x=>`<div class="rv-i"><span>${esc(x.txt)}</span><span class="rv-b">${x.o&&x.o.id&&S.pedidos.has(x.o.id)?`<button type="button" class="btn sec sm" data-rvopen="${esc(x.o.id)}">Ver</button>`:''}<button type="button" class="btn sec sm" data-rvok="${esc(x.key)}">Ya está</button></span></div>`).join('')}</div>`:''; }).join('')}
+  <div class="panel scroll"><h3>Totales por día</h3><table class="t"><thead><tr><th>Día</th><th class="r">Recibos</th><th class="r">Cuaderno</th><th class="r">App</th><th class="r">Diferencia</th></tr></thead><tbody>${R.dias.map(([f,x])=>`<tr><td style="white-space:nowrap">${esc(DSEM[new Date(f+'T12:00:00').getDay()])} ${esc(fdate(f))}</td><td class="r">${x.recs.size}</td><td class="r">${money(x.c)}</td><td class="r">${money(x.a)}</td><td class="r" style="font-weight:800;color:${x.a===x.c?'var(--ok)':'var(--red)'}">${x.a===x.c?'Cuadra':money(x.a-x.c)}</td></tr>`).join('')}</tbody></table></div>
+  ${hechos.length?`<details class="panel"><summary>Ya revisados (${hechos.length})</summary>${hechos.map(x=>`<div class="rv-i done"><span>${esc(x.txt)}</span><button type="button" class="btn sec sm" data-rvundo="${esc(x.key)}">Volver a mostrar</button></div>`).join('')}</details>`:''}`}
+  <details class="panel" id="cuadLines"><summary>Líneas del cuaderno (${R.n})</summary>
+    <div class="cq-add"><input type="date" id="cqD" value="${esc(today())}" aria-label="Día"><input id="cqR" placeholder="Recibo" aria-label="Recibo"><select id="cqP" aria-label="Pago"><option value="A">Abonó</option><option value="C">Canceló</option><option value="S">Sin abono</option></select><select id="cqE" aria-label="Entrega"><option value="P">Pendiente</option><option value="E">Entregado</option><option value="">—</option></select><select id="cqM" aria-label="Medio"><option>Efectivo</option><option>Nequi</option><option>Daviplata</option><option value="">No dice</option></select><input id="cqV" inputmode="numeric" placeholder="Valor" aria-label="Valor"><label class="cq-c"><input type="checkbox" id="cqC"> Carlos</label><button type="button" class="btn sm" id="cqAdd">Agregar</button></div>
+    <div class="scroll"><table class="t cq-t"><thead><tr><th>Día</th><th>Recibo</th><th>Pago</th><th>Entrega</th><th>Medio</th><th class="r">Valor</th><th></th></tr></thead><tbody>${((S.cuaderno&&S.cuaderno.lineas)||[]).map((l,ix)=>({l,ix})).sort((a,b)=>String(a.l.d).localeCompare(String(b.l.d))||String(rec4(a.l.r)).localeCompare(String(rec4(b.l.r)))).map(({l,ix})=>`<tr><td style="white-space:nowrap">${esc(fdate(l.d))}</td><td>${esc(l.r)}</td><td>${esc(P_TXT[l.p]||'')}</td><td>${esc(E_TXT[l.e]||'—')}</td><td>${esc(l.m||'No dice')}${l.c?' · <b>Carlos</b>':''}</td><td class="r">${l.v===null||l.v===''?'—':money(num(l.v))}</td><td><button type="button" class="rmx" data-cqdel="${ix}" aria-label="Quitar">×</button></td></tr>`).join('')}</tbody></table></div>
+  </details>`;
+  const v=$('#view');
+  v.querySelectorAll('[data-rvopen]').forEach(b=>b.onclick=()=>detalle(b.dataset.rvopen));
+  v.querySelectorAll('[data-rvok]').forEach(b=>b.onclick=()=>{ S.cuaderno.ok=[...new Set([...(S.cuaderno.ok||[]),b.dataset.rvok])]; guardarCuaderno(); viewRevisar(); });
+  v.querySelectorAll('[data-rvundo]').forEach(b=>b.onclick=()=>{ S.cuaderno.ok=(S.cuaderno.ok||[]).filter(k=>k!==b.dataset.rvundo); guardarCuaderno(); viewRevisar(); });
+  v.querySelectorAll('[data-cqdel]').forEach(b=>b.onclick=()=>confirmar(b,()=>{ S.cuaderno.lineas.splice(num(b.dataset.cqdel),1); guardarCuaderno(); viewRevisar(); const d=$('#cuadLines'); if(d) d.open=true; }));
+  const ex=$('#rvExcel'); if(ex) ex.onclick=libroExcel;
+  const ad=$('#cqAdd'); if(ad) ad.onclick=()=>{ const r=$('#cqR').value.trim(); if(!r){ toast('Escriba el número de recibo'); return; } const vv=$('#cqV').value.trim();
+    S.cuaderno.lineas=S.cuaderno.lineas||[]; S.cuaderno.lineas.push({d:$('#cqD').value||today(),r,p:$('#cqP').value,e:$('#cqE').value,m:$('#cqM').value,v:vv?num(vv):($('#cqP').value==='S'?0:null),c:$('#cqC').checked}); guardarCuaderno(); viewRevisar(); const d=$('#cuadLines'); if(d) d.open=true; toast('Línea agregada'); };
+}
+
 const medioK=p=>p.medio==='Nequi'?'nq':p.medio==='Daviplata'?'dv':p.medio==='Llave'?'nq':'ef';
 function cuadreDias(desde,hasta){ const m={}; ordenados().forEach(o=>(o.pagos||[]).forEach(p=>{ if(!p.fecha||p.fecha<desde||p.fecha>hasta) return; const d=m[p.fecha]=m[p.fecha]||{nq:0,dv:0,ef:0,rec:new Set()}; d[medioK(p)]+=num(p.valor); d.rec.add(o.recibo||('#'+o.num)); })); return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0])); }
 function carlosData(){ const rec=[]; ordenados().forEach(o=>(o.pagos||[]).forEach(p=>{ if(p.cuenta==='Carlos') rec.push({recibo:o.recibo||'',cliente:o.cliente,medio:p.medio,fecha:p.fecha,valor:num(p.valor),id:o.id}); })); rec.sort((a,b)=>String(a.recibo).localeCompare(String(b.recibo)));
@@ -1469,10 +1552,21 @@ async function libroExcel(){
   const B=bolsasData(); if(B.length){ const wbo=wb.addWorksheet('Bolsas',{views:[{state:'frozen',ySplit:4}],pageSetup:{...pagina('portrait'),printTitlesRow:'4:4'},headerFooter:pie('Bolsas')});
     const bc=[['Lib.',5],['Recibo',9],['Cliente',26],['Teléfono',13],['Bolsa',7],['Cant',6],['Prenda',26],['Talla',7],['Nota / medidas',28],['Saldo',12]]; bc.forEach(([,w],i)=>wbo.getColumn(i+1).width=w);
     titulo(wbo,bc.length,'Bolsas por cliente','Prendas que faltan por entregar · marque la casilla cuando la prenda esté en la bolsa · '+fdate(today())); encab(wbo,4,bc);
-    let r=5; B.forEach((x,oi)=>{ const o=x.o, r0=r; x.pend.forEach(i=>{ const row=wbo.getRow(r); row.values=[num(o.libreta||libretaDe(o.recibo))||'',o.recibo||'#'+o.num,o.cliente+(o._borr?' *':''),tels(o),i.separado?'✓':'',num(i.cant)-num(i.entregado),i.nombre,i.talla||'',obsItem(i),x.c.saldo>0?x.c.saldo:'Pagado'];
+    let r=5, nvP=''; const BS=[...B.filter(x=>nivelDe(x.o)==='Primaria'),...B.filter(x=>nivelDe(x.o)!=='Primaria')]; BS.forEach((x,oi)=>{ const o=x.o; const nv=nivelDe(o)==='Primaria'?'PRIMARIA':'BACHILLERATO'; if(nv!==nvP){ if(nvP) r++; { const nb=BS.filter(y=>(nivelDe(y.o)==='Primaria'?'PRIMARIA':'BACHILLERATO')===nv).length; seccion(wbo,r,bc.length,nv+' · '+nb+(nb===1?' bolsa':' bolsas')); } r++; nvP=nv; } const r0=r; x.pend.forEach(i=>{ const row=wbo.getRow(r); row.values=[num(o.libreta||libretaDe(o.recibo))||'',o.recibo||'#'+o.num,o.cliente+(o._borr?' *':''),tels(o),i.separado?'✓':'',num(i.cant)-num(i.entregado),i.nombre,i.talla||'',obsItem(i),x.c.saldo>0?x.c.saldo:'Pagado'];
         row.eachCell({includeEmpty:true},(c,ci)=>{ if(ci>bc.length) return; grid(c); fillC(c,oi%2?ALT:'FFFFFFFF'); c.font={size:10.5}; c.alignment={vertical:'middle',horizontal:[1,2,5,6,8].includes(ci)?'center':ci===10?'right':'left',wrapText:[3,7,9].includes(ci)}; if(ci===10&&x.c.saldo>0) c.numFmt=MONEY; });
         const bx=row.getCell(5); bx.font={bold:true,size:12,color:{argb:GOLD}}; if(i.separado) fillC(bx,'FFFFF1CC'); if(obsItem(i)) row.getCell(9).font={bold:true,size:10,color:{argb:GOLD}}; r++; });
       if(r-1>r0) [1,2,3,4,10].forEach(ci=>wbo.mergeCells(r0,ci,r-1,ci)); wbo.getCell(r0,3).font={bold:true,size:10.5}; wbo.getCell(r0,10).font={bold:true,color:{argb:x.c.saldo>0?RED:GREEN}}; caja(wbo,r0,1,r-1,bc.length); }); }
+
+  /* ---- Conteo por prenda (como la Hoja1) ---- */
+  { const C={}; pedidosTodos().forEach(o=>(o.items||[]).forEach(i=>{ const f=num(i.cant)-num(i.entregado); if(f<=0) return; const pr=prenda(i.prenda); const k=pr?pr.nombre:(i.nombre||'Otra'); const x=C[k]=C[k]||{o:pr?S.catalogo.indexOf(pr):999,t:{},n:0,b:0}; const tl=String(i.talla||'?'); const y=x.t[tl]=x.t[tl]||{n:0,b:0}; y.n+=f; x.n+=f; if(i.separado){ y.b+=f; x.b+=f; } }));
+    const CK=Object.entries(C).sort((a,b)=>a[1].o-b[1].o||a[0].localeCompare(b[0]));
+    if(CK.length){ const wc=wb.addWorksheet('Conteo por prenda',{views:[{state:'frozen',ySplit:4}],pageSetup:{...pagina('portrait'),printTitlesRow:'4:4'},headerFooter:pie('Conteo por prenda')});
+      const cc=[['Prenda / talla',34],['Faltan',10],['Ya en bolsa',12],['Por apartar',12]]; cc.forEach(([,w],i)=>wc.getColumn(i+1).width=w);
+      titulo(wc,cc.length,'Conteo para apartar','Prendas pendientes por prenda y talla · '+fdate(today())); encab(wc,4,cc);
+      let r=5; CK.forEach(([k,x])=>{ const r0=r; const h=wc.getRow(r); h.values=[k.toUpperCase(),x.n,x.b||'',x.n-x.b]; h.eachCell({includeEmpty:true},(c,ci)=>{ if(ci>4) return; grid(c); fillC(c,HEAD2); c.font={bold:true,size:11,color:{argb:NAVY}}; c.alignment={horizontal:ci===1?'left':'center',vertical:'middle'}; }); h.height=21; r++;
+        sortTallas(Object.keys(x.t)).forEach(t=>{ const y=x.t[t]; const row=wc.getRow(r); row.values=['   Talla '+t,y.n,y.b||'',y.n-y.b]; row.eachCell({includeEmpty:true},(c,ci)=>{ if(ci>4) return; grid(c); c.font={size:10.5}; c.alignment={horizontal:ci===1?'left':'center'}; }); row.getCell(3).font={bold:true,color:{argb:GOLD}}; row.getCell(4).font={bold:true,color:{argb:RED}}; r++; });
+        caja(wc,r0,1,r-1,4); });
+      const tr=wc.getRow(r); tr.values=['TOTAL',CK.reduce((a,[,x])=>a+x.n,0),CK.reduce((a,[,x])=>a+x.b,0),CK.reduce((a,[,x])=>a+x.n-x.b,0)]; tr.eachCell({includeEmpty:true},(c,ci)=>{ if(ci>4) return; grid(c); fillC(c,NAVY); c.font={bold:true,color:{argb:'FFFFFFFF'}}; c.alignment={horizontal:ci===1?'left':'center'}; }); caja(wc,r,1,r,4); } }
 
   /* ---- Jardineras ---- */
   const J=medidasData(); if(J.length){ const wj=wb.addWorksheet('Jardineras',{pageSetup:pagina(),headerFooter:pie('Jardineras')});
@@ -1879,7 +1973,7 @@ document.addEventListener('keydown', e=>{ const m=$('#modal'); if(!m||m.classLis
   m.scrollBy({top:mv,behavior:Math.abs(mv)>1e8?'auto':'smooth'}); e.preventDefault(); });
 document.addEventListener('change', e=>{ if(e.target&&e.target.id==='fCarlos'&&F) F.cuenta=e.target.checked?'Carlos':''; });
 document.querySelector('.nav').addEventListener('click', e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; S.tab=b.dataset.tab; $('#view').innerHTML=''; render(); window.scrollTo(0,0); });
-document.addEventListener('click', e=>{ const pr=e.target.closest('[data-print]'); if(pr){ const k=pr.dataset.print; imprimir(k==='debemos'?htmlDebemos():k==='llamar'?htmlLlamar():k==='libro'?htmlPorEntregar(pedidosTodos().filter(faltaO)):k==='libroent'?htmlLibro(pedidosTodos().filter(o=>!faltaO(o)),'Pedidos ya entregados'):k==='bolsas'?htmlBolsas():k==='jardineras'?htmlJardineras():k==='produccion'?htmlInventario():k==='cuentas'?htmlCuentas():k==='cotizaciones'?htmlCotizaciones():htmlPrecios()); return; }
+document.addEventListener('click', e=>{ const pr=e.target.closest('[data-print]'); if(pr){ const k=pr.dataset.print; imprimir(k==='debemos'?htmlDebemos():k==='llamar'?htmlLlamar():k==='revisar'?htmlRevisarPrint():k==='libro'?htmlPorEntregar(pedidosTodos().filter(faltaO)):k==='libroent'?htmlLibro(pedidosTodos().filter(o=>!faltaO(o)),'Pedidos ya entregados'):k==='bolsas'?htmlBolsas():k==='jardineras'?htmlJardineras():k==='produccion'?htmlInventario():k==='cuentas'?htmlCuentas():k==='cotizaciones'?htmlCotizaciones():htmlPrecios()); return; }
   const ll=e.target.closest('[data-llamado]'); if(ll){ e.stopPropagation(); const o=S.pedidos.get(ll.dataset.llamado); if(o){ o.llamado=today(); guardarPedido(o); toast('Listo, '+o.cliente+' ya no sale en Por llamar'); } return; }
   const tl=e.target.closest('[data-tel]'); if(tl){ e.stopPropagation(); location.href='tel:'+tl.dataset.tel; return; }
   const oc=e.target.closest('.oc[data-id]'); if(oc) detalle(oc.dataset.id); });
@@ -1898,6 +1992,7 @@ async function init(){
   db.doc('config/sheets').onSnapshot(s=>{ if(s.exists) S.gs=clone(s.data()); }, ()=>{});
   db.collection('borradores').onSnapshot(snap=>{ S.borradores=new Map(snap.docs.map(d=>[d.id,{...clone(d.data()),id:d.id}])); if(S.tab==='pedidos' && $('#revision')) revisionView(); if([...S.borradores.values()].some(x=>x.estado==='por_leer'||atascado(x))) setTimeout(leerCola,800); }, ()=>{});
   db.doc('config/precios2027').onSnapshot(s=>{ const d=s.exists?s.data():null; if(d && Array.isArray(d.catalogo) && d.catalogo.length){ S.catalogo=clone(d.catalogo); S.catalogo.forEach(p=>{ if(!p.icono) p.icono=(CATALOGO_BASE.find(c=>c.id===p.id)||{}).icono||'camibuso'; }); if(S.tab!=='precios') render(); } }, ()=>{});
+  db.doc('config/cuaderno').onSnapshot(s=>{ const d=s.exists?s.data():null; S.cuaderno={lineas:clone((d&&d.lineas)||[]),ok:clone((d&&d.ok)||[])}; if(S.tab==='revisar'&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.cq-add'))) render(); }, ()=>{});
   db.doc('config/carlos').onSnapshot(s=>{ const d=s.exists?s.data():null; S.carlos={movs:clone((d&&d.movs)||[])}; if(S.tab==='cuentas'&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.cmov'))) render(); }, ()=>{});
   db.doc('config/existencias').onSnapshot(s=>{ S.stock=s.exists?clone(s.data().stock||{}):{}; if(S.tab==='produccion' && !(document.activeElement&&document.activeElement.classList.contains('stock'))) render(); }, ()=>{});
 }
