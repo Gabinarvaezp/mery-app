@@ -1092,6 +1092,7 @@ ASÍ ESCRIBE ESTE NEGOCIO (visto en sus recibos reales):
 - "Pago completo", "Completo", "Cancelado y entregado" → "cancelado": true. "Apartar" o "Apartar sin abono" → no ha pagado ("abono": 0, "cancelado": false) y todo queda pendiente ("pendiente_todo": true). Un texto como "@PLATA3112694261" es la llave del negocio para que el cliente pague; NO es un pago.
 - "Entregado" o "Pendiente" escrito en la columna Vr TOTAL de cada renglón es la marca de ese renglón ("E" o "P"), no un valor.
 - Si después de "Cancelado y entregado" agregan otra prenda con "Pendiente sin pagar", esa prenda es "P" y su valor es lo que "debe".
+- MEDIDAS: renglones como "C=65", "T=41", "L=40", "Bu=68", "Ca=78" (debajo de una jardinera) son las MEDIDAS de la niña, NO son prendas ni precios: no los ponga en "items"; cópielos en "notas" ("Medidas jardinera: C 65, T 41, L 40, Bu 68, Ca 78"). "Pendiente medidas" o "Tallar jardinera" → esa prenda "marca": "P". Un nombre junto a "Entregado" (por ejemplo "Entregado Mary") es quien entregó, va en "notas".
 - Si el recibo no tiene prendas sino una nota ("Todo uniforme curso Noveno, talla tentativa XL, va por medidas"), deje "items" vacío, copie la nota en "notas" y ponga el abono si lo hay.`;
   if(viaGas){
     try{ const r=await fetch(gasURL,{method:'POST',body:JSON.stringify({op:'leer',img:await blobB64(img),prompt,nombre:(file.name||'recibo').replace(/\.[^.]+$/,'')})}); const x=await r.json();
