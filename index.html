@@ -651,7 +651,7 @@ function motivosLlamar(o){ const out=[]; String(o.notas||'').split(/\.(?=\s|$)|[
 const porLlamar=o=>!o.llamado&&motivosLlamar(o).length>0;
 function htmlLlamar(){ const L=ordenados().filter(porLlamar);
   return `<style>@page{size:letter landscape;margin:9mm}</style><div class="pr">${cabecera('Clientes por llamar', L.length+' cliente'+(L.length===1?'':'s'))}<table><thead><tr><th>Recibo</th><th>Cliente</th><th>Grado</th><th>Teléfono</th><th>Para qué</th><th>Llamé el</th><th>Qué dijo</th></tr></thead><tbody>${L.map(o=>`<tr><td>${esc(o.recibo||'#'+o.num)}</td><td><b>${esc(o.cliente)}</b></td><td>${esc(gradoTxt(o)||'')}</td><td>${esc(tels(o)||'')}</td><td>${esc(motivosLlamar(o).join(' · '))}</td><td style="width:70px"></td><td style="width:200px"></td></tr>`).join('')||'<tr><td colspan="7">No hay nadie por llamar.</td></tr>'}</tbody></table></div>`; }
-function filtrar(list,f,q){ const h=today(); q=(q||'').trim().toLowerCase(); return list.filter(o=>{ const c=calc(o);
+function filtrar(list,f,q){ const h=today(); q=(q||'').trim().toLowerCase(); if(q) f='todos'; return list.filter(o=>{ const c=calc(o);
   if(f==='agenda'&&!(o.recoger&&o.recoger.fecha&&c.entrega!=='Entregado')) return false;
   if(f==='entregar'&&c.entrega==='Entregado') return false; if(f==='saldo'&&c.saldo<=0) return false; if(f==='sinabono'&&!(c.pagado<=0&&c.total>0)) return false; if(f==='entregados'&&c.entrega!=='Entregado') return false; if(f==='hoy'&&o.fecha!==h) return false; if(f==='llamar'&&!porLlamar(o)) return false;
   if(q){ const hay=[o.cliente,o.telefono,o.telefono2,o.curso,o.grado,o.libreta?'libreta '+o.libreta:'','#'+o.num,'recibo '+(o.recibo||''),o.recibo||''].join(' ').toLowerCase(); if(!hay.includes(q)) return false; } return true; }); }
