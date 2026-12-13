@@ -461,6 +461,27 @@ h1{position:relative;padding-bottom:8px}h1::after{content:"";position:absolute;l
 .pr .dm-tot{font-size:20px;text-align:right;margin-top:6px}.pr .dm-tot b{font-size:26px}
 .pr .tel{display:block;font:800 22px/1.15 'Barlow Condensed',Arial,sans-serif;color:#000;letter-spacing:.03em;margin-top:4px;white-space:nowrap}.pr .tel.sin{font-size:15px;color:#777}.pr .bgc-h .tel{font-size:24px}
 .pr .dm-t td.tl small.tn{display:block;font:700 14px/1.2 Barlow,Arial,sans-serif;color:#7A5200;margin-top:3px}
+/* Blanco y negro: todo se diferencia sin color */
+.pr .ph{border-bottom:3px solid #000}.pr .ph .a{color:#000}
+.pr .pe .cn,.pr .pe .tel{font:800 21px/1.15 'Barlow Condensed',Arial,sans-serif;color:#000;letter-spacing:.02em}
+.pr .bgc-h>b:not(.rn),.pr .bgc-h .tel{display:block;font:800 22px/1.15 'Barlow Condensed',Arial,sans-serif;color:#000;letter-spacing:.02em}
+.pr .rn,.pr .pe .rn,.pr .bgc-h .rn{color:#000}
+.pr .pe td.deb,.pr .pe td.okc{color:#000}
+.pr .pe .db{font-weight:700;color:#000}.pr .pe td.deb .dv{display:inline-block;border:2.5px solid #000;border-radius:5px;padding:2px 5px;margin-top:3px;color:#000;background:#fff;font-size:22px;white-space:nowrap}
+.pr .pe td.okc .dv{font-size:19px;letter-spacing:.06em;color:#000}
+.pr .pe small.nt,.pr .pe td.ob,.pr .lb td.ob{color:#000;font-style:italic;font-weight:700}
+.pr .pe small.nt::before{content:'Nota: ';font-style:normal;font-weight:800}
+.pr .pe.alt td{background:#EDEDED}
+.pr .pe th,.pr .lb th,.pr .dm-h{background:#000!important;color:#fff!important;border-color:#000!important}
+.pr .lb-s,.pr .bg-l{color:#000;border-color:#000}
+.pr .bgc-f .dv{color:#000;border:2.5px solid #000;border-radius:5px;padding:1px 6px}
+.pr .bgc small b{font-style:italic}
+.pr .dm-in{border-color:#000}.pr .dm-h em{color:#000;border:2px solid #fff}.pr .dm-h .ok{color:#fff}
+.pr .dm-t th{background:#DADADA;color:#000;border-color:#555}.pr .dm-t th.hz{color:#000;background:#BDBDBD}
+.pr .dm-t td{border-color:#555}.pr .dm-t td.tl{color:#000}.pr .dm-t td.hz{background:#E3E3E3;color:#000;border:2.5px solid #000}
+.pr .dm-t td.tl small.tn{color:#000;font-style:italic}
+.pr .dm-ley .hz b,.pr .hz,.pr .dm-ley .hz{color:#000}.pr .dm-tot b.hz{border:2.5px solid #000;border-radius:5px;padding:0 8px}
+.pr .pe .rf,.pr .pe .rf2,.pr .bgc-h span{color:#000}
 </style>
 </head>
 <body>
@@ -1939,7 +1960,7 @@ function htmlLibro(list, titulo, soloPend){ list=libroOrden(list);
    <div class="sum">${soloPend?`<div>Clientes por entregar<b>${list.length}</b></div><div>Prendas que faltan<b>${T.u-T.ue}</b></div><div>Ya en bolsa<b>${T.sep}</b></div><div>Por hacer o conseguir<b>${T.u-T.ue-T.sep}</b></div>`:`<div>Pedidos<b>${list.length}</b></div><div>Prendas<b>${T.u}</b></div><div>Entregadas<b>${T.ue}</b></div><div>Faltan<b>${T.u-T.ue}</b></div>`}</div>
    <p class="lb-ley">${soloPend?'Solo salen las prendas que faltan de cada recibo; lo entregado se revisa en la factura. &nbsp; ':'<span class="lb-e E">E</span> Entregado &nbsp; '}<span class="lb-e S">S</span> Separado en bolsa &nbsp; <span class="lb-e P">P</span> Pendiente${list.some(o=>o._borr)?' &nbsp; * recibo leído de la foto, todavía sin revisar en la app':''} &nbsp; · Debajo de cada cliente: fecha en que se entregó todo y casilla para marcar cuando cancele.</p>${body}</div>`; }
 function htmlPorEntregar(list){ list=libroOrden(list);
-  const cg='<colgroup><col style="width:9%"><col style="width:18%"><col style="width:4.5%"><col style="width:18%"><col style="width:6%"><col style="width:6.5%"><col style="width:8%"><col style="width:9%"><col style="width:21%"></colgroup>';
+  const cg='<colgroup><col style="width:8.5%"><col style="width:17.5%"><col style="width:4.5%"><col style="width:17.5%"><col style="width:5.5%"><col style="width:6%"><col style="width:8%"><col style="width:11.5%"><col style="width:21%"></colgroup>';
   const head=`<table class="lb pe ph2">${cg}<thead><tr><th class="c">Recibo</th><th>Nombre</th><th class="c">✓</th><th>Prenda que falta</th><th class="c">Cant.</th><th class="c">Talla</th><th>Nota</th><th class="c">Saldo</th><th class="c">Para anotar</th></tr></thead></table>`;
   const secc=['Primaria','Bachillerato'].map(nv=>[nv,list.filter(o=>nivelDe(o)===nv)]).filter(x=>x[1].length);
   const body=secc.map(([nv,l])=>`<div class="pblk"><h4 class="lb-s">${nv} · ${l.length} recibo${l.length===1?'':'s'}</h4>${head}</div>
