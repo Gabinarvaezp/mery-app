@@ -102,6 +102,7 @@ label,.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margi
 .jd-tel{margin:6px 0 8px;font-weight:700;font-size:15px}.jd-tel a{color:var(--navy);text-decoration:none}.jd-tel.sin{color:var(--muted);font-weight:500}
 .jd-m{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.jd-m div{background:#F3F5FA;border-radius:9px;padding:6px 2px;text-align:center}.jd-m span{display:block;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase}.jd-m b{font:800 21px/1.1 'Barlow Condensed',sans-serif;color:var(--navy)}
 .jd-falta{background:#FFF1CC;color:#7A5200;border-radius:9px;padding:9px;font-weight:700;text-align:center}.jd-st{margin-top:8px;color:var(--ok);font-weight:700;font-size:13px}
+.hx-t tr.hx-r td{border-bottom:0;padding-bottom:2px}.hx-t tr.hx-q td{padding-top:0;font-size:13px;color:var(--muted)}.hx-q .rp{line-height:1.45}.rpm{padding-left:10px;font-weight:700;color:var(--navy)}.rpm .sm{color:#7A5200}.hx-q .rp b{color:var(--navy)}.hx-q .rp.q-hacer b{color:var(--red)}.hx-q .rp.q-hacer{color:var(--ink,#222);font-weight:600}
 .pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:22px}
 .pcard{display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;font:inherit;color:inherit;box-shadow:var(--shadow);min-height:118px}
 .pcard b{font:800 19px/1.1 'Barlow Condensed',sans-serif;color:var(--navy)}.pcard span{font-size:14px;color:var(--muted);flex:1}.pcard em{font-style:normal;font-weight:800;color:var(--red);font-size:14px}
@@ -1157,11 +1158,13 @@ function inventarioData(){
 }
 function bolsasData(){ const L=[]; libroOrden(pedidosTodos()).forEach(o=>{ const pend=(o.items||[]).filter(i=>num(i.cant)-num(i.entregado)>0); if(!pend.length) return;
   const lista=pend.every(i=>i.separado); L.push({o,pend,lista,c:calc(o)}); }); return L; }
-function debemosData(){ const R={}; pedidosTodos().forEach(o=>(o.items||[]).forEach(i=>{ const f=num(i.cant)-num(i.entregado); if(f<=0) return; const p=prenda(i.prenda); const nt=textoBonito(i.nota||''); const k=(p?p.id:'otro:'+i.nombre)+'|'+(i.talla||'?')+'|'+nt.toLowerCase();
-  const x=R[k]=R[k]||{nombre:p?p.nombre:i.nombre,talla:i.talla||'?',nota:nt,ord:p?S.catalogo.indexOf(p):999,deb:0,bolsa:0,falta:0,ex:p?num(S.stock[p.id+'|'+i.talla]):0,qu:[]}; x.deb+=f; if(i.separado) x.bolsa+=f; else { x.falta+=f; x.qu.push((o.recibo||'#'+o.num)); } }));
+function debemosData(){ const R={}; pedidosTodos().forEach(o=>(o.items||[]).forEach(i=>{ const f=num(i.cant)-num(i.entregado); if(f<=0) return; const p=prenda(i.prenda); const nt0=textoBonito(i.nota||''); const nt=(i.prenda==='jardinera'&&/medid/i.test(nt0))?'':nt0; const k=(p?p.id:'otro:'+i.nombre)+'|'+(i.talla||'?')+'|'+nt.toLowerCase();
+  const x=R[k]=R[k]||{nombre:p?p.nombre:i.nombre,talla:i.talla||'?',nota:nt,ord:p?S.catalogo.indexOf(p):999,deb:0,bolsa:0,falta:0,ex:p?num(S.stock[p.id+'|'+i.talla]):0,qu:[],quN:[]}; x.deb+=f; if(i.separado) x.bolsa+=f; else { x.falta+=f; x.qu.push((o.recibo||'#'+o.num)); x.quN.push({r:o.recibo||'#'+o.num,n:f,m:i.prenda==='jardinera'?(medTxt(i)||'sin medidas'):''}); } }));
   const B={}; Object.entries(R).forEach(([k,x])=>{ const b=k.split('|').slice(0,2).join('|'); (B[b]=B[b]||[]).push(x); });
   Object.entries(B).forEach(([b,L])=>{ const [pid,t]=b.split('|'); const bol=L.reduce((a,x)=>a+x.bolsa,0); let loc=Math.max(0,L[0].ex-bol), enr=prenda(pid)?porLlegar(pid,t):0;
-    L.sort((a,c)=>(a.nota?1:0)-(c.nota?1:0)).forEach(x=>{ const uL=Math.min(x.falta,loc); loc-=uL; const r=x.falta-uL; const uE=Math.min(r,enr); enr-=uE; x.local=uL; x.enr=uE; x.hacer=r-uE; }); });
+    L.sort((a,c)=>(a.nota?1:0)-(c.nota?1:0)).forEach(x=>{ const uL=Math.min(x.falta,loc); loc-=uL; const r=x.falta-uL; const uE=Math.min(r,enr); enr-=uE; x.local=uL; x.enr=uE; x.hacer=r-uE;
+      const cola=x.quN.slice().sort((a,c)=>(num(a.r)||1e9)-(num(c.r)||1e9)); const rp={local:[],enr:[],hacer:[]}; let qL=uL,qE=uE;
+      cola.forEach(q=>{ let n=q.n; const a=Math.min(n,qL); qL-=a; n-=a; const e=Math.min(n,qE); qE-=e; n-=e; if(a) rp.local.push({r:q.r,n:a,m:q.m}); if(e) rp.enr.push({r:q.r,n:e,m:q.m}); if(n) rp.hacer.push({r:q.r,n,m:q.m}); }); x.rep=rp; }); });
   return Object.values(R).sort((a,b)=>(a.ord-b.ord)||String(a.nombre).localeCompare(String(b.nombre))||(a.talla===b.talla?0:(sortTallas([a.talla,b.talla])[0]===a.talla?-1:1))); }
 function viewBolsas(){
   const seg=S.bolSeg||'bolsas'; const B=bolsasData(); const Dm=debemosData();
@@ -1195,15 +1198,19 @@ function htmlBolsas(){ const B=bolsasData(); let ul='';
     return `<div class="bgc"><div class="bgc-h"><b class="rn">${esc(o.recibo?'N° '+o.recibo:'#'+o.num)}</b><b>${esc(o.cliente)}</b>${o._borr?' *':''}${gradoTxt(o)?`<span>${esc(gradoTxt(o))}</span>`:''}${telsHtml(o)}</div>
      <table>${x.pend.map(i=>`<tr><td class="c" style="width:30px"><span class="box">${i.separado?'✓':''}</span></td><td class="c" style="width:30px"><b style="font-size:20px">${num(i.cant)-num(i.entregado)}</b></td><td>${esc(i.nombre)} <b>T${esc(i.talla||'?')}</b>${i.nota?`<br><small><b>${esc(textoBonito(i.nota))}</b></small>`:''}${i.medidas?`<br><small>Medidas: ${esc(i.medidas)}</small>`:''}</td></tr>`).join('')}</table>
      <div class="bgc-f"><span>${x.c.saldo>0?'Debe <b class="dv">'+money(x.c.saldo)+'</b>':'<b class="dv" style="color:#1E7B45">Pagado</b>'}</span><span><span class="box"></span> Bolsa lista</span><span>Entregó: <span class="blank"></span></span></div></div>`; }).join('')}</div>`).join('')).join(''); })()}</div></div>`; }
+function repTxt(l){ return (l||[]).map(q=>q.r+(q.n>1?' ×'+q.n:'')+(q.m?' ('+q.m+')':'')).join(', '); }
+function repHtml(x){ const R=x.rep||{}; const L=[['hacer','Hacer'],['enr','Enrique'],['local','Local']].filter(([k])=>(R[k]||[]).length); return L.map(([k,n])=>R[k].some(q=>q.m)?`<div class="rp q-${k}"><b>${n}:</b>${R[k].map(q=>`<div class="rpm">${esc(q.r+(q.n>1?' ×'+q.n:''))} → <span class="${q.m==='sin medidas'?'sm':''}">${esc(q.m==='sin medidas'?'Faltan las medidas: llamar':q.m)}</span></div>`).join('')}</div>`:`<div class="rp q-${k}"><b>${n}:</b> ${esc(repTxt(R[k]))}</div>`).join('')||'—'; }
 function resumenHacer(){ const D=debemosData(); const r={pend:0,local:0,enr:0,hacer:0}; D.forEach(x=>{ r.pend+=x.falta; r.local+=x.local||0; r.enr+=x.enr||0; r.hacer+=x.hacer; }); return r; }
-function htmlDebemos(){ const Dm=debemosData().filter(x=>x.hacer>0); const G=[]; Dm.forEach(x=>{ let g=G[G.length-1]; if(!g||g.nombre!==x.nombre){ g={nombre:x.nombre,l:[]}; G.push(g); } g.l.push(x); });
-  const tH=Dm.reduce((a,x)=>a+x.hacer,0);
-  const RS=resumenHacer();
-  return `<style>@page{size:letter landscape;margin:9mm}.pr .rs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 10px}.pr .rs div{border:2px solid #000;border-radius:6px;padding:6px 10px;text-align:center}.pr .rs span{display:block;font-size:14px;font-weight:700;text-transform:uppercase}.pr .rs b{font:800 30px/1.1 'Barlow Condensed',Arial,sans-serif}.pr .rs .h{border-width:3.5px;background:#E3E3E3}</style><div class="pr">${cabecera('Lo que hay que hacer', tH+' prendas por hacer')}
+function htmlDebemos(){ const Dm=debemosData().filter(x=>x.falta>0); const G=[]; Dm.forEach(x=>{ let g=G[G.length-1]; if(!g||g.nombre!==x.nombre){ g={nombre:x.nombre,l:[]}; G.push(g); } g.l.push(x); });
+  const tH=Dm.reduce((a,x)=>a+x.hacer,0); const RS=resumenHacer(); const sm=(l,k)=>l.reduce((a,x)=>a+(x[k]||0),0);
+  return `<style>@page{size:letter landscape;margin:9mm}.pr .rs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 10px}.pr .rs div{border:2px solid #000;border-radius:6px;padding:6px 10px;text-align:center}.pr .rs span{display:block;font-size:14px;font-weight:700;text-transform:uppercase}.pr .rs b{font:800 30px/1.1 'Barlow Condensed',Arial,sans-serif}.pr .rs .h{border-width:3.5px;background:#E3E3E3}
+  .pr .dm-t td.rc{text-align:left;font-size:17px;line-height:1.4}.pr .rp b{font-weight:800}.pr .rpm{padding-left:8px;font-size:18px;font-weight:700}.pr .rpm .sm{text-decoration:underline}.pr .rp.q-hacer{font-size:18px;font-weight:700}.pr .dm-t tr.tt td{font-weight:800;background:#F0F0F0;border-top:3px solid #000}.pr .dm-t th{font-size:13px}</style>
+  <div class="pr">${cabecera('Lo que hay que hacer', tH+' prendas por hacer')}
    <div class="rs"><div><span>Faltan por entregar</span><b>${RS.pend}</b></div><div><span>Ya están en el local</span><b>${RS.local}</b></div><div><span>Las trae Enrique</span><b>${RS.enr}</b></div><div class="h"><span>Hay que hacer</span><b>${RS.hacer}</b></div></div>
-   ${G.length?G.map(g=>{ const h=g.l.reduce((a,x)=>a+x.hacer,0); return `<div class="dm"><div class="dm-in"><div class="dm-h"><span></span><b>${esc(String(g.nombre).toUpperCase())}</b><span class="dm-r">Total <em>${h}</em></span></div>
-     <table class="dm-t"><colgroup><col style="width:20%"><col style="width:20%"><col style="width:60%"></colgroup><thead><tr><th>Talla</th><th class="hz">Hay que hacer</th><th class="l">Recibos que esperan</th></tr></thead>
-     <tbody>${g.l.map(x=>`<tr><td class="tl">${esc(x.talla)}${x.nota?`<small class="tn">${esc(x.nota)}</small>`:''}</td><td class="hz">${x.hacer}</td><td class="l rc">${esc(x.qu.join(', '))||'—'}</td></tr>`).join('')}</tbody></table></div></div>`; }).join(''):'<p>No hay prendas por hacer.</p>'}
+   ${G.length?G.map(g=>{ const h=sm(g.l,'hacer'); return `<div class="dm"><div class="dm-in"><div class="dm-h"><span></span><b>${esc(String(g.nombre).toUpperCase())}</b><span class="dm-r">Hacer <em>${h}</em></span></div>
+     <table class="dm-t"><colgroup><col style="width:13%"><col style="width:9%"><col style="width:10%"><col style="width:10%"><col style="width:11%"><col style="width:47%"></colgroup><thead><tr><th>Talla</th><th>Faltan</th><th>En el local</th><th>Trae Enrique</th><th class="hz">Hay que hacer</th><th class="l">Recibos</th></tr></thead>
+     <tbody>${g.l.map(x=>`<tr><td class="tl">${esc(x.talla)}${x.nota?`<small class="tn">${esc(x.nota)}</small>`:''}</td><td>${x.falta}</td><td>${x.local||'—'}</td><td>${x.enr||'—'}</td><td class="hz">${x.hacer||'—'}</td><td class="l rc">${repHtml(x)}</td></tr>`).join('')}
+     <tr class="tt"><td>TOTAL</td><td>${sm(g.l,'falta')}</td><td>${sm(g.l,'local')||'—'}</td><td>${sm(g.l,'enr')||'—'}</td><td class="hz">${h||'—'}</td><td></td></tr></tbody></table></div></div>`; }).join(''):'<p>No hay prendas por entregar.</p>'}
    <div class="dm-tot">Total por hacer: <b class="hz">${tH}</b> prendas</div></div>`; }
 function viewInventario(){
   const {secs}=inventarioData(); const L=S.invLinea||'nuevo'; const list=secs[L];
@@ -1215,8 +1222,8 @@ function viewInventario(){
     <div class="hx-sum"><div><span>Faltan por entregar</span><b>${RS.pend}</b></div><div><span>Ya están en el local</span><b>${RS.local}</b></div><div><span>Las trae Enrique</span><b>${RS.enr}</b></div><div class="h"><span>Hay que hacer</span><b>${RS.hacer}</b></div></div>
     <p class="hx-exp">De las ${RS.pend} prendas que faltan por entregar, ${RS.local} ya están en el local y ${RS.enr} vienen en lo que le falta entregar a Enrique. Las ${RS.hacer} que quedan hay que hacerlas.</p>
     ${HG.map(g=>`<div class="hx"><div class="hx-p">${g.ic?icon(g.ic):''}<b>${esc(g.nombre)}</b><span class="${sumG(g,'hacer')?'bd':'ok'}">${sumG(g,'hacer')?'Hacer '+sumG(g,'hacer'):'Completo'}</span></div>
-      <div class="scroll"><table class="t hx-t"><thead><tr><th>Talla</th><th class="r">Piden</th><th class="r">En el local</th><th class="r">Trae Enrique</th><th class="r">Hacer</th></tr></thead><tbody>
-      ${g.l.map(x=>`<tr class="${x.hacer?'hz':''}"><td><b>T${esc(x.talla)}</b>${x.nota?`<small>${esc(x.nota)}</small>`:''}</td><td class="r">${x.falta}</td><td class="r">${x.local||'—'}</td><td class="r">${x.enr||'—'}</td><td class="r"><b>${x.hacer||'—'}</b></td></tr>`).join('')}
+      <div class="scroll"><table class="t hx-t"><thead><tr><th>Talla</th><th class="r">Faltan</th><th class="r">En el local</th><th class="r">Trae Enrique</th><th class="r">Hacer</th></tr></thead><tbody>
+      ${g.l.map(x=>`<tr class="hx-r ${x.hacer?'hz':''}"><td><b>T${esc(x.talla)}</b>${x.nota?`<small>${esc(x.nota)}</small>`:''}</td><td class="r">${x.falta}</td><td class="r">${x.local||'—'}</td><td class="r">${x.enr||'—'}</td><td class="r"><b>${x.hacer||'—'}</b></td></tr><tr class="hx-q"><td colspan="5">${repHtml(x)}</td></tr>`).join('')}
       <tr class="tot"><td>Total</td><td class="r">${sumG(g,'falta')}</td><td class="r">${sumG(g,'local')||'—'}</td><td class="r">${sumG(g,'enr')||'—'}</td><td class="r">${sumG(g,'hacer')||'—'}</td></tr></tbody></table></div></div>`).join('')}</section>`:'';
   const card=g=>{ const own=new Set(Object.keys(prenda(g.id)?.tallas||{})); const rows=g.rows.filter(r=>own.has(r.talla)||r.ex||r.ap||r.pl);
     return `<div class="ivc"><div class="ivh">${icon(g.icono)}<div style="flex:1"><b>${esc(g.nombre)}</b><div class="ivs">En el local <b>${g.tot.ex}</b> · Apartadas ${g.tot.ap} · Disponibles ${g.tot.disp}</div></div>${g.tot.hacer?`<span class="pl bad">Hacer ${g.tot.hacer}</span>`:''}</div>
@@ -1661,11 +1668,11 @@ async function libroExcel(){
   tabla('Prendas en pedidos',['Prenda','Pedidas','Entregadas','En bolsa','Faltan'],RP.map(([k,x])=>[k,x.ped,x.ent||'',x.sep||'',x.pen||'']),{color:{3:GREEN,4:GOLD,5:RED},total:['Total',RP.reduce((a,[,x])=>a+x.ped,0),RP.reduce((a,[,x])=>a+x.ent,0),RP.reduce((a,[,x])=>a+x.sep,0),RP.reduce((a,[,x])=>a+x.pen,0)]});
 
   /* ---- Lo que debemos hacer ---- */
-  const Dm=debemosData(); if(Dm.length){ const wd=wb.addWorksheet('Lo que debemos',{views:[{state:'frozen',ySplit:4}],pageSetup:{...pagina('portrait'),printTitlesRow:'4:4'},headerFooter:pie('Lo que debemos')});
-    const dc=[['Prenda',30],['Talla',8],['Debemos',10],['Ya en bolsa',11],['En el local',11],['Hay que hacer',13],['Recibos',34]]; dc.forEach(([,w],i)=>wd.getColumn(i+1).width=w);
+  const Dm=debemosData().filter(x=>x.falta>0); if(Dm.length){ const wd=wb.addWorksheet('Lo que debemos',{views:[{state:'frozen',ySplit:4}],pageSetup:{...pagina('portrait'),printTitlesRow:'4:4'},headerFooter:pie('Lo que debemos')});
+    const dc=[['Prenda',30],['Talla',8],['Faltan',9],['En el local',11],['Trae Enrique',12],['Hay que hacer',13],['Recibos',44]]; dc.forEach(([,w],i)=>wd.getColumn(i+1).width=w);
     titulo(wd,dc.length,'Lo que debemos hacer','Prendas que les debemos a los clientes, por prenda y talla · '+fdate(today())); encab(wd,4,dc);
     let r=5, pv='', g0=5; Dm.forEach((x,ix)=>{ if(x.nombre!==pv&&ix){ caja(wd,g0,1,r-1,dc.length); g0=r; }
-      const row=wd.getRow(r); row.values=[x.nombre!==pv?x.nombre:'',x.talla+(x.nota?' · '+x.nota:''),x.deb,x.bolsa||'',x.ex||'',x.hacer||'',x.qu.join(', ')];
+      const row=wd.getRow(r); row.values=[x.nombre!==pv?x.nombre:'',x.talla+(x.nota?' · '+x.nota:''),x.falta,x.local||'',x.enr||'',x.hacer||'',[['Hacer','hacer'],['Enrique','enr'],['Local','local']].filter(([n,k])=>(x.rep&&x.rep[k]||[]).length).map(([n,k])=>n+': '+repTxt(x.rep[k])).join(' | ')];
       row.eachCell({includeEmpty:true},(c,ci)=>{ if(ci>dc.length) return; grid(c); c.alignment={vertical:'middle',horizontal:ci===1||ci===7?'left':'center',wrapText:ci===7}; c.font={size:10.5,bold:ci<=3}; });
       row.getCell(4).font={bold:true,color:{argb:GOLD}}; row.getCell(6).font={bold:true,size:11,color:{argb:RED}}; pv=x.nombre; r++; });
     caja(wd,g0,1,r-1,dc.length);
