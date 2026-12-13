@@ -89,6 +89,19 @@ label,.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margi
 .ivt.duda{outline:3px solid #E0A100;outline-offset:-3px;background:#FFF4D6}.ivt.duda .tl{color:#7A5200}
 .enr{border-top:1px solid var(--line);padding:10px 0}.enr-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}.enr-h b{font-size:16px}.enr-h span{color:var(--muted);font-size:14px}.enr-h .bd{color:var(--red)}.enr-h .ok{color:var(--ok)}
 .enr-t th,.enr-t td{padding:6px 8px;font-variant-numeric:tabular-nums}.enr-t tr.enr-f td{font-weight:800;color:var(--red)}
+.hx-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 16px 0}.hx-sum div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#FAFAF7}.hx-sum span{display:block;font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.2}.hx-sum b{font:800 26px/1.1 'Barlow Condensed',sans-serif;color:var(--navy)}.hx-sum .h{background:#FFF1F3;border-color:#EBBAC3}.hx-sum .h b{color:var(--red)}
+@media(max-width:520px){.hx-sum{grid-template-columns:1fr 1fr}}
+.hx-exp{margin:10px 16px 4px;color:var(--muted);font-size:14px;line-height:1.4}
+.hx{padding:12px 16px;border-top:1px solid var(--line)}.hx-p{display:flex;align-items:center;gap:10px;margin-bottom:6px}.hx-p svg{width:30px;height:30px;flex:none}.hx-p b{flex:1;font:800 18px/1.1 'Barlow Condensed',sans-serif;color:var(--navy)}.hx-p span{font-weight:800;font-size:13px;border-radius:999px;padding:3px 10px}.hx-p .bd{background:#FDECEF;color:var(--red)}.hx-p .ok{background:#E7F4EC;color:var(--ok)}
+.hx-t td small{display:block;color:#7A5200;font-size:12px}.hx-t tr.hz td:last-child b{color:var(--red);font-size:17px}.hx-t tr.tot td{font-weight:800;border-top:2px solid var(--navy)}
+.jd-sec{margin:14px 0 8px;font:800 15px 'Barlow',sans-serif;color:var(--navy);text-transform:uppercase;letter-spacing:.05em}.jd-sec span{background:var(--navy);color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;margin-left:4px}
+.jd-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
+.jd{border:1.5px solid var(--line);border-radius:14px;padding:12px;background:#fff}.jd.sm{border-color:#E0A100;background:#FFFBEF}.jd.ok{opacity:.6}
+.jd-h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.jd-h b{display:block;font:800 18px/1.15 'Barlow Condensed',sans-serif;color:var(--navy)}.jd-h small{color:var(--muted);font-size:12.5px}
+.jd-t{font:800 22px/1 'Barlow Condensed',sans-serif;color:var(--navy);border:2px solid var(--navy);border-radius:10px;padding:3px 9px}
+.jd-tel{margin:6px 0 8px;font-weight:700;font-size:15px}.jd-tel a{color:var(--navy);text-decoration:none}.jd-tel.sin{color:var(--muted);font-weight:500}
+.jd-m{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.jd-m div{background:#F3F5FA;border-radius:9px;padding:6px 2px;text-align:center}.jd-m span{display:block;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase}.jd-m b{font:800 21px/1.1 'Barlow Condensed',sans-serif;color:var(--navy)}
+.jd-falta{background:#FFF1CC;color:#7A5200;border-radius:9px;padding:9px;font-weight:700;text-align:center}.jd-st{margin-top:8px;color:var(--ok);font-weight:700;font-size:13px}
 .pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:22px}
 .pcard{display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;font:inherit;color:inherit;box-shadow:var(--shadow);min-height:118px}
 .pcard b{font:800 19px/1.1 'Barlow Condensed',sans-serif;color:var(--navy)}.pcard span{font-size:14px;color:var(--muted);flex:1}.pcard em{font-style:normal;font-weight:800;color:var(--red);font-size:14px}
@@ -834,16 +847,16 @@ function htmlRevisarPrint(){ const R=cuadreCuaderno(); const pend=R.items.filter
   return `<style>@page{size:letter landscape;margin:10mm}</style><div class="pr">${cabecera('Cuadre con el cuaderno', pend.length+' cosa'+(pend.length===1?'':'s')+' por revisar')}${TIPOS_REV.map(([t,l])=>{ const L=pend.filter(x=>x.tipo===t); return L.length?`<h4>${esc(l)} (${L.length})</h4><table><tbody>${L.map(x=>`<tr><td style="width:24px"><span class="box"></span></td><td>${esc(x.txt)}</td></tr>`).join('')}</tbody></table>`:''; }).join('')||'<p>Todo cuadra con el cuaderno.</p>'}</div>`; }
 function viewRevisar(){
   const R=cuadreCuaderno(); const pend=R.items.filter(x=>!x.ok), hechos=R.items.filter(x=>x.ok);
-  const nPend=pedidosTodos().filter(faltaO).length, Dm=debemosData(), nHacer=Dm.reduce((a,x)=>a+x.hacer,0), nDeb=Dm.reduce((a,x)=>a+x.deb,0), nB=bolsasData().length, nL=ordenados().filter(porLlamar).length, nJ=medidasData().length;
+  const nPend=pedidosTodos().filter(faltaO).length, Dm=debemosData(), nHacer=Dm.reduce((a,x)=>a+x.hacer,0), nDeb=Dm.reduce((a,x)=>a+x.deb,0), nB=bolsasData().length, nL=ordenados().filter(porLlamar).length, nJ=medidasData().filter(x=>!x.listo).length;
   const card=(k,t,d,n,extra)=>`<button type="button" class="pcard" ${k==='excel'?'id="rvExcel"':`data-print="${k}"`}><b>${t}</b><span>${d}</span>${n!==''?`<em>${n}</em>`:''}${extra||''}</button>`;
   $('#view').innerHTML=`<h1>Revisar</h1><p class="sub">Lo que hay que imprimir para la abuelita y lo que no cuadra con el cuaderno.</p>
   <h2 class="rv-h">Para imprimir</h2>
   <div class="pcards">
     ${card('libro','Lo que falta entregar','Cada recibo con sus prendas pendientes y espacio para anotar cuándo entregó y si canceló.',nPend+' recibo'+(nPend===1?'':'s'))}
-    ${card('debemos','Lo que hay que hacer','Prendas por talla que debemos y cuántas hay que hacer.',nHacer+' por hacer de '+nDeb)}
+    ${card('debemos','Lo que hay que hacer','Lo que falta por entregar, cuánto hay en el local, cuánto trae Enrique y cuánto hay que hacer.',nHacer+' por hacer de '+nDeb)}
     ${card('bolsas','Bolsas por cliente','Una bolsa por recibo con lo que hay que meter.',nB+' bolsa'+(nB===1?'':'s'))}
     ${card('llamar','Clientes por llamar','Con teléfono, para qué llamar y espacio para anotar.',nL+' cliente'+(nL===1?'':'s'))}
-    ${card('jardineras','Jardineras a la medida','Las medidas de cada jardinera.',nJ+' jardinera'+(nJ===1?'':'s'))}
+    ${card('jardineras','Jardineras a la medida','Cada jardinera con sus medidas y el teléfono. Las que no tienen medidas salen para llamar.',nJ+' por hacer')}
     ${card('excel','Descargar Excel','El libro completo, como su Excel: por recibo, bolsas y conteo por prenda.','')}
   </div>
   <div class="rv-top"><h2 class="rv-h">Cuadre con el cuaderno</h2>${R.n?`<button type="button" class="btn sec sm" data-print="revisar">Imprimir lista</button>`:''}</div>
@@ -1129,13 +1142,13 @@ function htmlEnrique(){ const E=enriqueData();
   return `<style>@page{size:letter landscape;margin:9mm}</style><div class="pr">${cabecera('Lo que le falta entregar a Enrique', E.reduce((a,x)=>a+x.falta,0)+' prendas')}${E.map(x=>`<div class="dm"><div class="dm-in"><div class="dm-h"><span></span><b>${esc(String(x.nombre).toUpperCase())}</b><span class="dm-r">Faltan <em>${x.falta}</em></span></div>${x.rows?`<table class="dm-t"><thead><tr><th class="l">Talla</th>${x.rows.map(r=>`<th>${esc(r.t)}</th>`).join('')}</tr></thead><tbody><tr><td class="l">Pidió</td>${x.rows.map(r=>`<td>${r.ped||'—'}</td>`).join('')}</tr><tr><td class="l">Entregó</td>${x.rows.map(r=>`<td>${r.ent||'—'}</td>`).join('')}</tr><tr><td class="l"><b>Falta</b></td>${x.rows.map(r=>`<td class="hz">${r.falta||'—'}</td>`).join('')}</tr></tbody></table>`:`<p style="padding:8px 12px;margin:0">Pidió ${x.ped} · entregó ${x.ent} · faltan ${x.falta} (sin tallas)</p>`}</div></div>`).join('')}</div>`; }
 /* ---------- Inventario (uniforme nuevo y viejo) ---------- */
 function inventarioData(){
-  const apart={};
-  pedidosTodos().forEach(o=>(o.items||[]).forEach(i=>{ const p=num(i.cant)-num(i.entregado); if(p>0&&!i.separado){ const k=i.prenda+'|'+i.talla; apart[k]=(apart[k]||0)+p; } }));
+  const apart={}, enBolsa={};
+  pedidosTodos().forEach(o=>(o.items||[]).forEach(i=>{ const p=num(i.cant)-num(i.entregado); if(p>0){ const k=i.prenda+'|'+i.talla; if(i.separado) enBolsa[k]=(enBolsa[k]||0)+p; else apart[k]=(apart[k]||0)+p; } }));
   const secs={nuevo:[],viejo:[]};
   S.catalogo.forEach(p=>{
     const ts=new Set(Object.keys(p.tallas||{}));
     Object.keys(apart).concat(Object.keys(S.stock)).forEach(k=>{ const [pid,t]=k.split('|'); if(pid===p.id) ts.add(t); });
-    const rows=sortTallas([...ts]).map(t=>{ const k=p.id+'|'+t; const ex=num(S.stock[k]), ap=num(apart[k]), pl=porLlegar(p.id,t); return {key:k,talla:t,ex,ap,pl,disp:Math.max(0,ex-ap),hacer:Math.max(0,ap-ex-pl)}; });
+    const rows=sortTallas([...ts]).map(t=>{ const k=p.id+'|'+t; const ex=num(S.stock[k]), ap=num(apart[k]), pl=porLlegar(p.id,t), lib=Math.max(0,ex-num(enBolsa[k])); return {key:k,talla:t,ex,ap,pl,disp:Math.max(0,lib-ap),hacer:Math.max(0,ap-lib-pl)}; });
     const tot=rows.reduce((a,r)=>({ex:a.ex+r.ex,ap:a.ap+r.ap,disp:a.disp+r.disp,hacer:a.hacer+r.hacer}),{ex:0,ap:0,disp:0,hacer:0});
     secs[p.linea==='viejo'?'viejo':'nuevo'].push({id:p.id,nombre:p.nombre,icono:p.icono,rows,tot});
   });
@@ -1146,7 +1159,10 @@ function bolsasData(){ const L=[]; libroOrden(pedidosTodos()).forEach(o=>{ const
   const lista=pend.every(i=>i.separado); L.push({o,pend,lista,c:calc(o)}); }); return L; }
 function debemosData(){ const R={}; pedidosTodos().forEach(o=>(o.items||[]).forEach(i=>{ const f=num(i.cant)-num(i.entregado); if(f<=0) return; const p=prenda(i.prenda); const nt=textoBonito(i.nota||''); const k=(p?p.id:'otro:'+i.nombre)+'|'+(i.talla||'?')+'|'+nt.toLowerCase();
   const x=R[k]=R[k]||{nombre:p?p.nombre:i.nombre,talla:i.talla||'?',nota:nt,ord:p?S.catalogo.indexOf(p):999,deb:0,bolsa:0,falta:0,ex:p?num(S.stock[p.id+'|'+i.talla]):0,qu:[]}; x.deb+=f; if(i.separado) x.bolsa+=f; else { x.falta+=f; x.qu.push((o.recibo||'#'+o.num)); } }));
-  return Object.entries(R).map(([k,x])=>({...x,hacer:Math.max(0,x.falta-x.ex-porLlegar(k.split('|')[0],x.talla))})).sort((a,b)=>(a.ord-b.ord)||String(a.nombre).localeCompare(String(b.nombre))||(a.talla===b.talla?0:(sortTallas([a.talla,b.talla])[0]===a.talla?-1:1))); }
+  const B={}; Object.entries(R).forEach(([k,x])=>{ const b=k.split('|').slice(0,2).join('|'); (B[b]=B[b]||[]).push(x); });
+  Object.entries(B).forEach(([b,L])=>{ const [pid,t]=b.split('|'); const bol=L.reduce((a,x)=>a+x.bolsa,0); let loc=Math.max(0,L[0].ex-bol), enr=prenda(pid)?porLlegar(pid,t):0;
+    L.sort((a,c)=>(a.nota?1:0)-(c.nota?1:0)).forEach(x=>{ const uL=Math.min(x.falta,loc); loc-=uL; const r=x.falta-uL; const uE=Math.min(r,enr); enr-=uE; x.local=uL; x.enr=uE; x.hacer=r-uE; }); });
+  return Object.values(R).sort((a,b)=>(a.ord-b.ord)||String(a.nombre).localeCompare(String(b.nombre))||(a.talla===b.talla?0:(sortTallas([a.talla,b.talla])[0]===a.talla?-1:1))); }
 function viewBolsas(){
   const seg=S.bolSeg||'bolsas'; const B=bolsasData(); const Dm=debemosData();
   const tDeb=Dm.reduce((a,x)=>a+x.deb,0), tBol=Dm.reduce((a,x)=>a+x.bolsa,0), tHac=Dm.reduce((a,x)=>a+x.hacer,0);
@@ -1179,9 +1195,12 @@ function htmlBolsas(){ const B=bolsasData(); let ul='';
     return `<div class="bgc"><div class="bgc-h"><b class="rn">${esc(o.recibo?'N° '+o.recibo:'#'+o.num)}</b><b>${esc(o.cliente)}</b>${o._borr?' *':''}${gradoTxt(o)?`<span>${esc(gradoTxt(o))}</span>`:''}${telsHtml(o)}</div>
      <table>${x.pend.map(i=>`<tr><td class="c" style="width:30px"><span class="box">${i.separado?'✓':''}</span></td><td class="c" style="width:30px"><b style="font-size:20px">${num(i.cant)-num(i.entregado)}</b></td><td>${esc(i.nombre)} <b>T${esc(i.talla||'?')}</b>${i.nota?`<br><small><b>${esc(textoBonito(i.nota))}</b></small>`:''}${i.medidas?`<br><small>Medidas: ${esc(i.medidas)}</small>`:''}</td></tr>`).join('')}</table>
      <div class="bgc-f"><span>${x.c.saldo>0?'Debe <b class="dv">'+money(x.c.saldo)+'</b>':'<b class="dv" style="color:#1E7B45">Pagado</b>'}</span><span><span class="box"></span> Bolsa lista</span><span>Entregó: <span class="blank"></span></span></div></div>`; }).join('')}</div>`).join('')).join(''); })()}</div></div>`; }
+function resumenHacer(){ const D=debemosData(); const r={pend:0,local:0,enr:0,hacer:0}; D.forEach(x=>{ r.pend+=x.falta; r.local+=x.local||0; r.enr+=x.enr||0; r.hacer+=x.hacer; }); return r; }
 function htmlDebemos(){ const Dm=debemosData().filter(x=>x.hacer>0); const G=[]; Dm.forEach(x=>{ let g=G[G.length-1]; if(!g||g.nombre!==x.nombre){ g={nombre:x.nombre,l:[]}; G.push(g); } g.l.push(x); });
   const tH=Dm.reduce((a,x)=>a+x.hacer,0);
-  return `<style>@page{size:letter landscape;margin:9mm}</style><div class="pr">${cabecera('Lo que hay que hacer', tH+' prendas por hacer')}
+  const RS=resumenHacer();
+  return `<style>@page{size:letter landscape;margin:9mm}.pr .rs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 10px}.pr .rs div{border:2px solid #000;border-radius:6px;padding:6px 10px;text-align:center}.pr .rs span{display:block;font-size:14px;font-weight:700;text-transform:uppercase}.pr .rs b{font:800 30px/1.1 'Barlow Condensed',Arial,sans-serif}.pr .rs .h{border-width:3.5px;background:#E3E3E3}</style><div class="pr">${cabecera('Lo que hay que hacer', tH+' prendas por hacer')}
+   <div class="rs"><div><span>Faltan por entregar</span><b>${RS.pend}</b></div><div><span>Ya están en el local</span><b>${RS.local}</b></div><div><span>Las trae Enrique</span><b>${RS.enr}</b></div><div class="h"><span>Hay que hacer</span><b>${RS.hacer}</b></div></div>
    ${G.length?G.map(g=>{ const h=g.l.reduce((a,x)=>a+x.hacer,0); return `<div class="dm"><div class="dm-in"><div class="dm-h"><span></span><b>${esc(String(g.nombre).toUpperCase())}</b><span class="dm-r">Total <em>${h}</em></span></div>
      <table class="dm-t"><colgroup><col style="width:20%"><col style="width:20%"><col style="width:60%"></colgroup><thead><tr><th>Talla</th><th class="hz">Hay que hacer</th><th class="l">Recibos que esperan</th></tr></thead>
      <tbody>${g.l.map(x=>`<tr><td class="tl">${esc(x.talla)}${x.nota?`<small class="tn">${esc(x.nota)}</small>`:''}</td><td class="hz">${x.hacer}</td><td class="l rc">${esc(x.qu.join(', '))||'—'}</td></tr>`).join('')}</tbody></table></div></div>`; }).join(''):'<p>No hay prendas por hacer.</p>'}
@@ -1190,10 +1209,15 @@ function viewInventario(){
   const {secs}=inventarioData(); const L=S.invLinea||'nuevo'; const list=secs[L];
   const all=secs.nuevo.concat(secs.viejo); const tot=k=>all.reduce((a,g)=>a+g.tot[k],0);
   const quien={}; pedidosTodos().forEach(o=>(o.items||[]).forEach(i=>{ const f=num(i.cant)-num(i.entregado); if(f>0&&!i.separado){ const k=i.prenda+'|'+i.talla; (quien[k]=quien[k]||[]).push(String(o.cliente||'').split(' ').slice(0,2).join(' ')+(o.recibo?' ('+o.recibo+')':'')); } }));
-  const hacerG=list.filter(g=>g.tot.hacer);
-  const hacerList=hacerG.length?`<section class="hacer"><div class="hacer-h"><div><span class="k">Producción</span><h3>Lo que toca hacer</h3></div><div class="hacer-n"><b>${hacerG.reduce((a,g)=>a+g.tot.hacer,0)}</b><span>prendas</span></div></div>
-    ${hacerG.map(g=>`<div class="hacer-r"><div class="hacer-p">${icon(g.icono)}<div><b>${esc(g.nombre)}</b><small>${g.tot.hacer} por hacer</small></div></div>
-      <div class="hacer-t">${g.rows.filter(r=>r.hacer).map(r=>`<div class="ht"><span class="tt">T${esc(r.talla)}</span><span class="tn">×${r.hacer}</span>${quien[r.key]?`<span class="tq">${esc(quien[r.key].slice(0,3).join(' · '))}${quien[r.key].length>3?' +'+(quien[r.key].length-3):''}</span>`:''}</div>`).join('')}</div></div>`).join('')}</section>`:'';
+  const DM=debemosData().filter(x=>x.falta>0), RS=resumenHacer(); const HG=[]; DM.forEach(x=>{ let g=HG[HG.length-1]; if(!g||g.nombre!==x.nombre){ g={nombre:x.nombre,ic:(S.catalogo.find(p=>p.nombre===x.nombre)||{}).icono,l:[]}; HG.push(g); } g.l.push(x); });
+  const sumG=(g,k)=>g.l.reduce((a,x)=>a+(x[k]||0),0);
+  const hacerList=DM.length?`<section class="hacer"><div class="hacer-h"><div><span class="k">Producción</span><h3>Lo que toca hacer</h3></div><div class="hacer-n"><b>${RS.hacer}</b><span>prendas</span></div></div>
+    <div class="hx-sum"><div><span>Faltan por entregar</span><b>${RS.pend}</b></div><div><span>Ya están en el local</span><b>${RS.local}</b></div><div><span>Las trae Enrique</span><b>${RS.enr}</b></div><div class="h"><span>Hay que hacer</span><b>${RS.hacer}</b></div></div>
+    <p class="hx-exp">De las ${RS.pend} prendas que faltan por entregar, ${RS.local} ya están en el local y ${RS.enr} vienen en lo que le falta entregar a Enrique. Las ${RS.hacer} que quedan hay que hacerlas.</p>
+    ${HG.map(g=>`<div class="hx"><div class="hx-p">${g.ic?icon(g.ic):''}<b>${esc(g.nombre)}</b><span class="${sumG(g,'hacer')?'bd':'ok'}">${sumG(g,'hacer')?'Hacer '+sumG(g,'hacer'):'Completo'}</span></div>
+      <div class="scroll"><table class="t hx-t"><thead><tr><th>Talla</th><th class="r">Piden</th><th class="r">En el local</th><th class="r">Trae Enrique</th><th class="r">Hacer</th></tr></thead><tbody>
+      ${g.l.map(x=>`<tr class="${x.hacer?'hz':''}"><td><b>T${esc(x.talla)}</b>${x.nota?`<small>${esc(x.nota)}</small>`:''}</td><td class="r">${x.falta}</td><td class="r">${x.local||'—'}</td><td class="r">${x.enr||'—'}</td><td class="r"><b>${x.hacer||'—'}</b></td></tr>`).join('')}
+      <tr class="tot"><td>Total</td><td class="r">${sumG(g,'falta')}</td><td class="r">${sumG(g,'local')||'—'}</td><td class="r">${sumG(g,'enr')||'—'}</td><td class="r">${sumG(g,'hacer')||'—'}</td></tr></tbody></table></div></div>`).join('')}</section>`:'';
   const card=g=>{ const own=new Set(Object.keys(prenda(g.id)?.tallas||{})); const rows=g.rows.filter(r=>own.has(r.talla)||r.ex||r.ap||r.pl);
     return `<div class="ivc"><div class="ivh">${icon(g.icono)}<div style="flex:1"><b>${esc(g.nombre)}</b><div class="ivs">En el local <b>${g.tot.ex}</b> · Apartadas ${g.tot.ap} · Disponibles ${g.tot.disp}</div></div>${g.tot.hacer?`<span class="pl bad">Hacer ${g.tot.hacer}</span>`:''}</div>
       <div class="ivg">${rows.map(r=>`<label class="ivt ${r.hacer?'falta':(r.ex?'hay':'')}${esDuda(r.key)?' duda':''}"><span class="tl">${esc(r.talla)}${esDuda(r.key)?' ?':''}</span><input class="stock" type="number" min="0" inputmode="numeric" data-k="${esc(r.key)}" value="${r.ex||''}" placeholder="0" aria-label="${esc(g.nombre)} talla ${esc(r.talla)}"><span class="ap">${r.hacer?'faltan '+r.hacer:(r.ap?'aparta '+r.ap:(r.pl?'vienen '+r.pl:'&nbsp;'))}</span></label>`).join('')}</div></div>`; };
@@ -1250,21 +1274,45 @@ function revisarInventario(found,dudas){
 }
 const MEDK=[['C','Cintura'],['T','Talle'],['L','Largo'],['BU','Busto'],['CA','Cadera']];
 function parseMed(t){ const o={}; String(t||'').replace(/(Ca|Bu|C|T|L)\s*[:=]?\s*(\d+(?:[.,]\d+)?)/gi,(m,k,v)=>{ o[k.toUpperCase()]=v; return m; }); return o; }
-function medidasData(){ const L=[]; libroOrden(pedidosTodos()).forEach(o=>(o.items||[]).forEach(i=>{ const mm=medTxt(i); if(!mm && !(i.prenda==='jardinera' && num(i.entregado)<num(i.cant) && /medid|tallar/i.test(o.notas||''))) return;
-  L.push({o,i,m:parseMed(mm),txt:mm,listo:num(i.entregado)>=num(i.cant)}); }));
-  return L.sort((a,b)=>(a.listo-b.listo)||(num(a.o.recibo)||1e9)-(num(b.o.recibo)||1e9)); }
-function htmlJardineras(){ const L=medidasData();
-  return `<div class="pr">${cabecera('Prendas a la medida (jardineras)', L.filter(x=>!x.listo).length+' por hacer')}<table><thead><tr><th>Recibo</th><th>Cliente</th><th>Grado</th><th>Teléfono</th><th>Prenda</th><th>Talla</th>${MEDK.map(([k,n])=>`<th class="c">${n}</th>`).join('')}<th class="c">Hecha</th><th class="c">Entregada</th></tr></thead><tbody>
-  ${L.map(x=>`<tr><td><b>${esc(reciboTxt(x.o)||'#'+x.o.num)}</b><br><small>${esc(fdate(x.o.fecha))}</small></td><td>${esc(x.o.cliente)}</td><td>${esc(gradoTxt(x.o))}</td><td>${esc(tels(x.o))}</td><td>${esc(x.i.nombre)}</td><td>${esc(x.i.talla)}</td>${MEDK.map(([k])=>`<td class="c"><b>${esc(x.m[k]||'')}</b></td>`).join('')}<td class="c"><span class="box"></span></td><td class="c">${x.listo?'<b>SÍ</b>':'<span class="box"></span>'}</td></tr>`).join('')||'<tr><td colspan="13">No hay prendas a la medida.</td></tr>'}</tbody></table>
-  <p style="margin-top:8px;font-size:11px">Medidas en centímetros. C = cintura · T = talle · L = largo · Bu = busto · Ca = cadera.</p></div>`; }
+function medidasData(){ const L=[]; libroOrden(pedidosTodos()).forEach(o=>(o.items||[]).forEach(i=>{ const mm=medTxt(i); const jp=i.prenda==='jardinera'&&num(i.entregado)<num(i.cant);
+    if(!mm && !(jp && /medid|tallar/i.test((o.notas||'')+' '+(i.nota||'')))) return;
+    const m=parseMed(mm); const listo=num(i.entregado)>=num(i.cant); L.push({o,i,m,txt:mm,listo,sinMed:!listo&&!MEDK.some(([k])=>m[k])}); }));
+  const est=x=>x.listo?2:(x.sinMed?1:0);
+  return L.sort((a,b)=>(est(a)-est(b))||(num(a.o.recibo)||1e9)-(num(b.o.recibo)||1e9)); }
+function htmlJardineras(){ const L=medidasData().filter(x=>!x.listo); const nH=L.filter(x=>!x.sinMed).length, nS=L.filter(x=>x.sinMed).length;
+  const card=x=>`<div class="jc ${x.sinMed?'sm':''}"><div class="jc-h"><div><span class="rn">${esc(x.o.recibo||'#'+x.o.num)}</span><small>Libreta ${esc(String(x.o.libreta||libretaDe(x.o.recibo)||'—'))} · ${esc(fdate(x.o.fecha))}</small></div><div class="jc-t">Talla <b>${esc(x.i.talla||'?')}</b></div></div>
+    <div class="jc-n"><span class="cn">${esc(x.o.cliente||'Sin nombre')}</span>${telsHtml(x.o)}${gradoTxt(x.o)?`<small>${esc(gradoTxt(x.o))}</small>`:''}</div>
+    ${x.sinMed?`<div class="jc-falta">FALTAN LAS MEDIDAS: LLAMAR</div>`:`<table class="jc-m"><tr>${MEDK.map(([k,n])=>`<th>${n}</th>`).join('')}</tr><tr>${MEDK.map(([k])=>`<td>${esc(x.m[k]||'—')}</td>`).join('')}</tr></table>`}
+    <div class="jc-f"><span><span class="box"></span> Hecha</span><span><span class="box"></span> Entregada</span></div></div>`;
+  const rows=[]; for(let i=0;i<L.length;i+=2) rows.push(L.slice(i,i+2));
+  return `<style>@page{size:letter landscape;margin:9mm}
+  .pr .jr{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;padding-top:6px;break-inside:avoid;page-break-inside:avoid}
+  .pr .jc{border:2.5px solid #000;border-radius:8px;padding:10px 12px;margin-bottom:10px}.pr .jc.sm{border-style:dashed}
+  .pr .jc-h{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #000;padding-bottom:6px}.pr .jc-h .rn{display:block;font:800 34px/1 'Barlow Condensed',Arial,sans-serif}.pr .jc-h small{font-size:13px;font-weight:600}
+  .pr .jc-t{font-size:16px;font-weight:700;text-align:right}.pr .jc-t b{display:block;font:800 34px/1 'Barlow Condensed',Arial,sans-serif}
+  .pr .jc-n{padding:6px 0}.pr .jc-n .cn{display:block;font:800 22px/1.15 'Barlow Condensed',Arial,sans-serif}.pr .jc-n .tel{font-size:22px}.pr .jc-n small{font-size:14px;font-weight:600}
+  .pr .jc-m{width:100%;border-collapse:collapse;table-layout:fixed}.pr .jc-m th{font-size:13px;text-transform:uppercase;border:1.5px solid #000;background:#DADADA;padding:4px 2px;text-align:center}.pr .jc-m td{border:1.5px solid #000;text-align:center;font:800 30px/1.2 'Barlow Condensed',Arial,sans-serif;padding:4px 2px}
+  .pr .jc-falta{border:3px solid #000;text-align:center;font:800 22px/1.2 'Barlow Condensed',Arial,sans-serif;padding:10px;letter-spacing:.03em}
+  .pr .jc-f{display:flex;gap:28px;margin-top:8px;font-size:17px;font-weight:700}.pr .jc-f .box{width:20px;height:20px;vertical-align:-4px}</style>
+  <div class="pr">${cabecera('Jardineras a la medida', nH+' con medidas · '+nS+' sin medidas')}
+  <p style="font-size:15px;margin:0 0 6px">Medidas en centímetros.</p>
+  ${rows.map(r=>`<div class="jr">${r.map(card).join('')}</div>`).join('')||'<p>No hay jardineras pendientes.</p>'}</div>`; }
 function resumenPrendas(){ const R={}; pedidosTodos().forEach(o=>(o.items||[]).forEach(i=>{ const p=prenda(i.prenda); const k=p?p.nombre:(i.nombre||'Otra'); const x=R[k]=R[k]||{ped:0,ent:0,sep:0,pen:0,ord:p?S.catalogo.indexOf(p):999}; const c=num(i.cant), e=Math.min(c,num(i.entregado)); x.ped+=c; x.ent+=e; if(c-e>0){ if(i.separado) x.sep+=c-e; else x.pen+=c-e; } }));
   const rows=Object.entries(R).sort((a,b)=>a[1].ord-b[1].ord); if(!rows.length) return '';
   const T=rows.reduce((a,[,x])=>({ped:a.ped+x.ped,ent:a.ent+x.ent,sep:a.sep+x.sep,pen:a.pen+x.pen}),{ped:0,ent:0,sep:0,pen:0});
   return `<section class="panel" style="margin-top:14px"><div style="margin-bottom:8px"><span style="font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em">Todos los pedidos</span><h3 style="margin:2px 0 0">Cuántas prendas hay en pedidos</h3></div>
   <div class="scroll"><table class="t rsp"><thead><tr><th>Prenda</th><th class="r">Pedidas</th><th class="r">Entreg.</th><th class="r">En bolsa</th><th class="r">Faltan</th></tr></thead><tbody>${rows.map(([k,x])=>`<tr><td>${esc(k)}</td><td class="r"><b>${x.ped}</b></td><td class="r ok">${x.ent||'—'}</td><td class="r sp">${x.sep||'—'}</td><td class="r bd">${x.pen||'—'}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="r">${T.ped}</td><td class="r">${T.ent}</td><td class="r">${T.sep}</td><td class="r">${T.pen}</td></tr></tbody></table></div></section>`; }
 function jardinerasPanel(){ const L=medidasData(); if(!L.length) return '';
-  return `<section class="panel" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><div><span class="k" style="font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em">A la medida</span><h3 style="margin:2px 0 0">Jardineras con medidas</h3></div><button class="btn navy sm" type="button" data-print="jardineras">Imprimir</button></div>
-  <div class="scroll"><table class="t"><thead><tr><th>Talla</th>${MEDK.map(([k,n])=>`<th class="r">${n}</th>`).join('')}</tr></thead><tbody>${L.map(x=>`<tr><td colspan="8" style="border-bottom:0;padding-bottom:0"><b>${esc(x.o.cliente)}</b> <small style="color:var(--muted)">· ${esc(reciboTxt(x.o)||'#'+x.o.num)} · ${esc(gradoTxt(x.o))}</small> ${x.listo?'<span class="pl ok">Entregada</span>':'<span class="pl bad">Por hacer</span>'}</td></tr><tr><td>T${esc(x.i.talla)}</td>${MEDK.map(([k])=>`<td class="r"><b>${esc(x.m[k]||'—')}</b></td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`; }
+  const nH=L.filter(x=>!x.listo&&!x.sinMed).length, nS=L.filter(x=>x.sinMed).length, nE=L.filter(x=>x.listo).length;
+  const tel=o=>[o.telefono,o.telefono2].filter(Boolean).map(t=>`<a href="tel:${esc(String(t).replace(/\D/g,''))}">${esc(telBonito(t))}</a>`).join(' · ');
+  const card=x=>`<div class="jd ${x.listo?'ok':x.sinMed?'sm':''}"><div class="jd-h"><div><b>${esc(x.o.cliente||'Sin nombre')}</b><small>Recibo ${esc(x.o.recibo||'#'+x.o.num)}${gradoTxt(x.o)?' · '+esc(gradoTxt(x.o)):''}</small></div><span class="jd-t">T${esc(x.i.talla||'?')}</span></div>
+    ${tel(x.o)?`<div class="jd-tel">${tel(x.o)}</div>`:'<div class="jd-tel sin">Sin teléfono</div>'}
+    ${x.sinMed?`<div class="jd-falta">Faltan las medidas. Hay que llamar.</div>`:`<div class="jd-m">${MEDK.map(([k,n])=>`<div><span>${n}</span><b>${esc(x.m[k]||'—')}</b></div>`).join('')}</div>`}
+    ${x.listo?'<div class="jd-st">Entregada</div>':''}</div>`;
+  const sec=(t,l)=>l.length?`<h4 class="jd-sec">${t} <span>${l.length}</span></h4><div class="jd-g">${l.map(card).join('')}</div>`:'';
+  return `<section class="panel" style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><span style="font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em">A la medida</span><h3 style="margin:2px 0 0">Jardineras con medidas</h3></div><button class="btn navy sm" type="button" data-print="jardineras">Imprimir</button></div>
+  <p class="sub" style="margin:6px 0 4px">Medidas en centímetros. ${nH} por hacer · ${nS} sin medidas · ${nE} entregadas.</p>
+  ${sec('Por hacer',L.filter(x=>!x.listo&&!x.sinMed))}${sec('Faltan las medidas',L.filter(x=>x.sinMed))}${sec('Ya entregadas',L.filter(x=>x.listo))}</section>`; }
 function htmlInventario(){
   const {secs}=inventarioData();
   const part=(titulo,list)=>{ const l=list.filter(g=>g.rows.some(r=>r.ex||r.ap)); if(!l.length) return `<h4>${titulo}</h4><p>Sin movimiento.</p>`;
