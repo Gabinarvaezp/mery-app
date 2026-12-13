@@ -482,6 +482,8 @@ h1{position:relative;padding-bottom:8px}h1::after{content:"";position:absolute;l
 .pr .dm-t td.tl small.tn{color:#000;font-style:italic}
 .pr .dm-ley .hz b,.pr .hz,.pr .dm-ley .hz{color:#000}.pr .dm-tot b.hz{border:2.5px solid #000;border-radius:5px;padding:0 8px}
 .pr .pe .rf,.pr .pe .rf2,.pr .bgc-h span{color:#000}
+.pr .dm-h{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}.pr .dm-h>b{text-align:center;font-size:28px}.pr .dm-h .dm-r{justify-self:end}
+.pr .dm-t td.rc{font-size:16px;text-align:left}
 </style>
 </head>
 <body>
@@ -1158,14 +1160,13 @@ function htmlBolsas(){ const B=bolsasData(); let ul='';
     return `<div class="bgc"><div class="bgc-h"><b class="rn">${esc(o.recibo?'N° '+o.recibo:'#'+o.num)}</b><b>${esc(o.cliente)}</b>${o._borr?' *':''}${gradoTxt(o)?`<span>${esc(gradoTxt(o))}</span>`:''}${telsHtml(o)}</div>
      <table>${x.pend.map(i=>`<tr><td class="c" style="width:30px"><span class="box">${i.separado?'✓':''}</span></td><td class="c" style="width:30px"><b style="font-size:20px">${num(i.cant)-num(i.entregado)}</b></td><td>${esc(i.nombre)} <b>T${esc(i.talla||'?')}</b>${i.nota?`<br><small><b>${esc(textoBonito(i.nota))}</b></small>`:''}${i.medidas?`<br><small>Medidas: ${esc(i.medidas)}</small>`:''}</td></tr>`).join('')}</table>
      <div class="bgc-f"><span>${x.c.saldo>0?'Debe <b class="dv">'+money(x.c.saldo)+'</b>':'<b class="dv" style="color:#1E7B45">Pagado</b>'}</span><span><span class="box"></span> Bolsa lista</span><span>Entregó: <span class="blank"></span></span></div></div>`; }).join('')}</div>`).join('')).join(''); })()}</div></div>`; }
-function htmlDebemos(){ const Dm=debemosData(); const G=[]; Dm.forEach(x=>{ let g=G[G.length-1]; if(!g||g.nombre!==x.nombre){ g={nombre:x.nombre,l:[]}; G.push(g); } g.l.push(x); });
-  const tH=Dm.reduce((a,x)=>a+x.hacer,0), tD=Dm.reduce((a,x)=>a+x.deb,0);
+function htmlDebemos(){ const Dm=debemosData().filter(x=>x.hacer>0); const G=[]; Dm.forEach(x=>{ let g=G[G.length-1]; if(!g||g.nombre!==x.nombre){ g={nombre:x.nombre,l:[]}; G.push(g); } g.l.push(x); });
+  const tH=Dm.reduce((a,x)=>a+x.hacer,0);
   return `<style>@page{size:letter landscape;margin:9mm}</style><div class="pr">${cabecera('Lo que hay que hacer', tH+' prendas por hacer')}
-   <div class="dm-ley"><div><b>Faltan</b> = prendas que todavía no se han entregado</div><div><b>En bolsa</b> = ya están separadas en la bolsa del cliente</div><div><b>Hechas</b> = ya están listas en el local</div><div class="hz"><b>HAY QUE HACER</b> = lo que falta coser</div></div>
-   ${G.length?G.map(g=>{ const h=g.l.reduce((a,x)=>a+x.hacer,0); return `<div class="dm"><div class="dm-in"><div class="dm-h"><b>${esc(String(g.nombre).toUpperCase())}</b><span>${h?'Hay que hacer <em>'+h+'</em>':'<span class="ok">Nada por hacer</span>'}</span></div>
-     <table class="dm-t"><colgroup><col style="width:12%"><col style="width:11%"><col style="width:11%"><col style="width:11%"><col style="width:14%"><col style="width:41%"></colgroup><thead><tr><th>Talla</th><th>Faltan</th><th>En bolsa</th><th>Hechas</th><th class="hz">Hay que hacer</th><th class="l">Recibos que esperan</th></tr></thead>
-     <tbody>${g.l.map(x=>`<tr><td class="tl">${esc(x.talla)}${x.nota?`<small class="tn">${esc(x.nota)}</small>`:''}</td><td>${x.deb}</td><td>${x.bolsa||'—'}</td><td>${x.ex||'—'}</td><td class="hz">${x.hacer||'—'}</td><td class="l rc">${esc(x.qu.join(', '))||'—'}</td></tr>`).join('')}</tbody></table></div></div>`; }).join(''):'<p>No hay prendas pendientes.</p>'}
-   <div class="dm-tot">Total: faltan <b>${tD}</b> prendas · hay que hacer <b class="hz">${tH}</b></div></div>`; }
+   ${G.length?G.map(g=>{ const h=g.l.reduce((a,x)=>a+x.hacer,0); return `<div class="dm"><div class="dm-in"><div class="dm-h"><span></span><b>${esc(String(g.nombre).toUpperCase())}</b><span class="dm-r">Total <em>${h}</em></span></div>
+     <table class="dm-t"><colgroup><col style="width:20%"><col style="width:20%"><col style="width:60%"></colgroup><thead><tr><th>Talla</th><th class="hz">Hay que hacer</th><th class="l">Recibos que esperan</th></tr></thead>
+     <tbody>${g.l.map(x=>`<tr><td class="tl">${esc(x.talla)}${x.nota?`<small class="tn">${esc(x.nota)}</small>`:''}</td><td class="hz">${x.hacer}</td><td class="l rc">${esc(x.qu.join(', '))||'—'}</td></tr>`).join('')}</tbody></table></div></div>`; }).join(''):'<p>No hay prendas por hacer.</p>'}
+   <div class="dm-tot">Total por hacer: <b class="hz">${tH}</b> prendas</div></div>`; }
 function viewInventario(){
   const {secs}=inventarioData(); const L=S.invLinea||'nuevo'; const list=secs[L];
   const all=secs.nuevo.concat(secs.viejo); const tot=k=>all.reduce((a,g)=>a+g.tot[k],0);
