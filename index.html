@@ -86,6 +86,10 @@ label,.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margi
 .chkc{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;font-weight:600;color:var(--ink)}.chkc input{width:18px;height:18px;accent-color:var(--navy)}.ctac{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:#EEF1F8;color:var(--navy);margin-left:4px}
 .addp{margin-top:10px}.addp>summary{cursor:pointer;font-weight:700;color:var(--navy);padding:10px 0;list-style:none}.addp>summary::before{content:'+ '}.addp[open]>summary::before{content:'− '}
 .est-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:22px 0 10px}.est-h h2{margin:0}.est-h span{font-size:13px;color:var(--muted)}
+.ch4{margin:14px 0 6px;font-size:14px;color:var(--navy)}
+.cmov{display:grid;grid-template-columns:120px 90px 1fr 34px;gap:6px;margin-bottom:6px}.cmov input{min-width:0}
+.cdif{margin-top:10px;background:#FFF6E0;border:1px solid #F0D58A;color:#6B4A00;border-radius:10px;padding:8px 10px;font-size:14px;display:grid;gap:4px}
+@media(max-width:520px){.cmov{grid-template-columns:1fr 84px 34px;padding-bottom:8px;border-bottom:1px solid var(--line)}.cmov [data-cdel]{grid-column:3;grid-row:1}.cmov [data-cn]{grid-column:1/-1;grid-row:2}}
 .vbars{display:flex;align-items:flex-end;gap:6px;height:170px;overflow-x:auto;padding:22px 2px 0;scroll-snap-type:x proximity}
 .vbar{flex:1 0 34px;max-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;scroll-snap-align:end}
 .vbar i{display:block;width:100%;background:var(--navy);border-radius:6px 6px 2px 2px;min-height:3px;position:relative}
@@ -464,7 +468,7 @@ const KITS = [{"id": "k0", "nombre": "Diario niña 0° a 2°", "piezas": ["bata"
 const TALLAS_COT = ['4','6','8','10','12','14','16','S','M','L','XL','XXL'];
 function tallaPara(pid, t){ const p=prenda(pid); if(!p) return null; if(p.tallas[t]!=null && Number(p.tallas[t])>0) return t; const m={S:'28',M:'30',L:'32',XL:'34',XXL:'36'}[t]; return m && p.tallas[m]!=null && Number(p.tallas[m])>0 ? m : null; }
 function cotizar(kit, t){ const lineas=[]; for(const pid of kit.piezas){ const p=prenda(pid); const tt=tallaPara(pid,t); if(!p||!tt) return null; lineas.push({prenda:pid,nombre:p.nombre,talla:tt,precio:Number(p.tallas[tt])}); } return {lineas,total:lineas.reduce((a,l)=>a+l.precio,0)}; }
-const S = { cotTalla:'10', pedidos:new Map(), catalogo:clone(CATALOGO_BASE), stock:{}, tab:'pedidos', filtro:'entregar', q:'', desde:today(), hasta:today(), modalId:null, modalKind:null };
+const S = { cotTalla:'10', pedidos:new Map(), catalogo:clone(CATALOGO_BASE), stock:{}, tab:'pedidos', filtro:'entregar', q:'', desde:'2026-11-01', hasta:today(), carlos:{movs:[]}, modalId:null, modalKind:null };
 let db = null, downloads = null, sampleFn = null, assetsCap = null, canImages = false, mcpCap = null;
 S.gs = {};
 S.borradores = new Map();
@@ -569,9 +573,9 @@ function cuentasData(desde, hasta){
   let ventas=0, desc=0, nPed=0; const pagos=[]; const deudores=[]; let porCobrar=0;
   ordenados().forEach(o=>{ const c=calc(o);
     if(inR(o.fecha)){ ventas+=c.total; desc+=c.desc; nPed++; }
-    (o.pagos||[]).forEach(p=>{ if(inR(p.fecha)) pagos.push({...p, num:o.num, cliente:o.cliente}); });
+    (o.pagos||[]).forEach(p=>{ if(inR(p.fecha)) pagos.push({...p, num:o.num, cliente:o.cliente, recibo:o.recibo||''}); });
     if(c.saldo>0){ porCobrar+=c.saldo; deudores.push({o,c}); } });
-  pagos.sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')||num(a.num)-num(b.num));
+  pagos.sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||'')||(soloDig(a.recibo)?num(soloDig(a.recibo)):1e6)-(soloDig(b.recibo)?num(soloDig(b.recibo)):1e6)||num(a.num)-num(b.num));
   const ef = pagos.filter(p=>p.medio!=='Nequi'&&p.medio!=='Daviplata'&&p.medio!=='Llave').reduce((s,p)=>s+num(p.valor),0);
   const ll = pagos.filter(p=>p.medio==='Llave').reduce((s,p)=>s+num(p.valor),0);
   const dv = pagos.filter(p=>p.medio==='Daviplata').reduce((s,p)=>s+num(p.valor),0);
@@ -703,15 +707,15 @@ function estadisticas(desde, hasta){
 const DSEM=['dom','lun','mar','mié','jue','vie','sáb'];
 const corto=v=>v>=1e6?(Math.round(v/1e5)/10).toLocaleString('es-CO')+'M':Math.round(v/1000).toLocaleString('es-CO')+'k';
 function estadisticasHtml(){
-  const e=estadisticas('2000-01-01','2100-12-31');
+  const e=estadisticas(INICIO_VENTAS,today()); { const m=new Map(e.dias); for(let d=new Date(INICIO_VENTAS+'T12:00:00'), z=new Date(today()+'T12:00:00'); d<=z; d.setDate(d.getDate()+1)){ const k=d.toISOString().slice(0,10); if(!m.has(k)) m.set(k,{v:0,n:0,u:0}); } e.dias=[...m.entries()].sort((a,b)=>a[0].localeCompare(b[0])); }
   if(!e.n) return `<div class="est-h"><h2>Estadísticas</h2></div><div class="panel"><div class="empty">Todavía no hay recibos leídos con fecha.</div></div>`;
   const conV=e.dias.filter(([,d])=>d.n); const maxD=Math.max(...e.dias.map(([,d])=>d.v),1); const mejor=conV.reduce((a,b)=>b[1].v>a[1].v?b:a);
   const fd=f=>{ const x=new Date(f+'T12:00:00'); return `<em>${x.getDate()}/${x.getMonth()+1}</em>${DSEM[x.getDay()]}`; };
   const bars=e.dias.map(([f,d])=>`<div class="vbar ${f===mejor[0]?'top':''} ${d.n?'':'cero'}" title="${esc(fdate(f))}: ${money(d.v)} · ${d.n} pedido(s)"><i style="height:${d.n?Math.max(3,Math.round(d.v/maxD*100)):0}%"><b>${d.n?corto(d.v):'0'}</b></i><small>${fd(f)}</small></div>`).join('');
   const maxP=Math.max(...e.prendas.map(([,x])=>x.u),1), maxG=Math.max(...e.grados.map(([,x])=>x.v),1), maxL=Math.max(...e.lib.map(([,x])=>x.v),1), maxM=Math.max(...e.med.map(([,v])=>v),1);
   const hb=(rows,val,max,q,lab)=>rows.map(([k,x])=>`<div class="hbar"><span class="n">${esc(lab?lab(k):k)}</span><span class="q">${q(x)}</span><span class="tr"><i style="width:${Math.max(2,Math.round(val(x)/max*100))}%"></i></span></div>`).join('');
-  const tabla=e.dias.map(([f,d])=>`<tr class="${d.n?'':'z'}"><td style="white-space:nowrap">${esc(DSEM[new Date(f+'T12:00:00').getDay()])} ${esc(fdate(f).slice(0,5))}</td><td class="r">${d.n||'—'}</td><td class="r">${d.u||'—'}</td><td class="r"><b>${d.n?money(d.v):'—'}</b></td></tr>`).join('');
-  return `<div class="est-h"><h2>Estadísticas</h2><span>Todas las fechas de los recibos</span></div>
+  const tabla=e.dias.filter(([,d])=>d.n).map(([f,d])=>`<tr class="${d.n?'':'z'}"><td style="white-space:nowrap">${esc(DSEM[new Date(f+'T12:00:00').getDay()])} ${esc(fdate(f).slice(0,5))}</td><td class="r">${d.n||'—'}</td><td class="r">${d.u||'—'}</td><td class="r"><b>${d.n?money(d.v):'—'}</b></td></tr>`).join('');
+  return `<div class="est-h"><h2>Estadísticas</h2><span>Desde el 1 de noviembre de 2026</span></div>
     ${e.nb?`<p class="note" style="margin:0 0 10px">Incluye <b>${e.nb}</b> recibo(s) que ya se leyeron pero todavía no se han revisado. Los valores pueden cambiar un poco al revisarlos.</p>`:''}
     <div class="stats"><div class="stat"><div class="l">Vendido</div><div class="v">${money(e.vendido)}</div></div><div class="stat"><div class="l">Pedidos</div><div class="v">${e.n}</div></div><div class="stat"><div class="l">Promedio por pedido</div><div class="v">${money(Math.round(e.vendido/e.n))}</div></div><div class="stat"><div class="l">Prendas vendidas</div><div class="v">${e.unid}</div></div></div>
     <div class="panel"><h3>Ventas por día</h3><p class="sub" style="margin:2px 0 0">El mejor día fue el <b>${esc(DSEM[new Date(mejor[0]+'T12:00:00').getDay()])} ${esc(fdate(mejor[0]))}</b>: ${money(mejor[1].v)} en ${mejor[1].n} pedido(s).</p><div class="vbars">${bars}</div>
@@ -722,21 +726,47 @@ function estadisticasHtml(){
     ${e.med.length?`<div class="panel"><h3>Plata recibida por medio</h3><div class="hbars">${hb(e.med,v=>v,maxM,v=>`<b>${money(v)}</b>`)}</div></div>`:''}</div>
     ${e.sinFecha?`<p class="sub">${e.sinFecha} recibo(s) sin fecha no entran en las ventas por día.</p>`:''}`;
 }
+const INICIO_VENTAS='2026-11-01';
+const medioK=p=>p.medio==='Nequi'?'nq':p.medio==='Daviplata'?'dv':p.medio==='Llave'?'nq':'ef';
+function cuadreDias(desde,hasta){ const m={}; ordenados().forEach(o=>(o.pagos||[]).forEach(p=>{ if(!p.fecha||p.fecha<desde||p.fecha>hasta) return; const d=m[p.fecha]=m[p.fecha]||{nq:0,dv:0,ef:0,rec:new Set()}; d[medioK(p)]+=num(p.valor); d.rec.add(o.recibo||('#'+o.num)); })); return Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0])); }
+function carlosData(){ const rec=[]; ordenados().forEach(o=>(o.pagos||[]).forEach(p=>{ if(p.cuenta==='Carlos') rec.push({recibo:o.recibo||'',cliente:o.cliente,medio:p.medio,fecha:p.fecha,valor:num(p.valor),id:o.id}); })); rec.sort((a,b)=>String(a.recibo).localeCompare(String(b.recibo)));
+  const movs=(S.carlos&&S.carlos.movs)||[]; const tm=movs.reduce((a,x)=>a+num(x.valor),0), tr=rec.reduce((a,x)=>a+x.valor,0);
+  const recMov=new Set(movs.map(x=>String(x.recibo||'').trim().padStart(4,'0')).filter(x=>x!=='0000'));
+  return {rec,movs,tm,tr,sinRecibo:movs.filter(x=>!String(x.recibo||'').trim()),noEnMovs:rec.filter(r=>!recMov.has(String(r.recibo).padStart(4,'0')))}; }
+function guardarCarlos(){ try{ localStorage.setItem('mery_carlos',JSON.stringify(S.carlos)); }catch(e){} if(db) return enqueue('carlos', ()=>db.doc('config/carlos').set({movs:clone(S.carlos.movs||[])})); }
+function carlosHtml(){ const c=carlosData(); const dif=c.tm-c.tr;
+  return `<div class="panel"><h3>Cuenta de Carlos</h3>
+    <div class="stats" style="margin:8px 0 12px"><div class="stat"><div class="l">Lo que tiene Carlos</div><div class="v">${money(c.tm)}</div></div><div class="stat"><div class="l">Recibos pagados a Carlos</div><div class="v">${money(c.tr)}</div></div><div class="stat ${dif?'red':''}"><div class="l">${dif?'Diferencia':'Cuadra'}</div><div class="v">${dif?money(dif):'Sí'}</div></div></div>
+    <h4 class="ch4">Movimientos en la cuenta</h4>
+    <div class="cmovs">${c.movs.map((x,ix)=>`<div class="cmov" data-cix="${ix}"><input inputmode="text" data-cv value="${num(x.valor)?(num(x.valor)<0?'-':'')+Math.abs(num(x.valor)).toLocaleString('es-CO'):''}" placeholder="Valor" aria-label="Valor"><input data-cr value="${esc(x.recibo||'')}" placeholder="Recibo" aria-label="Recibo"><input data-cn value="${esc(x.nota||'')}" placeholder="Nota" aria-label="Nota"><button type="button" class="rmx" data-cdel aria-label="Quitar">×</button></div>`).join('')}</div>
+    <button type="button" class="btn sec sm" data-cadd style="margin-top:8px">+ Agregar movimiento</button>
+    <h4 class="ch4">Recibos pagados a Carlos</h4>
+    ${c.rec.length?`<table class="t"><thead><tr><th>Recibo</th><th>Cliente</th><th>Medio</th><th>Fecha</th><th class="r">Valor</th></tr></thead><tbody>${c.rec.map(r=>`<tr><td>${esc(r.recibo)}</td><td>${esc(r.cliente)}</td><td>${esc(r.medio)}</td><td>${esc(fdate(r.fecha))}</td><td class="r">${money(r.valor)}</td></tr>`).join('')}<tr class="tot"><td colspan="4">Total</td><td class="r">${money(c.tr)}</td></tr></tbody></table>`:'<div class="empty">Ningún recibo marcado a Carlos.</div>'}
+    ${(c.sinRecibo.length||c.noEnMovs.length)?`<div class="cdif">${c.sinRecibo.length?`<div><b>Movimientos sin recibo:</b> ${c.sinRecibo.map(x=>money(num(x.valor))+(x.nota?' ('+esc(x.nota)+')':'')).join(' · ')}</div>`:''}${c.noEnMovs.length?`<div><b>Recibos a Carlos que no están en los movimientos:</b> ${c.noEnMovs.map(r=>esc(r.recibo)+' '+money(r.valor)).join(' · ')}</div>`:''}</div>`:''}
+  </div>`; }
+function cuadreHtml(desde,hasta){ const D=cuadreDias(desde,hasta); if(!D.length) return ''; const t={nq:0,dv:0,ef:0}; D.forEach(([,d])=>{ t.nq+=d.nq; t.dv+=d.dv; t.ef+=d.ef; });
+  return `<div class="panel scroll"><h3>Cuadre por día</h3><p class="sub" style="margin:2px 0 8px">Igual que el cuaderno: lo que entró cada día por Nequi, Daviplata y efectivo.</p><table class="t"><thead><tr><th>Día</th><th class="r">Recibos</th><th class="r">Nequi</th><th class="r">Daviplata</th><th class="r">Efectivo</th><th class="r">Total</th></tr></thead><tbody>${D.map(([f,d])=>`<tr><td style="white-space:nowrap">${esc(DSEM[new Date(f+'T12:00:00').getDay()])} ${esc(fdate(f))}</td><td class="r">${d.rec.size}</td><td class="r">${d.nq?money(d.nq):'—'}</td><td class="r">${d.dv?money(d.dv):'—'}</td><td class="r">${d.ef?money(d.ef):'—'}</td><td class="r"><b>${money(d.nq+d.dv+d.ef)}</b></td></tr>`).join('')}<tr class="tot"><td>Total</td><td></td><td class="r">${money(t.nq)}</td><td class="r">${money(t.dv)}</td><td class="r">${money(t.ef)}</td><td class="r">${money(t.nq+t.dv+t.ef)}</td></tr></tbody></table></div>`; }
 function viewCuentas(){
   const d=cuentasData(S.desde,S.hasta);
   $('#view').innerHTML = `<h1>Cuentas</h1>
     <div class="g2" style="margin-bottom:10px"><div><label for="desde">Desde</label><input type="date" id="desde" value="${esc(S.desde)}"></div><div><label for="hasta">Hasta</label><input type="date" id="hasta" value="${esc(S.hasta)}"></div></div>
-    <div class="chips" id="rng"><button class="chip" data-r="hoy" type="button">Hoy</button><button class="chip" data-r="semana" type="button">Últimos 7 días</button><button class="chip" data-r="mes" type="button">Este mes</button><button class="chip" data-r="todo" type="button">Todo</button></div>
+    <div class="chips" id="rng"><button class="chip" data-r="hoy" type="button">Hoy</button><button class="chip" data-r="semana" type="button">Últimos 7 días</button><button class="chip" data-r="mes" type="button">Este mes</button><button class="chip" data-r="todo" type="button">Desde 1 nov</button></div>
     <div class="stats"><div class="stat efe"><div class="l">Efectivo</div><div class="v">${money(d.ef)}</div></div><div class="stat neq"><div class="l">Nequi</div><div class="v">${money(d.nq)}</div></div><div class="stat dav"><div class="l">Daviplata</div><div class="v">${money(d.dv)}</div></div>${d.ll?`<div class="stat lla"><div class="l">Llave</div><div class="v">${money(d.ll)}</div></div>`:''}<div class="stat"><div class="l">Total recibido</div><div class="v">${money(d.ef+d.nq+d.dv+d.ll)}</div></div>${d.carlos?`<div class="stat"><div class="l">En cuenta de Carlos</div><div class="v">${money(d.carlos)}</div></div><div class="stat"><div class="l">En cuentas de Mery</div><div class="v">${money(d.nq+d.dv+d.ll-d.carlos)}</div></div>`:''}<div class="stat red"><div class="l">Le deben (todo)</div><div class="v">${money(d.porCobrar)}</div></div></div>
     <p class="sub" style="margin:0 0 14px">${d.nPed} pedido(s) anotados en estas fechas por ${money(d.ventas)}${d.desc?' · descuentos '+money(d.desc):''}.</p>
     <div class="toolbar"><button class="btn navy sm" type="button" data-print="cuentas">Imprimir cuentas</button></div>
+    ${cuadreHtml(S.desde,S.hasta)}
+    ${carlosHtml()}
     ${estadisticasHtml()}
-    <div class="panel scroll"><h3>Pagos recibidos</h3>${d.pagos.length?`<table class="t"><thead><tr><th>Fecha</th><th>Pedido</th><th>Medio</th><th class="r">Valor</th></tr></thead><tbody>${d.pagos.map(p=>`<tr><td>${esc(fdate(p.fecha))}</td><td>#${esc(p.num)} ${esc(p.cliente)}</td><td>${esc(p.medio||'Efectivo')}${p.cuenta?' · '+esc(p.cuenta):''}</td><td class="r">${money(p.valor)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sin pagos en estas fechas.</div>'}</div>
+    <div class="panel scroll"><h3>Pagos recibidos</h3>${d.pagos.length?`<table class="t"><thead><tr><th>Fecha</th><th>Pedido</th><th>Medio</th><th class="r">Valor</th></tr></thead><tbody>${d.pagos.map(p=>`<tr><td>${esc(fdate(p.fecha))}</td><td>${p.recibo?'Recibo '+esc(p.recibo):'#'+esc(p.num)} · ${esc(p.cliente)}</td><td>${esc(p.medio||'Efectivo')}${p.cuenta?' · <b>'+esc(p.cuenta)+'</b>':''}</td><td class="r">${money(p.valor)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sin pagos en estas fechas.</div>'}</div>
     <div class="panel scroll"><h3>Quién debe</h3>${d.deudores.length?`<table class="t"><thead><tr><th>Cliente</th><th>Grado</th><th>Teléfono</th><th class="r">Debe</th></tr></thead><tbody>${d.deudores.map(({o,c})=>`<tr><td>#${esc(o.num)} ${esc(o.cliente)}</td><td>${esc(o.grado)}</td><td>${esc(o.telefono)}</td><td class="r"><b>${money(c.saldo)}</b></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nadie debe. Todo al día.</div>'}</div>`;
   $('#desde').onchange=e=>{ S.desde=e.target.value||today(); viewCuentas(); };
   $('#hasta').onchange=e=>{ S.hasta=e.target.value||today(); viewCuentas(); };
   $('#rng').onclick=e=>{ const b=e.target.closest('[data-r]'); if(!b) return; const t=today(), d0=new Date(); const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
-    if(b.dataset.r==='hoy'){ S.desde=t; S.hasta=t; } else if(b.dataset.r==='semana'){ const x=new Date(d0); x.setDate(x.getDate()-6); S.desde=iso(x); S.hasta=t; } else if(b.dataset.r==='mes'){ S.desde=t.slice(0,8)+'01'; S.hasta=t; } else { S.desde='2000-01-01'; S.hasta='2100-12-31'; } viewCuentas(); };
+    if(b.dataset.r==='hoy'){ S.desde=t; S.hasta=t; } else if(b.dataset.r==='semana'){ const x=new Date(d0); x.setDate(x.getDate()-6); S.desde=iso(x); S.hasta=t; } else if(b.dataset.r==='mes'){ S.desde=t.slice(0,8)+'01'; S.hasta=t; } else { S.desde=INICIO_VENTAS; S.hasta=t; } viewCuentas(); };
+  const cv=$('#view'); const leerC=()=>cv.querySelectorAll('.cmov').forEach(r=>{ const x=S.carlos.movs[num(r.dataset.cix)]; if(!x) return; const raw=r.querySelector('[data-cv]').value; x.valor=(/^\s*-/.test(raw)?-1:1)*Math.abs(num(raw)); x.recibo=r.querySelector('[data-cr]').value.trim(); x.nota=r.querySelector('[data-cn]').value.trim(); });
+  cv.querySelectorAll('.cmov input').forEach(i=>i.addEventListener('change',()=>{ leerC(); guardarCarlos(); viewCuentas(); }));
+  cv.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=()=>{ leerC(); S.carlos.movs.splice(num(b.closest('.cmov').dataset.cix),1); guardarCarlos(); viewCuentas(); });
+  const ca=cv.querySelector('[data-cadd]'); if(ca) ca.onclick=()=>{ leerC(); S.carlos.movs.push({id:uid('c'),valor:0,recibo:'',nota:''}); guardarCarlos(); viewCuentas(); const l=cv.querySelectorAll('.cmov [data-cv]'); if(l.length) l[l.length-1].focus(); };
 }
 function viewPrecios(){
   $('#view').innerHTML = `<h1>Precios</h1><p class="sub">Busque la prenda arriba y la talla a la izquierda. Para cambiar un precio, edítelo más abajo.</p>
@@ -1795,7 +1825,7 @@ function htmlCuentas(){
   return `<div class="pr">${cabecera('Cuentas', 'Del '+fdate(S.desde)+' al '+fdate(S.hasta))}
   <div class="sum"><div>Efectivo<b>${money(d.ef)}</b></div><div>Nequi<b>${money(d.nq)}</b></div><div>Daviplata<b>${money(d.dv)}</b></div>${d.ll?`<div>Llave<b>${money(d.ll)}</b></div>`:''}<div>Total recibido<b>${money(d.ef+d.nq+d.dv+d.ll)}</b></div>${d.carlos?`<div>Cuenta Carlos<b>${money(d.carlos)}</b></div>`:''}</div>
   <p>${d.nPed} pedido(s) registrados en el periodo por ${money(d.ventas)}${d.desc?' · descuentos '+money(d.desc):''}. Por cobrar en total: <b>${money(d.porCobrar)}</b>.</p>
-  <h4>Pagos recibidos</h4><table><thead><tr><th>Fecha</th><th>Pedido</th><th>Medio</th><th class="r">Valor</th></tr></thead><tbody>${d.pagos.map(p=>`<tr><td>${esc(fdate(p.fecha))}</td><td>#${esc(p.num)} ${esc(p.cliente)}</td><td>${esc(p.medio||'Efectivo')}${p.cuenta?' · cuenta '+esc(p.cuenta):''}</td><td class="r">${money(p.valor)}</td></tr>`).join('')||'<tr><td colspan="4">Sin pagos.</td></tr>'}<tr class="tot"><td colspan="3">Total</td><td class="r">${money(d.ef+d.nq+d.dv)}</td></tr></tbody></table>
+  <h4>Pagos recibidos</h4><table><thead><tr><th>Fecha</th><th>Pedido</th><th>Medio</th><th class="r">Valor</th></tr></thead><tbody>${d.pagos.map(p=>`<tr><td>${esc(fdate(p.fecha))}</td><td>${p.recibo?esc(p.recibo):'#'+esc(p.num)} ${esc(p.cliente)}</td><td>${esc(p.medio||'Efectivo')}${p.cuenta?' · cuenta '+esc(p.cuenta):''}</td><td class="r">${money(p.valor)}</td></tr>`).join('')||'<tr><td colspan="4">Sin pagos.</td></tr>'}<tr class="tot"><td colspan="3">Total</td><td class="r">${money(d.ef+d.nq+d.dv)}</td></tr></tbody></table>
   <h4>Clientes que deben</h4><table><thead><tr><th>Pedido</th><th>Grado</th><th>Teléfono</th><th class="r">Debe</th><th class="c">Pagó</th></tr></thead><tbody>${d.deudores.map(({o,c})=>`<tr><td>#${esc(o.num)} ${esc(o.cliente)}</td><td>${esc(o.grado)}</td><td>${esc(o.telefono)}</td><td class="r">${money(c.saldo)}</td><td class="c"><span class="box"></span></td></tr>`).join('')||'<tr><td colspan="5">Nadie debe.</td></tr>'}</tbody></table></div>`;
 }
 function matrizPrecios(cls){
@@ -1868,6 +1898,7 @@ async function init(){
   db.doc('config/sheets').onSnapshot(s=>{ if(s.exists) S.gs=clone(s.data()); }, ()=>{});
   db.collection('borradores').onSnapshot(snap=>{ S.borradores=new Map(snap.docs.map(d=>[d.id,{...clone(d.data()),id:d.id}])); if(S.tab==='pedidos' && $('#revision')) revisionView(); if([...S.borradores.values()].some(x=>x.estado==='por_leer'||atascado(x))) setTimeout(leerCola,800); }, ()=>{});
   db.doc('config/precios2027').onSnapshot(s=>{ const d=s.exists?s.data():null; if(d && Array.isArray(d.catalogo) && d.catalogo.length){ S.catalogo=clone(d.catalogo); S.catalogo.forEach(p=>{ if(!p.icono) p.icono=(CATALOGO_BASE.find(c=>c.id===p.id)||{}).icono||'camibuso'; }); if(S.tab!=='precios') render(); } }, ()=>{});
+  db.doc('config/carlos').onSnapshot(s=>{ const d=s.exists?s.data():null; S.carlos={movs:clone((d&&d.movs)||[])}; if(S.tab==='cuentas'&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.cmov'))) render(); }, ()=>{});
   db.doc('config/existencias').onSnapshot(s=>{ S.stock=s.exists?clone(s.data().stock||{}):{}; if(S.tab==='produccion' && !(document.activeElement&&document.activeElement.classList.contains('stock'))) render(); }, ()=>{});
 }
 init();
