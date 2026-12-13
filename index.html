@@ -79,6 +79,8 @@ label,.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margi
 .empty{background:#fff;border:1.5px dashed #D6D1C9;border-radius:14px;padding:34px 16px;text-align:center;color:var(--muted)}
 .empty b{display:block;color:var(--navy);font-size:17px;margin-bottom:4px}
 .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.seguir{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#FFF8E1;border:1px solid #E3B341;border-radius:14px;padding:12px 14px;margin-bottom:14px}.seguir b{display:block;color:#5C3B00}.seguir span{font-size:13px;color:#7A5200}
+.x.sure{background:var(--bad-bg);color:var(--bad);border-color:#E8A0AE}
 .chkc{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;font-weight:600;color:var(--ink)}.chkc input{width:18px;height:18px;accent-color:var(--navy)}.ctac{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:#EEF1F8;color:var(--navy);margin-left:4px}
 .addp{margin-top:10px}.addp>summary{cursor:pointer;font-weight:700;color:var(--navy);padding:10px 0;list-style:none}.addp>summary::before{content:'+ '}.addp[open]>summary::before{content:'− '}
 .est-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:22px 0 10px}.est-h h2{margin:0}.est-h span{font-size:13px;color:var(--muted)}
@@ -592,10 +594,15 @@ function render(){
   if(S.tab==='cotizar') S.tab='pedidos'; if(S.tab==='bolsas') viewBolsas(); else if(S.tab==='pedidos') viewPedidos(); else if(S.tab==='produccion') viewInventario(); else if(S.tab==='cuentas') viewCuentas(); else viewPrecios();
   if(S.modalKind==='detalle') detalle(S.modalId, true);
 }
+function seguirForm(){ const g=formLocal(); if(!g) return; if(g.D._borrador&&S.borradores.get(g.D._borrador)){ revisarBorrador(g.D._borrador); return; } D=g.D; F=g.F; formPedido(); }
+function bannerSeguir(){ const el=$('#seguirBox'); if(!el) return; const g=formLocal(); if(!g||S.modalKind==='form'){ el.innerHTML=''; return; }
+  const t=g.D._borrador?'Recibo '+(g.D.recibo||'')+(g.D.cliente?' · '+g.D.cliente:''):(g.D.cliente||'Pedido nuevo');
+  el.innerHTML=`<div class="seguir"><div><b>Tiene uno a medio revisar</b><span>${esc(t)}</span></div><div style="display:flex;gap:8px"><button type="button" class="btn sm" id="sgSi">Seguir donde iba</button><button type="button" class="btn sec sm" id="sgNo">Descartar</button></div></div>`;
+  $('#sgSi').onclick=seguirForm; $('#sgNo').onclick=()=>{ borrarFormLocal(); bannerSeguir(); }; }
 function viewPedidos(){
   const v=$('#view');
   if(!$('#pedShell',v)){
-    v.innerHTML = `<div id="pedShell">
+    v.innerHTML = `<div id="pedShell"><div id="seguirBox"></div>
       <div class="g2" style="margin-bottom:16px"><button type="button" class="btn big-new" id="btnNuevo" style="margin:0">${IC_PLUS} Nuevo pedido</button><button type="button" class="btn navy big-new" id="btnFotos" style="margin:0">Subir fotos de recibos</button></div>
       <div id="revision"></div>
       <div class="stats" id="stats"></div>
@@ -621,7 +628,7 @@ function filtrar(list,f,q){ const h=today(); q=(q||'').trim().toLowerCase(); ret
   if(f==='entregar'&&c.entrega==='Entregado') return false; if(f==='saldo'&&c.saldo<=0) return false; if(f==='sinabono'&&!(c.pagado<=0&&c.total>0)) return false; if(f==='entregados'&&c.entrega!=='Entregado') return false; if(f==='hoy'&&o.fecha!==h) return false;
   if(q){ const hay=[o.cliente,o.telefono,o.telefono2,o.curso,o.grado,o.libreta?'libreta '+o.libreta:'','#'+o.num,'recibo '+(o.recibo||''),o.recibo||''].join(' ').toLowerCase(); if(!hay.includes(q)) return false; } return true; }); }
 function diasDesde(f){ if(!f) return 0; const [y,m,d]=String(f).split('-').map(Number); return Math.max(0,Math.round((new Date(new Date().toDateString())-new Date(y,m-1,d))/864e5)); }
-function listaPedidos(){
+function listaPedidos(){ bannerSeguir();
   document.querySelectorAll('#chips .chip').forEach(b=>b.classList.toggle('on', b.dataset.f===S.filtro));
   const todos=ordenados();
   { const nSA=todos.filter(o=>{ const c=calc(o); return c.pagado<=0&&c.total>0; }).length; const ch=document.querySelector('#chips [data-f="sinabono"]'); if(ch) ch.innerHTML='Sin abono'+(nSA?` <b class="cnt">${nSA}</b>`:''); } const nP=todos.filter(o=>calc(o).entrega!=='Entregado').length, nE=todos.length-nP;
@@ -744,7 +751,15 @@ function viewPrecios(){
 /* ---------- Hojas ---------- */
 function openModal(html, kind, id){ $('#sheet').innerHTML=html; $('#modal').classList.remove('hidden'); S.modalKind=kind; S.modalId=id||null; document.body.style.overflow='hidden'; $('#modal').scrollTop=0; try{ $('#modal').focus({preventScroll:true}); }catch(e){} }
 function closeModal(){ $('#modal').classList.add('hidden'); $('#sheet').innerHTML=''; S.modalKind=null; S.modalId=null; document.body.style.overflow=''; }
-$('#modal').addEventListener('click', e=>{ if(e.target.id==='modal' || e.target.closest('[data-close]')) closeModal(); });
+const FD_KEY='mery_form_borrador';
+function guardarFormLocal(){ try{ if(S.modalKind!=='form'||!D) return; const lf=window._leerForm; if(lf) lf(); localStorage.setItem(FD_KEY, JSON.stringify({D,F,ts:Date.now()})); }catch(e){} }
+function formLocal(){ try{ const x=JSON.parse(localStorage.getItem(FD_KEY)||'null'); if(x&&x.D&&Date.now()-x.ts<3*864e5) return x; }catch(e){} return null; }
+function borrarFormLocal(){ try{ localStorage.removeItem(FD_KEY); }catch(e){} }
+$('#modal').addEventListener('click', e=>{ const x=e.target.closest('[data-close]');
+  if(S.modalKind==='form'){ if(e.target.id==='modal') return; if(x){ if(x.dataset.sure){ borrarFormLocal(); closeModal(); render(); return; } x.dataset.sure='1'; x.classList.add('sure'); toast('Toque la X otra vez para salir. Lo que cambió se pierde.'); setTimeout(()=>{ if(x){ delete x.dataset.sure; x.classList.remove('sure'); } },3500); } return; }
+  if(e.target.id==='modal' || x) closeModal(); });
+['input','change','click'].forEach(ev=>document.addEventListener(ev,()=>{ if(S.modalKind==='form') { clearTimeout(window._fdT); window._fdT=setTimeout(guardarFormLocal,400); } },true));
+window.addEventListener('pagehide',guardarFormLocal); document.addEventListener('visibilitychange',()=>{ if(document.hidden) guardarFormLocal(); });
 const top = (t, extra='') => `<div class="sh-top"><h2>${t}</h2><div style="display:flex;gap:8px;align-items:center">${extra}<button class="x" type="button" data-close aria-label="Cerrar">${IC_X}</button></div></div>`;
 
 /* Nuevo / editar pedido */
@@ -787,7 +802,7 @@ function formPedido(){
   if($('#fFoto')) $('#fFoto').onclick=()=>$('#fFoto').classList.toggle('big');
   const sigRev=()=>{ const l=revisionLista(); if(!l.length){ toast('Revisión terminada'); return; } const i=Math.max(0,rpos); const nx=l[i]||l[0]; revisarBorrador(nx.id); };
   if($('#fSkip')) $('#fSkip').onclick=()=>{ const l=revisionLista(); const nx=l[(rpos+1)%l.length]; closeModal(); revisarBorrador(nx.id); };
-  const leer=()=>{ D.recibo=$('#fRecibo').value.trim(); D.cliente=$('#fCliente').value.trim(); D.recibo=(($('#fRecibo')||{value:D.recibo||''}).value||'').trim()||D.recibo; D.libreta=(($('#fLib')||{value:''}).value||'').trim()||libretaDe(D.recibo); D.telefono=$('#fTel').value.trim(); D.telefono2=($('#fTel2')||{value:''}).value.trim(); D.curso=($('#fCurso')||{value:''}).value.trim(); D.hermanos=String(($('#fHer')||{value:''}).value).split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean); D.direccion=$('#fDir')?$('#fDir').value.trim():(D.direccion||''); D.vendedor=($('#fVend')||{value:''}).value.trim(); D.fecha=$('#fFecha').value||today(); D.descuento=num($('#fDesc').value); D.notas=$('#fNotas').value.trim(); if($('#fAbono')) F.abono=num($('#fAbono').value); };
+  const leer=()=>{ if(!$('#fRecibo')) return; D.recibo=$('#fRecibo').value.trim(); D.cliente=$('#fCliente').value.trim(); D.recibo=(($('#fRecibo')||{value:D.recibo||''}).value||'').trim()||D.recibo; D.libreta=(($('#fLib')||{value:''}).value||'').trim()||libretaDe(D.recibo); D.telefono=$('#fTel').value.trim(); D.telefono2=($('#fTel2')||{value:''}).value.trim(); D.curso=($('#fCurso')||{value:''}).value.trim(); D.hermanos=String(($('#fHer')||{value:''}).value).split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean); D.direccion=$('#fDir')?$('#fDir').value.trim():(D.direccion||''); D.vendedor=($('#fVend')||{value:''}).value.trim(); D.fecha=$('#fFecha').value||today(); D.descuento=num($('#fDesc').value); D.notas=$('#fNotas').value.trim(); if($('#fAbono')) F.abono=num($('#fAbono').value); }; window._leerForm=leer;
   const grupos=()=>{ document.querySelectorAll('#fGrupos button').forEach(b=>b.classList.toggle('on',b.dataset.gr===F.grupo));
     if(F.grupo==='kits'){ $('#fTiles').innerHTML=KITS.map(k=>`<button type="button" class="tile ${F.sel==='kit:'+k.id?'on':''}" data-p="kit:${k.id}">${icon(iconoDe(k.piezas[0]))}<span>${esc(k.nombre)}</span></button>`).join(''); return; }
     $('#fTiles').innerHTML=S.catalogo.filter(p=>F.grupo==='viejo'?p.linea==='viejo':(p.grupo===F.grupo&&p.linea!=='viejo')).map(p=>`<button type="button" class="tile ${F.sel===p.id?'on':''}" data-p="${esc(p.id)}">${icon(p.icono)}<span>${esc(p.nombre)}</span></button>`).join(''); };
@@ -859,7 +874,7 @@ function formPedido(){
     if(D.items.some(i=>prenda(i.prenda)&&!i.talla)){ toast('Hay una prenda sin talla'); return; }
     if(D.items.some(i=>!num(i.precio))){ toast('Hay una prenda sin precio'); return; }
     if(F.nuevo){ const c=calc(D); const ab=F.pago==='todo'?c.total:(F.pago==='abono'?F.abono:0); if(ab>0) pushPagos(D.pagos,D.fecha,ab,F); }
-    const o=D; D=null; const bid=o._borrador; delete o._borrador; delete o._dudas; delete o._bid; delete o._inseguro; (o.items||[]).forEach(i=>{ delete i._dudoso; delete i._pPrim; delete i._sinMarca; delete i._notaOpen; }); o.revisar=false; closeModal(); guardarPedido(o); if(bid){ borrarBorrador(bid); toast((o.recibo?'Recibo '+o.recibo:'Pedido #'+o.num)+' guardado'); sigRev(); return; } toast((o.recibo?'Recibo '+o.recibo:'Pedido #'+o.num)+' guardado'); };
+    borrarFormLocal(); const o=D; D=null; const bid=o._borrador; delete o._borrador; delete o._dudas; delete o._bid; delete o._inseguro; (o.items||[]).forEach(i=>{ delete i._dudoso; delete i._pPrim; delete i._sinMarca; delete i._notaOpen; }); o.revisar=false; closeModal(); guardarPedido(o); if(bid){ borrarBorrador(bid); toast((o.recibo?'Recibo '+o.recibo:'Pedido #'+o.num)+' guardado'); sigRev(); return; } toast((o.recibo?'Recibo '+o.recibo:'Pedido #'+o.num)+' guardado'); };
   if(F.nuevo) setTimeout(()=>{ const f=$('#fCliente'); if(f) f.focus(); },60);
 }
 
@@ -1125,6 +1140,7 @@ function guardarPerfectos(){ let n=0;
   toast(n?n+' recibo(s) guardados':'No hay recibos perfectos para guardar'); }
 function revisarBorrador(id){
   const b=S.borradores.get(id); if(!b) return;
+  const g=formLocal(); if(g&&g.D._borrador===id){ D=g.D; F=g.F; formPedido(); toast('Siguió donde iba'); return; }
   nuevoPedido(null,(D,F)=>aplicarBorrador(b,D,F));
 }
 function nivelNum(g){ const s=String(g||'').toLowerCase(); if(/prejard|jard|trans/.test(s)) return 0; const n=parseInt(s,10); return n>=1&&n<=11?n:-1; }
