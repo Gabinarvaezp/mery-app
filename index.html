@@ -81,6 +81,8 @@ label,.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margi
 .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
 .seguir{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#FFF8E1;border:1px solid #E3B341;border-radius:14px;padding:12px 14px;margin-bottom:14px}.seguir b{display:block;color:#5C3B00}.seguir span{font-size:13px;color:#7A5200}
 .x.sure{background:var(--bad-bg);color:var(--bad);border-color:#E8A0AE}
+.pged{display:grid;grid-template-columns:minmax(0,1fr) 110px 132px auto 30px;gap:6px;align-items:center;margin-top:6px}.pged input,.pged select{height:36px;min-height:0;margin:0;padding:0 8px;font-size:14px}.pged .pc{display:flex;align-items:center;gap:4px;margin:0;font-size:13px;font-weight:600}.pged .pc input{width:16px;height:16px}.pged .rmx{width:30px;height:30px;padding:0;border:1px solid var(--line);background:none;border-radius:8px;color:var(--muted);font-size:18px}
+@media(max-width:520px){.pged{grid-template-columns:1fr 1fr 30px;background:#F6F8FC;border:1px solid #DCE3F2;border-radius:10px;padding:8px}.pged [data-pf]{grid-column:1}.pged .pc{grid-column:2}}
 .chkc{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;font-weight:600;color:var(--ink)}.chkc input{width:18px;height:18px;accent-color:var(--navy)}.ctac{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px;background:#EEF1F8;color:var(--navy);margin-left:4px}
 .addp{margin-top:10px}.addp>summary{cursor:pointer;font-weight:700;color:var(--navy);padding:10px 0;list-style:none}.addp>summary::before{content:'+ '}.addp[open]>summary::before{content:'− '}
 .est-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:22px 0 10px}.est-h h2{margin:0}.est-h span{font-size:13px;color:var(--muted)}
@@ -790,7 +792,7 @@ function formPedido(){
     return rev?sPre+sCli:sCli+sPre; })()}
     <div class="step"><div class="step-h"><span class="n">3</span><b>Pago</b></div>
       ${F.nuevo?`<div class="seg" id="fPago"><button type="button" data-p="no">Sin abono</button><button type="button" data-p="abono">Abonó</button><button type="button" data-p="todo">Pagó todo</button></div>
-      <div id="fAbonoBox" class="g2" style="margin-bottom:12px"></div>`:''}
+      <div id="fAbonoBox" class="g2" style="margin-bottom:12px"></div>`:`<div id="fPagosEd" style="margin-bottom:12px"></div>`}
       <div class="g2"><div><label for="fDesc">Descuento</label><input id="fDesc" inputmode="numeric" value="${num(D.descuento)?num(D.descuento).toLocaleString('es-CO'):''}" placeholder="$0"></div>
       <div><label for="fFecha">Fecha</label><input id="fFecha" type="date" value="${esc(D.fecha)}"></div></div>
       <div style="margin-top:12px"><label for="fNotas">Notas</label><input id="fNotas" value="${esc(D.notas)}" placeholder="Ej: recoge el sábado"></div>
@@ -868,7 +870,16 @@ function formPedido(){
   sh.onchange=e=>{ const ci=e.target.closest&&e.target.closest('.ci'); if(!ci) return; const it=D.items[num(ci.dataset.ix)];
     if(e.target.matches('[data-talla]')){ const old=precioDe(it.prenda,it.talla); it.talla=e.target.value; const nv=precioDe(it.prenda,it.talla); if(nv&&(!num(it.precio)||num(it.precio)===old)) it.precio=nv; cart(); pago(); totales(); }
     else if(e.target.matches('[data-prenda]')&&e.target.value){ const p=prenda(e.target.value); const ts=sortTallas(Object.keys(p.tallas||{})); it.prenda=p.id; it.nombre=p.nombre; if(!ts.includes(it.talla)) it.talla=ts.length===1?ts[0]:''; const nv=precioDe(p.id,it.talla); if(nv&&!num(it.precio)) it.precio=nv; cart(); pago(); totales(); } };
-  $('#fSave').onclick=()=>{ leer();
+  const pagosEd=()=>{ const el=$('#fPagosEd'); if(!el) return; D.pagos=D.pagos||[];
+    el.innerHTML=`<span class="lbl">Pagos recibidos</span>${D.pagos.map((p,ix)=>`<div class="pged" data-pix="${ix}"><input class="pv" inputmode="numeric" data-pv value="${num(p.valor)?num(p.valor).toLocaleString('es-CO'):''}" placeholder="$ valor" aria-label="Valor"><select data-pm aria-label="Medio">${['Efectivo','Nequi','Daviplata'].map(m=>`<option${(p.medio||'Efectivo')===m?' selected':''}>${m}</option>`).join('')}</select><input type="date" data-pf value="${esc(p.fecha||'')}" aria-label="Fecha"><label class="pc"><input type="checkbox" data-pc ${p.cuenta==='Carlos'?'checked':''}> Carlos</label><button type="button" class="rmx" data-pdel aria-label="Quitar pago">×</button></div>`).join('')||'<p class="sub" style="margin:6px 0">Todavía no hay pagos.</p>'}<button type="button" class="btn sec sm" data-padd style="margin-top:6px">+ Agregar pago</button>`; };
+  pagosEd();
+  if($('#fPagosEd')){ const pe=$('#fPagosEd');
+    pe.addEventListener('click',e=>{ if(e.target.closest('[data-padd]')){ D.pagos.push({id:uid('g'),fecha:today(),valor:0,medio:'Efectivo'}); pagosEd(); const l=pe.querySelectorAll('[data-pv]'); if(l.length) l[l.length-1].focus(); totales(); return; }
+      const d=e.target.closest('[data-pdel]'); if(d){ D.pagos.splice(num(d.closest('.pged').dataset.pix),1); pagosEd(); totales(); } });
+    const upd=e=>{ const r=e.target.closest('.pged'); if(!r) return; const p=D.pagos[num(r.dataset.pix)]; if(!p) return;
+      if(e.target.matches('[data-pv]')) p.valor=num(e.target.value); else if(e.target.matches('[data-pm]')){ p.medio=e.target.value; if(p.medio==='Efectivo') delete p.cuenta; } else if(e.target.matches('[data-pf]')) p.fecha=e.target.value; else if(e.target.matches('[data-pc]')){ if(e.target.checked) p.cuenta='Carlos'; else delete p.cuenta; } totales(); };
+    pe.addEventListener('input',upd); pe.addEventListener('change',upd); }
+  $('#fSave').onclick=()=>{ leer(); if(D.pagos) D.pagos=D.pagos.filter(p=>num(p.valor)>0);
     if(!D.cliente){ toast('Falta el nombre del cliente'); $('#fCliente').focus(); return; }
     if(!D.items.length){ toast('Agregue al menos una prenda'); return; }
     if(D.items.some(i=>prenda(i.prenda)&&!i.talla)){ toast('Hay una prenda sin talla'); return; }
