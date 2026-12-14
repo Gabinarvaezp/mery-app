@@ -2096,7 +2096,7 @@ function modeloPant(o,i){ const g=gradoN(o); if(g!=null) return g<=6?'azul':'gri
 const PANT_N={azul:'Pantalón diario azul (0° a 6°)',gris:'Pantalón diario gris (7° a 11°)'};
 const PANT_C={azul:'Pantalón diario azul',gris:'Pantalón diario gris'};
 function nombreItem(o,i){ return i.prenda==='pantalon'?PANT_C[modeloPant(o,i)]:i.nombre; }
-function notaPant(m,nt){ const x=String(nt||'').trim().replace(/[.\s]+$/,''); if(!x) return '¿Resorte o pretina?';
+function notaPant(m,nt){ const x=String(nt||'').trim().replace(/[.\s]+$/,''); if(!x) return 'Resorte atrás';
   const n=x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
   if(/^(pantalon( de)? diario )?(con )?(resorte|caucho)$/.test(n)) return 'Con resorte';
   if(/^(pantalon( de)? diario )?sin resorte( \(normal\))?$/.test(n)||/^(pantalon( de)? diario )?(con )?pretina( normal)?$/.test(n)) return 'Con pretina';
