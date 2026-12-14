@@ -111,6 +111,7 @@ label,.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margi
 .rbx.w{min-width:150px;align-items:flex-start}
 .q-hacer .rbx{border:2px solid var(--red);background:#FFF6F7}.q-hacer .rbx b{color:var(--red)}
 .rbx:active{background:var(--navy)}.rbx:active b,.rbx:active small{color:#fff}
+.btn.wa{background:#1FA855;border-color:#1FA855;color:#fff}.btn.wa:disabled{opacity:.6}
 .pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:22px}
 .pcard{display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;font:inherit;color:inherit;box-shadow:var(--shadow);min-height:118px}
 .pcard b{font:800 19px/1.1 'Barlow Condensed',sans-serif;color:var(--navy)}.pcard span{font-size:14px;color:var(--muted);flex:1}.pcard{position:relative;padding-right:56px!important}.pcard em{position:absolute;top:12px;right:14px;font-style:normal;font:800 28px/1 'Barlow Condensed',sans-serif;color:var(--red)}
@@ -2106,13 +2107,157 @@ function htmlCotizaciones(){
 }
 
 let ultimoPrint='';
-function imprimir(html){ html=String(html).replace(/size:\s*letter(\s+(portrait|landscape))?/g,'size:letter landscape'); if(!/@page/.test(html)) html='<style>@page{size:letter landscape;margin:9mm}</style>'+html; ultimoPrint=html;
-  openModal(top('Imprimir') + `<div class="sh-body"><p class="sub" style="margin:0 0 12px">Hoja carta. Descargue el PDF y mándelo a imprimir.</p>
-    ${downloads?'<button type="button" class="btn wide" id="goPdf">Descargar PDF</button><button type="button" class="btn sec wide" id="goDown" style="margin-top:8px">Abrir para imprimir directo</button>':'<div class="note">La descarga no está disponible en esta vista.</div>'}
+function imprimir(html,key){ ultimoKey=key||''; html=String(html).replace(/size:\s*letter(\s+(portrait|landscape))?/g,'size:letter landscape'); if(!/@page/.test(html)) html='<style>@page{size:letter landscape;margin:9mm}</style>'+html; ultimoPrint=html;
+  openModal(top('Imprimir') + `<div class="sh-body"><p class="sub" style="margin:0 0 12px">Hoja carta horizontal. Envíela por WhatsApp o descárguela para imprimir.</p>
+    ${PDF_NATIVO[ultimoKey]?'<button type="button" class="btn wide wa" id="goWa">Enviar por WhatsApp</button><button type="button" class="btn sec wide" id="goPdf" style="margin-top:8px">Descargar PDF</button>'+(downloads?'<button type="button" class="btn sec wide" id="goDown" style="margin-top:8px">Abrir para imprimir directo</button>':''):downloads?'<button type="button" class="btn wide" id="goPdf">Descargar PDF</button><button type="button" class="btn sec wide" id="goDown" style="margin-top:8px">Abrir para imprimir directo</button>':'<div class="note">La descarga no está disponible en esta vista.</div>'}
     <div style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px;max-height:56vh;overflow:auto">${html}</div></div>`, 'print');
   if($('#goDown')) $('#goDown').onclick=()=>{ const doc=`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Uniformes Mery Calderón</title><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet"><style>body{margin:0;padding:16px}${$('#printCss').textContent}@media print{body{padding:0}}</style></head><body>${ultimoPrint}<script>window.onload=function(){setTimeout(function(){window.print()},500)}<\/script></body></html>`; descargar('uniformes-'+today()+'.html', doc); };
-  if($('#goPdf')) $('#goPdf').onclick=()=>descargarPdf(ultimoPrint);
+  const kk=ultimoKey; if($('#goPdf')) $('#goPdf').onclick=()=>PDF_NATIVO[kk]?bajarPdfNativo(kk):descargarPdf(ultimoPrint); if($('#goWa')) $('#goWa').onclick=()=>compartirPdf(kk);
 }
+/* ---------- PDF de verdad (texto nítido, carta horizontal, blanco y negro) ---------- */
+let ultimoKey='';
+function cargarJsPdf(){ if(window.jspdf&&window.jspdf.jsPDF) return Promise.resolve(); const one=src=>new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src=src; s.onload=()=>ok(); s.onerror=()=>ko(new Error('pdf')); document.head.appendChild(s); });
+  return one('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'); }
+function tTxt(t){ t=String(t||'?'); return /^\d/.test(t)?'T'+t:t; }
+function pdfTxt(s){ return String(s==null?'':s).replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—]/g,'-').replace(/…/g,'...').replace(/[^\x00-\xFF]/g,''); }
+function PdfHoja(titulo, extra){
+  const doc=new window.jspdf.jsPDF({unit:'pt',format:'letter',orientation:'landscape'});
+  const W=792, H=612, M=26, B=H-30; const P={doc,W,H,M,B,x0:M,x1:W-M,w:W-2*M,y:0,titulo,extra,onNew:null};
+  P.font=(sz,bold)=>{ doc.setFont('helvetica',bold?'bold':'normal'); doc.setFontSize(sz); };
+  P.t=(s,x,y,o={})=>{ P.font(o.sz||11,o.b); doc.setTextColor(o.c==null?0:o.c); const v=pdfTxt(s); if(o.w){ const L=doc.splitTextToSize(v,o.w); doc.text(L,x,y,{align:o.al||'left',baseline:'top',lineHeightFactor:1.15}); return L.length*(o.sz||11)*1.15; } doc.text(v,x,y,{align:o.al||'left',baseline:'top'}); return (o.sz||11)*1.15; };
+  P.lines=(s,w,sz,b)=>{ P.font(sz,b); return doc.splitTextToSize(pdfTxt(s),w); };
+  P.h=(s,w,sz,b)=>P.lines(s,w,sz,b).length*sz*1.15;
+  P.r=(x,y,w,h,o={})=>{ doc.setLineWidth(o.lw||1); doc.setDrawColor(o.dc==null?0:o.dc); if(o.dash) doc.setLineDashPattern([3,2],0); if(o.fill!=null){ doc.setFillColor(o.fill); } doc.rect(x,y,w,h,o.fill!=null?(o.nob?'F':'FD'):'S'); if(o.dash) doc.setLineDashPattern([],0); };
+  P.rr=(x,y,w,h,o={})=>{ doc.setLineWidth(o.lw||1); doc.setDrawColor(0); if(o.dash) doc.setLineDashPattern([3,2],0); if(o.fill!=null) doc.setFillColor(o.fill); doc.roundedRect(x,y,w,h,3,3,o.fill!=null?'FD':'S'); if(o.dash) doc.setLineDashPattern([],0); };
+  P.ln=(x1,y1,x2,y2,lw)=>{ doc.setLineWidth(lw||1); doc.setDrawColor(0); doc.line(x1,y1,x2,y2); };
+  P.chk=(x,y,s)=>{ P.r(x,y,s||12,s||12,{lw:1.2}); };
+  P.head=()=>{ P.t('Uniformes Mery Calderón',P.x0,M,{sz:17,b:1}); P.t('Centro Don Bosco · '+titulo,P.x0,M+20,{sz:10.5});
+    if(extra) P.t(extra,P.x1,M+1,{sz:11,b:1,al:'right'}); P.t('Impreso '+fdate(today()),P.x1,M+18,{sz:9.5,al:'right'}); P.ln(P.x0,M+36,P.x1,M+36,1.6); P.y=M+46; };
+  P.nueva=()=>{ doc.addPage(); P.head(); if(P.onNew) P.onNew(); };
+  P.cabe=h=>{ if(P.y+h>B){ P.nueva(); return false; } return true; };
+  P.fin=()=>{ const n=doc.internal.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); P.t('Página '+i+' de '+n,P.x1,H-22,{sz:9,al:'right',c:80}); } return doc.output('blob'); };
+  P.head(); return P; }
+
+/* Tabla simple: cols=[{t,w,al}], filas = arrays de celdas {s,sz,b} */
+function pdfFila(P,cols,cells,o={}){ const pad=5; const hs=cells.map((c,i)=>{ if(c&&c.draw) return c.h||20; const cc=typeof c==='object'&&c?c:{s:c}; return P.h(cc.s==null?'':cc.s,cols[i].w-2*pad,cc.sz||11,cc.b)+2*pad; }); const h=Math.max(o.minH||22,...hs);
+  return {h,draw:(y)=>{ let x=P.x0; cells.forEach((c,i)=>{ const w=cols[i].w; const cc=typeof c==='object'&&c?c:{s:c}; P.r(x,y,w,h,{lw:o.lw||0.8,fill:cc.fill!=null?cc.fill:o.fill}); if(cc.draw) cc.draw(x,y,w,h); else { const al=cc.al||cols[i].al||'left'; const tx=al==='center'?x+w/2:al==='right'?x+w-pad:x+pad; const th=P.h(cc.s==null?'':cc.s,w-2*pad,cc.sz||11,cc.b); P.t(cc.s==null?'':cc.s,tx,o.top?y+pad:y+(h-th)/2,{sz:cc.sz||11,b:cc.b,al,w:w-2*pad,c:cc.c}); } x+=w; }); }}; }
+function pdfCabTabla(P,cols,o={}){ const f=pdfFila(P,cols,cols.map(c=>({s:c.t,sz:9,b:1,al:c.al||'center'})),{fill:o.fill==null?225:o.fill,minH:22}); return f; }
+function pdfBarra(P,titulo,der){ const h=26; P.r(P.x0,P.y,P.w,h,{fill:0,nob:1}); P.t(String(titulo).toUpperCase(),P.x0+P.w/2,P.y+6,{sz:14,b:1,al:'center',c:255}); if(der) P.t(der,P.x1-8,P.y+7,{sz:12,b:1,al:'right',c:255}); P.y+=h; }
+
+/* 1. Pedidos por entregar */
+function pdfPorEntregar(){ const list=libroOrden(pedidosTodos().filter(faltaO)); const P=PdfHoja('Pedidos por entregar', list.length+' recibos');
+  const cols=[{t:'Recibo',w:64,al:'center'},{t:'Nombre y teléfono',w:142},{t:'Listo',w:34,al:'center'},{t:'Prenda que falta',w:136},{t:'Cant.',w:36,al:'center'},{t:'Talla',w:42,al:'center'},{t:'Nota',w:96},{t:'Saldo',w:64,al:'center'},{t:'Para anotar',w:120}];
+  const cab=()=>{ const f=pdfCabTabla(P,cols); f.draw(P.y); P.y+=f.h; };
+  P.t('Solo salen las prendas que faltan. Marque el cuadrito cuando entregue la prenda y llene "Para anotar".',P.x0,P.y,{sz:10}); P.y+=18;
+  ['Primaria','Bachillerato'].forEach(nv=>{ const L=list.filter(o=>nivelDe(o)===nv); if(!L.length) return;
+    P.onNew=cab; if(!P.cabe(22+22+60)){} P.t(nv+' · '+L.length+' recibos',P.x0,P.y,{sz:13,b:1}); P.y+=19; cab();
+    L.forEach((o,oi)=>{ const c=calc(o); const it=(o.items||[]).filter(i=>num(i.cant)-num(i.entregado)>0); const lb=o.libreta||libretaDe(o.recibo)||''; const nt=notaImpresa(o);
+      const rows=it.map(i=>{ const nota=textoBonito(obsItem(i)); return {i,nota,h:Math.max(24,P.h(i.nombre,136-10,11)+10,P.h(nota,96-10,9.5)+10)}; });
+      const tels=[o.telefono,o.telefono2].filter(Boolean).map(telBonito);
+      const nomH=10+P.h(o.cliente||'',132,12.5,1)+(gradoTxt(o)?13:0)+tels.length*16+(nt?P.h(nt,132,9)+4:0);
+      const h=Math.max(rows.reduce((a,r)=>a+r.h,0),nomH,70); P.cabe(h); const y=P.y; const fill=oi%2?245:null;
+      let x=P.x0; const cell=(w)=>{ P.r(x,y,w,h,{lw:1.4,fill}); const xx=x; x+=w; return xx; };
+      let cx=cell(64); P.t(o.recibo||'#'+o.num,cx+32,y+8,{sz:19,b:1,al:'center'}); if(lb) P.t('Libreta '+lb,cx+32,y+32,{sz:9,al:'center'}); P.t(fdate(o.fecha),cx+32,y+44,{sz:9,al:'center'});
+      cx=cell(142); let yy=y+5; yy+=P.t(o.cliente||'',cx+5,yy,{sz:12.5,b:1,w:132}); if(gradoTxt(o)){ P.t(gradoTxt(o),cx+5,yy,{sz:9}); yy+=13; } tels.forEach(t=>{ P.t(t,cx+5,yy+1,{sz:13,b:1}); yy+=16; }); if(nt) P.t(nt,cx+5,yy+2,{sz:9,w:132});
+      const xi=x; let ry=y; rows.forEach((r,ri)=>{ let x2=xi; const rc=(w)=>{ P.r(x2,ry,w,r.h,{lw:0.8,fill}); const q=x2; x2+=w; return q; };
+        let q=rc(34); P.chk(q+11,ry+(r.h-12)/2); q=rc(136); P.t(r.i.nombre,q+5,ry+5,{sz:11,w:126});
+        q=rc(36); P.t(String(num(r.i.cant)-num(r.i.entregado)),q+18,ry+(r.h-16)/2,{sz:14,b:1,al:'center'}); q=rc(42); P.t(r.i.talla||'',q+21,ry+(r.h-16)/2,{sz:14,b:1,al:'center'});
+        q=rc(96); if(r.nota) P.t(r.nota,q+5,ry+5,{sz:9.5,b:1,w:86}); ry+=r.h; });
+      if(ry<y+h){ let x2=xi; [34,136,36,42,96].forEach(w=>{ P.r(x2,ry,w,y+h-ry,{lw:0.8,fill}); x2+=w; }); }
+      x=xi+344; cx=cell(64); if(c.saldo>0){ P.t('Debe',cx+32,y+h/2-18,{sz:9,b:1,al:'center'}); const s=money(c.saldo); P.font(12,1); const tw=P.doc.getTextWidth(pdfTxt(s))+8; P.r(cx+32-tw/2,y+h/2-5,tw,18,{lw:1.4}); P.t(s,cx+32,y+h/2-2,{sz:12,b:1,al:'center'}); } else P.t('Pagado',cx+32,y+h/2-7,{sz:12,b:1,al:'center'});
+      cx=cell(120); let ay=y+(h-52)/2; P.t('Entregó:',cx+6,ay,{sz:9}); P.ln(cx+44,ay+10,cx+114,ay+10,0.6); ay+=18; P.chk(cx+6,ay,9); P.t('Canceló todo',cx+19,ay,{sz:9}); ay+=17; [['Efect.',6],['Nequi',45],['Davi.',84]].forEach(([n,dx])=>{ P.chk(cx+dx,ay,9); P.t(n,cx+dx+11,ay,{sz:8.5}); });
+      P.y+=h; }); P.y+=12; });
+  return P.fin(); }
+
+/* 2. Lo que hay que hacer */
+function pdfDebemos(){ const D=debemosData().filter(x=>x.falta>0), RS=resumenHacer(); const P=PdfHoja('Lo que hay que hacer', RS.hacer+' prendas por hacer');
+  const bw=(P.w-24)/4; [['Faltan por entregar',RS.pend],['Ya están en el local',RS.local],['Las trae Enrique',RS.enr],['Hay que hacer',RS.hacer]].forEach(([l,n],i)=>{ const x=P.x0+i*(bw+8); P.r(x,P.y,bw,46,{lw:i===3?3:1.5,fill:i===3?225:null}); P.t(l.toUpperCase(),x+bw/2,P.y+6,{sz:9,b:1,al:'center'}); P.t(String(n),x+bw/2,P.y+19,{sz:20,b:1,al:'center'}); });
+  P.y+=56; P.t('Cada recibo está en un cuadrito. Los de borde grueso son los que hay que hacer. Los de rayitas los trae Enrique.',P.x0,P.y,{sz:10}); P.y+=18;
+  const cols=[{t:'Talla',w:70,al:'center'},{t:'Faltan',w:52,al:'center'},{t:'En el local',w:58,al:'center'},{t:'Trae Enrique',w:60,al:'center'},{t:'Hay que hacer',w:66,al:'center'},{t:'Recibos',w:P.w-306}];
+  const G=[]; D.forEach(x=>{ let g=G[G.length-1]; if(!g||g.nombre!==x.nombre){ g={nombre:x.nombre,l:[]}; G.push(g); } g.l.push(x); });
+  const RW=P.w-306-10;
+  const boxes=(x)=>{ const R=x.rep||{}; const out=[]; ['hacer','enr','local'].forEach(k=>{ if(!(R[k]||[]).length) return; out.push({lab:REPN[k]+' ('+R[k].reduce((a,q)=>a+q.n,0)+')',k,items:R[k]}); }); return out; };
+  const lay=(gs)=>{ let h=4; const L=[]; gs.forEach(g=>{ L.push({lab:g.lab,y:h}); h+=13; let cx=0, rowH=0; g.items.forEach(q=>{ const med=q.m?(q.m==='sin medidas'?'Faltan medidas':q.m):''; const bw2=med?200:(q.n>1?58:50); const bh=(q.n>1||med)?30:22;
+        if(cx+bw2>RW){ cx=0; h+=rowH+4; rowH=0; } L.push({q,k:g.k,x:cx,y:h,w:bw2,h:bh,med}); cx+=bw2+5; rowH=Math.max(rowH,bh); }); h+=rowH+6; }); return {L,h:h}; };
+  G.forEach(g=>{ const tot=k=>g.l.reduce((a,x)=>a+(x[k]||0),0); const head=()=>{ pdfBarra(P,g.nombre,'Hacer '+tot('hacer')); const f=pdfCabTabla(P,cols); f.draw(P.y); P.y+=f.h; };
+    P.onNew=()=>{ pdfBarra(P,g.nombre+' (sigue)','Hacer '+tot('hacer')); const f=pdfCabTabla(P,cols); f.draw(P.y); P.y+=f.h; };
+    const first=g.l[0]; const l0=lay(boxes(first)); P.cabe(26+22+Math.max(34,l0.h)); head();
+    g.l.forEach(x=>{ const ly=lay(boxes(x)); const h=Math.max(36,ly.h); P.cabe(h); const y=P.y; let cx=P.x0;
+      const cell=(w,s,o={})=>{ P.r(cx,y,w,h,{lw:o.lw||0.9,fill:o.fill}); if(s!=null){ const th=o.sub?28:16; P.t(s,cx+w/2,y+(h-th)/2,{sz:o.sz||14,b:1,al:'center'}); if(o.sub) P.t(o.sub,cx+w/2,y+(h-th)/2+17,{sz:8.5,al:'center',w:w-6}); } cx+=w; };
+      cell(70,x.talla,{sz:16,sub:x.nota||''}); cell(52,String(x.falta)); cell(58,x.local?String(x.local):'-'); cell(60,x.enr?String(x.enr):'-'); cell(66,x.hacer?String(x.hacer):'-',{fill:225,lw:1.6,sz:17});
+      P.r(cx,y,P.w-306,h,{lw:0.9}); const bx=cx+5;
+      ly.L.forEach(it=>{ if(it.lab){ P.t(it.lab.toUpperCase(),bx,y+it.y,{sz:8.5,b:1}); return; } const yy=y+it.y+13-13+ (0); const X=bx+it.x, Y=y+it.y;
+        P.rr(X,Y,it.w,it.h,{lw:it.k==='hacer'?2.2:1,dash:it.k==='enr',fill:it.k==='hacer'?232:null});
+        if(it.med){ P.t(it.q.r+(it.q.n>1?'  ('+it.q.n+' prendas)':''),X+6,Y+3,{sz:12,b:1}); P.t(it.med,X+6,Y+17,{sz:9,b:1}); }
+        else { P.t(it.q.r,X+it.w/2,Y+4,{sz:13,b:1,al:'center'}); if(it.q.n>1) P.t(it.q.n+' prendas',X+it.w/2,Y+18,{sz:7.5,al:'center'}); } });
+      P.y+=h; });
+    const f=pdfFila(P,cols,[{s:'TOTAL',b:1,al:'center',fill:240},{s:String(tot('falta')),b:1,al:'center',fill:240},{s:String(tot('local')||'-'),b:1,al:'center',fill:240},{s:String(tot('enr')||'-'),b:1,al:'center',fill:240},{s:String(tot('hacer')||'-'),b:1,al:'center',sz:14,fill:210},{s:'',fill:240}],{lw:1.4}); P.cabe(f.h); f.draw(P.y); P.y+=f.h+14; P.onNew=null; });
+  if(!G.length) P.t('No hay prendas por entregar.',P.x0,P.y,{sz:13});
+  return P.fin(); }
+
+/* 3. Bolsas */
+function pdfBolsas(){ const B=bolsasData(); const np=B.reduce((a,x)=>a+x.pend.reduce((s,i)=>s+num(i.cant)-num(i.entregado),0),0); const P=PdfHoja('Bolsas por cliente', B.length+' bolsas · '+np+' prendas');
+  const cw=(P.w-14)/2; const alto=x=>{ const o=x.o; const tels=[o.telefono,o.telefono2].filter(Boolean); let h=8+22+P.h(o.cliente||'',cw-16,13,1)+(gradoTxt(o)?13:0)+tels.length*16+6; x.pend.forEach(i=>{ h+=Math.max(20,P.h(i.nombre+'  '+tTxt(i.talla),cw-70,11.5,1)+6)+(i.nota?12:0)+(i.medidas?12:0); }); return h+34; };
+  const card=(x,X,Y,h)=>{ const o=x.o; P.rr(X,Y,cw,h,{lw:1.8}); let y=Y+8; P.t('N° '+(o.recibo||o.num),X+8,y,{sz:18,b:1}); y+=22; y+=P.t(o.cliente||'',X+8,y,{sz:13,b:1,w:cw-16}); if(gradoTxt(o)){ P.t(gradoTxt(o),X+8,y,{sz:9}); y+=13; } [o.telefono,o.telefono2].filter(Boolean).forEach(t=>{ P.t(telBonito(t),X+8,y,{sz:13,b:1}); y+=16; });
+    P.ln(X+8,y+2,X+cw-8,y+2,0.6); y+=8;
+    x.pend.forEach(i=>{ const tx=i.nombre+'  '+tTxt(i.talla); const th=P.h(tx,cw-70,11.5,1); const rh=Math.max(20,th+6); P.chk(X+10,y+3,12); if(i.separado){ P.t('X',X+16,y+3,{sz:10,b:1,al:'center'}); } P.t(String(num(i.cant)-num(i.entregado)),X+38,y+1,{sz:15,b:1,al:'center'}); P.t(tx,X+54,y+3,{sz:11.5,b:1,w:cw-70}); y+=rh;
+      if(i.nota){ P.t(textoBonito(i.nota),X+54,y-3,{sz:9}); y+=12; } if(i.medidas){ P.t('Medidas: '+i.medidas,X+54,y-3,{sz:9}); y+=12; } });
+    const fy=Y+h-26; P.ln(X+8,fy-4,X+cw-8,fy-4,0.6); if(x.c.saldo>0){ P.t('Debe',X+8,fy+4,{sz:10,b:1}); const s=money(x.c.saldo); P.font(13,1); const tw=P.doc.getTextWidth(pdfTxt(s))+8; P.r(X+38,fy,tw,19,{lw:1.4}); P.t(s,X+42,fy+3,{sz:13,b:1}); } else P.t('Pagado',X+8,fy+3,{sz:13,b:1});
+    P.chk(X+cw/2-30,fy+3,11); P.t('Bolsa lista',X+cw/2-15,fy+3,{sz:10}); P.t('Entregó:',X+cw-120,fy+3,{sz:10}); P.ln(X+cw-78,fy+14,X+cw-10,fy+14,0.6); };
+  let lb=null;
+  for(let i=0;i<B.length;){ const l=String(B[i].o.libreta||libretaDe(B[i].o.recibo)||''); if(l!==lb){ lb=l; P.cabe(20+120); P.t(l?'Libreta '+l:'Sin libreta',P.x0,P.y,{sz:13,b:1}); P.y+=19; }
+    const row=[B[i]]; if(B[i+1]&&String(B[i+1].o.libreta||libretaDe(B[i+1].o.recibo)||'')===lb) row.push(B[i+1]);
+    const h=Math.max(...row.map(alto)); if(!P.cabe(h)){ P.t(lb?'Libreta '+lb+' (sigue)':'Sin libreta',P.x0,P.y,{sz:13,b:1}); P.y+=19; }
+    row.forEach((x,j)=>card(x,P.x0+j*(cw+14),P.y,h)); P.y+=h+10; i+=row.length; }
+  if(!B.length) P.t('No hay bolsas pendientes.',P.x0,P.y,{sz:13});
+  return P.fin(); }
+
+/* 4. Por llamar */
+function pdfLlamar(){ const L=libroOrden(ordenados().filter(porLlamar)); const P=PdfHoja('Clientes por llamar', L.length+' recibos para llamar');
+  const cols=[{t:'Recibo',w:58,al:'center'},{t:'Nombre',w:150},{t:'Teléfono',w:110},{t:'Para qué hay que llamar',w:220},{t:'Llamé el',w:70},{t:'Qué dijo',w:P.w-608}];
+  const cab=()=>{ const f=pdfCabTabla(P,cols); f.draw(P.y); P.y+=f.h; }; P.onNew=cab; cab();
+  L.forEach(o=>{ const tels=[o.telefono,o.telefono2].filter(Boolean).map(telBonito).join('\n')||'Sin teléfono';
+    const f=pdfFila(P,cols,[{s:o.recibo||'#'+o.num,sz:15,b:1},{s:(o.cliente||'')+(gradoTxt(o)?'\n'+gradoTxt(o):''),sz:12,b:1},{s:tels,sz:13,b:1},{s:motivosLlamar(o).join('. '),sz:10.5},'',''],{minH:40,lw:1}); P.cabe(f.h); f.draw(P.y); P.y+=f.h; });
+  if(!L.length) P.t('No hay nadie por llamar.',P.x0,P.y+8,{sz:13});
+  return P.fin(); }
+
+/* 5. Jardineras */
+function pdfJardineras(){ const L=medidasData().filter(x=>!x.listo); const nH=L.filter(x=>!x.sinMed).length, nS=L.length-nH; const P=PdfHoja('Jardineras a la medida', nH+' con medidas · '+nS+' sin medidas');
+  P.t('Medidas en centímetros.',P.x0,P.y,{sz:10}); P.y+=16; const cw=(P.w-14)/2, h=168;
+  const card=(x,X,Y)=>{ const o=x.o; P.rr(X,Y,cw,h,{lw:1.8,dash:x.sinMed}); P.t(o.recibo||'#'+o.num,X+10,Y+8,{sz:24,b:1}); P.t('Libreta '+(o.libreta||libretaDe(o.recibo)||'-')+' · '+fdate(o.fecha),X+10,Y+36,{sz:9});
+    P.t('Talla',X+cw-10,Y+8,{sz:10,b:1,al:'right'}); P.t(x.i.talla||'?',X+cw-10,Y+20,{sz:22,b:1,al:'right'}); P.ln(X+8,Y+52,X+cw-8,Y+52,1.2);
+    P.t(o.cliente||'Sin nombre',X+10,Y+58,{sz:14,b:1,w:cw-20}); P.t([o.telefono,o.telefono2].filter(Boolean).map(telBonito).join('   ')||'Sin teléfono',X+10,Y+76,{sz:14,b:1});
+    const my=Y+98; if(x.sinMed){ P.r(X+10,my,cw-20,34,{lw:2.4}); P.t('FALTAN LAS MEDIDAS: LLAMAR',X+cw/2,my+10,{sz:14,b:1,al:'center'}); }
+    else { const w=(cw-20)/5; MEDK.forEach(([k,n],j)=>{ P.r(X+10+j*w,my,w,15,{lw:1,fill:220}); P.t(n.toUpperCase(),X+10+j*w+w/2,my+3,{sz:8.5,b:1,al:'center'}); P.r(X+10+j*w,my+15,w,26,{lw:1}); P.t(x.m[k]||'-',X+10+j*w+w/2,my+19,{sz:17,b:1,al:'center'}); }); }
+    P.chk(X+10,Y+h-20,12); P.t('Hecha',X+26,Y+h-20,{sz:11,b:1}); P.chk(X+90,Y+h-20,12); P.t('Entregada',X+106,Y+h-20,{sz:11,b:1}); };
+  for(let i=0;i<L.length;i+=2){ P.cabe(h); card(L[i],P.x0,P.y); if(L[i+1]) card(L[i+1],P.x0+cw+14,P.y); P.y+=h+12; }
+  if(!L.length) P.t('No hay jardineras pendientes.',P.x0,P.y,{sz:13});
+  return P.fin(); }
+
+/* 6. Lo que debe Enrique */
+function pdfEnrique(){ const E=enriqueData(); const tf=E.reduce((a,x)=>a+x.falta,0); const P=PdfHoja('Lo que le falta entregar a Enrique', tf+' prendas');
+  const S2=E.slice().sort((a,b)=>b.falta-a.falta); const cols=[{t:'Prenda',w:260},{t:'Le pidió',w:110,al:'center'},{t:'Ha entregado',w:110,al:'center'},{t:'Le falta',w:110,al:'center'}];
+  P.t('Resumen',P.x0,P.y,{sz:13,b:1}); P.y+=18; const f0=pdfCabTabla(P,cols); f0.draw(P.y); P.y+=f0.h;
+  S2.forEach(x=>{ const f=pdfFila(P,cols,[{s:x.nombre,sz:12.5,b:1},{s:String(x.ped),sz:13},{s:String(x.ent),sz:13},{s:x.falta?String(x.falta):'Completo',sz:15,b:1,fill:x.falta?225:null}],{minH:26}); f.draw(P.y); P.y+=f.h; });
+  const ft=pdfFila(P,cols,[{s:'TOTAL',b:1,fill:240},{s:String(E.reduce((a,x)=>a+x.ped,0)),b:1,fill:240},{s:String(E.reduce((a,x)=>a+x.ent,0)),b:1,fill:240},{s:String(tf),b:1,sz:15,fill:200}],{minH:26,lw:1.4}); ft.draw(P.y); P.y+=ft.h+18;
+  S2.filter(x=>x.rows&&x.falta).forEach(x=>{ const ts=x.rows; const tw=Math.min(90,(P.w-90)/ts.length); const c2=[{t:'Talla',w:90}].concat(ts.map(r=>({t:r.t,w:tw,al:'center'}))); const ww=c2.reduce((a,c)=>a+c.w,0);
+    P.cabe(26+22+3*26); pdfBarra(P,x.nombre,'Faltan '+x.falta); const fc=pdfFila(P,c2,[{s:'Talla',sz:10,b:1,fill:225}].concat(ts.map(r=>({s:r.t,sz:13,b:1,al:'center',fill:225}))),{minH:24}); fc.draw(P.y); P.y+=fc.h;
+    [['Pidió','ped'],['Entregó','ent'],['Falta','falta']].forEach(([l,k])=>{ const f=pdfFila(P,c2,[{s:l,sz:11,b:1}].concat(ts.map(r=>({s:r[k]?String(r[k]):'-',sz:k==='falta'?16:13,b:k==='falta',al:'center',fill:k==='falta'?225:null}))),{minH:k==='falta'?30:24}); f.draw(P.y); P.y+=f.h; }); P.y+=14; });
+  return P.fin(); }
+
+const PDF_NATIVO={libro:pdfPorEntregar,debemos:pdfDebemos,bolsas:pdfBolsas,llamar:pdfLlamar,jardineras:pdfJardineras,enrique:pdfEnrique};
+const PDF_NOMBRE={libro:'Pedidos-por-entregar',debemos:'Lo-que-hay-que-hacer',bolsas:'Bolsas',llamar:'Clientes-por-llamar',jardineras:'Jardineras',enrique:'Lo-que-debe-Enrique'};
+async function hacerPdfBlob(key){ await cargarJsPdf(); return PDF_NATIVO[key](); }
+async function compartirPdf(key){ const b=$('#goWa'); const t0=b?b.textContent:''; if(b){ b.disabled=true; b.textContent='Preparando…'; }
+  try{ const blob=await hacerPdfBlob(key); const nombre=PDF_NOMBRE[key]+'-'+today()+'.pdf'; const file=new File([blob],nombre,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:nombre.replace(/-/g,' ').replace('.pdf','')}); }catch(e){ if(e&&e.name==='AbortError'){} else { await descargar(nombre,blob); toast('Se descargó. Ábralo y toque Compartir → WhatsApp.'); } } }
+    else { await descargar(nombre,blob); toast('Se descargó. Ábralo y toque Compartir → WhatsApp.'); }
+  }catch(e){ console.error(e); toast('No se pudo hacer el PDF. Revise la conexión.'); }
+  if(b){ b.disabled=false; b.textContent=t0; } }
+async function bajarPdfNativo(key){ const b=$('#goPdf'); if(b){ b.disabled=true; b.textContent='Preparando PDF…'; }
+  try{ const blob=await hacerPdfBlob(key); await descargar(PDF_NOMBRE[key]+'-'+today()+'.pdf',blob); toast('PDF listo'); }catch(e){ console.error(e); toast('No se pudo hacer el PDF. Revise la conexión.'); }
+  if(b){ b.disabled=false; b.textContent='Descargar PDF'; } }
+
 function cargarPdf(){ if(window.html2pdf) return Promise.resolve(); return new Promise((ok,ko)=>{ const s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'; s.onload=()=>ok(); s.onerror=()=>ko(new Error('pdf')); document.head.appendChild(s); }); }
 async function descargarPdf(html){
   const b=$('#goPdf'); if(b){ b.disabled=true; b.textContent='Preparando PDF…'; }
@@ -2192,7 +2337,7 @@ document.addEventListener('keydown', e=>{ const m=$('#modal'); if(!m||m.classLis
   m.scrollBy({top:mv,behavior:Math.abs(mv)>1e8?'auto':'smooth'}); e.preventDefault(); });
 document.addEventListener('change', e=>{ if(e.target&&e.target.id==='fCarlos'&&F) F.cuenta=e.target.checked?'Carlos':''; });
 document.querySelector('.nav').addEventListener('click', e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; S.tab=b.dataset.tab; $('#view').innerHTML=''; render(); window.scrollTo(0,0); });
-document.addEventListener('click', e=>{ const vr=e.target.closest('[data-ver]'); if(vr){ detalle(vr.dataset.ver); return; } const pr=e.target.closest('[data-print]'); if(pr){ const k=pr.dataset.print; imprimir(k==='debemos'?htmlDebemos():k==='llamar'?htmlLlamar():k==='enrique'?htmlEnrique():k==='revisar'?htmlRevisarPrint():k==='libro'?htmlPorEntregar(pedidosTodos().filter(faltaO)):k==='libroent'?htmlLibro(pedidosTodos().filter(o=>!faltaO(o)),'Pedidos ya entregados'):k==='bolsas'?htmlBolsas():k==='jardineras'?htmlJardineras():k==='produccion'?htmlInventario():k==='cuentas'?htmlCuentas():k==='cotizaciones'?htmlCotizaciones():htmlPrecios()); return; }
+document.addEventListener('click', e=>{ const vr=e.target.closest('[data-ver]'); if(vr){ detalle(vr.dataset.ver); return; } const pr=e.target.closest('[data-print]'); if(pr){ const k=pr.dataset.print; imprimir(k==='debemos'?htmlDebemos():k==='llamar'?htmlLlamar():k==='enrique'?htmlEnrique():k==='revisar'?htmlRevisarPrint():k==='libro'?htmlPorEntregar(pedidosTodos().filter(faltaO)):k==='libroent'?htmlLibro(pedidosTodos().filter(o=>!faltaO(o)),'Pedidos ya entregados'):k==='bolsas'?htmlBolsas():k==='jardineras'?htmlJardineras():k==='produccion'?htmlInventario():k==='cuentas'?htmlCuentas():k==='cotizaciones'?htmlCotizaciones():htmlPrecios(),k); return; }
   const ll=e.target.closest('[data-llamado]'); if(ll){ e.stopPropagation(); const o=S.pedidos.get(ll.dataset.llamado); if(o){ o.llamado=today(); guardarPedido(o); toast('Listo, '+o.cliente+' ya no sale en Por llamar'); } return; }
   const tl=e.target.closest('[data-tel]'); if(tl){ e.stopPropagation(); location.href='tel:'+tl.dataset.tel; return; }
   const oc=e.target.closest('.oc[data-id]'); if(oc) detalle(oc.dataset.id); });
