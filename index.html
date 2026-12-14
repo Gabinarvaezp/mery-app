@@ -2219,14 +2219,14 @@ function pdfPorEntregar(){ const list=libroOrden(pedidosTodos().filter(faltaO));
       const rows=it.map(i=>{ const nota=i.prenda==='pantalon'?notaPant(modeloPant(o,i),textoBonito(i.nota||'')):textoBonito(obsItem(i)); return {i,nombre:nombreItem(o,i),nota,h:Math.max(24,P.h(nombreItem(o,i),136-10,11)+10,P.h(nota,96-10,9.5)+10)}; });
       const tels=[o.telefono,o.telefono2].filter(Boolean).map(telBonito);
       const nomH=10+P.h(o.cliente||'',132,12.5,1)+(gradoTxt(o)?13:0)+tels.length*16+(nt?P.h(nt,132,9)+4:0);
-      const h=Math.max(rows.reduce((a,r)=>a+r.h,0),nomH,70); P.cabe(h); const y=P.y; const fill=oi%2?245:null;
+      const h=Math.max(rows.reduce((a,r)=>a+r.h,0),nomH,70); { const sh=rows.reduce((a,r)=>a+r.h,0); if(rows.length&&sh<h){ const ex=(h-sh)/rows.length; rows.forEach(r=>r.h+=ex); } } P.cabe(h); const y=P.y; const fill=oi%2?245:null;
       let x=P.x0; const cell=(w)=>{ P.r(x,y,w,h,{lw:1.4,fill}); const xx=x; x+=w; return xx; };
       let cx=cell(64); P.t(o.recibo||'#'+o.num,cx+32,y+8,{sz:19,b:1,al:'center'}); if(lb) P.t('Libreta '+lb,cx+32,y+32,{sz:9,al:'center'}); P.t(fdate(o.fecha),cx+32,y+44,{sz:9,al:'center'});
       cx=cell(142); let yy=y+5; yy+=P.t(o.cliente||'',cx+5,yy,{sz:12.5,b:1,w:132}); if(gradoTxt(o)){ P.t(gradoTxt(o),cx+5,yy,{sz:9}); yy+=13; } tels.forEach(t=>{ P.t(t,cx+5,yy+1,{sz:13,b:1}); yy+=16; }); if(nt) P.t(nt,cx+5,yy+2,{sz:9,w:132});
       const xi=x; let ry=y; rows.forEach((r,ri)=>{ let x2=xi; const rc=(w)=>{ P.r(x2,ry,w,r.h,{lw:0.8,fill}); const q=x2; x2+=w; return q; };
-        let q=rc(34); P.chk(q+11,ry+(r.h-12)/2); q=rc(136); P.t(r.nombre,q+5,ry+5,{sz:11,w:126});
+        let q=rc(34); P.chk(q+11,ry+(r.h-12)/2); q=rc(136); const nh=P.h(r.nombre,126,11); P.t(r.nombre,q+5,ry+(r.h-nh)/2,{sz:11,w:126});
         q=rc(36); P.t(String(num(r.i.cant)-num(r.i.entregado)),q+18,ry+(r.h-16)/2,{sz:14,b:1,al:'center'}); q=rc(42); P.t(r.i.talla||'',q+21,ry+(r.h-16)/2,{sz:14,b:1,al:'center'});
-        q=rc(96); if(r.nota) P.t(r.nota,q+5,ry+5,{sz:9.5,b:1,w:86}); ry+=r.h; });
+        q=rc(96); if(r.nota){ const th2=P.h(r.nota,86,9.5,1); P.t(r.nota,q+5,ry+(r.h-th2)/2,{sz:9.5,b:1,w:86}); } ry+=r.h; });
       if(ry<y+h){ let x2=xi; [34,136,36,42,96].forEach(w=>{ P.r(x2,ry,w,y+h-ry,{lw:0.8,fill}); x2+=w; }); }
       x=xi+344; cx=cell(64); if(c.saldo>0){ P.t('Debe',cx+32,y+h/2-18,{sz:9,b:1,al:'center'}); const s=money(c.saldo); P.font(12,1); const tw=P.doc.getTextWidth(pdfTxt(s))+8; P.r(cx+32-tw/2,y+h/2-5,tw,18,{lw:1.4}); P.t(s,cx+32,y+h/2-2,{sz:12,b:1,al:'center'}); } else P.t('Pagado',cx+32,y+h/2-7,{sz:12,b:1,al:'center'});
       cx=cell(120); let ay=y+(h-52)/2; P.t('Entregó:',cx+6,ay,{sz:9}); P.ln(cx+44,ay+10,cx+114,ay+10,0.6); ay+=18; P.chk(cx+6,ay,9); P.t('Canceló todo',cx+19,ay,{sz:9}); ay+=17; [['Efect.',6],['Nequi',45],['Davi.',84]].forEach(([n,dx])=>{ P.chk(cx+dx,ay,9); P.t(n,cx+dx+11,ay,{sz:8.5}); });
