@@ -2091,7 +2091,9 @@ function notaImpresa(o){ const t=textoBonito(o&&o.notas); if(!t) return '';
   const items=(o.items||[]).map(i=>String(i.nota||'').toLowerCase());
   const KW=['pretina','resorte','caucho','rodiller','cremallera','manga','antifluido']; const kwIt=KW.filter(k=>items.some(n=>n.includes(k)));
   return [...new Set(partes)].filter(x=>!items.some(n=>n&&x.toLowerCase().includes(n))).filter(x=>!kwIt.some(k=>x.toLowerCase().includes(k))).map(x=>x[0].toUpperCase()+x.slice(1)).join(' · '); }
-function fixTextos(o){ let ch=false; if(o.notas){ const n=textoBonito(o.notas); if(n!==o.notas){ o.notas=n; ch=true; } } (o.items||[]).forEach(i=>{ if(i.nota){ const n=textoBonito(i.nota); if(n!==i.nota){ i.nota=n; ch=true; } } }); return ch; }
+function gradoN(o){ const g=String(o.grado||''); if(/transici|jard|prejard|kinder|pre-?k/i.test(g)) return 0; const m=g.match(/\d+/); return m?num(m[0]):null; }
+function conBolsillo(o,i){ const g=gradoN(o); return i.prenda==='pantalon' && g!=null && g<=6; }
+function fixTextos(o){ let ch=false; (o.items||[]).forEach(i=>{ if(conBolsillo(o,i) && num(i.cant)>num(i.entregado) && !/bolsillo/i.test(i.nota||'')){ i.nota=i.nota?String(i.nota).replace(/[.\s]+$/,'')+'. Con bolsillo':'Con bolsillo'; ch=true; } }); if(o.notas){ const n=textoBonito(o.notas); if(n!==o.notas){ o.notas=n; ch=true; } } (o.items||[]).forEach(i=>{ if(i.nota){ const n=textoBonito(i.nota); if(n!==i.nota){ i.nota=n; ch=true; } } }); return ch; }
 function obsItem(i){ return [i.nota,i.medidas?'Medidas: '+i.medidas:''].filter(Boolean).join(' · '); }
 function libroOrden(list){ return list.slice().sort((a,b)=>{ const ra=!!soloDig(a.recibo), rb=!!soloDig(b.recibo); if(ra!==rb) return ra?-1:1; return (ra?porRecibo(a,b):0)||num(a.num)-num(b.num); }); }
 function htmlLibro(list, titulo, soloPend){ list=libroOrden(list);
