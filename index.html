@@ -2093,10 +2093,14 @@ function notaImpresa(o){ const t=textoBonito(o&&o.notas); if(!t) return '';
   return [...new Set(partes)].filter(x=>!items.some(n=>n&&x.toLowerCase().includes(n))).filter(x=>!kwIt.some(k=>x.toLowerCase().includes(k))).map(x=>x[0].toUpperCase()+x.slice(1)).join(' · '); }
 function gradoN(o){ const g=String(o.grado||''); if(/transici|jard|prejard|kinder|pre-?k/i.test(g)) return 0; const m=g.match(/\d+/); return m?num(m[0]):null; }
 function modeloPant(o,i){ const g=gradoN(o); if(g!=null) return g<=6?'azul':'gris'; const t=parseInt(i.talla,10); return (!isNaN(t)&&t>=28)?'gris':'azul'; }
-const PANT_N={azul:'Pantalón diario azul (0° a 6°) con resorte',gris:'Pantalón diario gris (7° a 11°)'};
+const PANT_N={azul:'Pantalón diario azul (0° a 6°)',gris:'Pantalón diario gris (7° a 11°)'};
 const PANT_C={azul:'Pantalón diario azul',gris:'Pantalón diario gris'};
 function nombreItem(o,i){ return i.prenda==='pantalon'?PANT_C[modeloPant(o,i)]:i.nombre; }
-function notaPant(m,nt){ let x=String(nt||''); x=m==='azul'?x.replace(/\bcon\s+(resorte|caucho)\b/gi,''):x.replace(/pantal[oó]n\s+diario\s+(con\s+)?pretina\s+normal|pantal[oó]n\s+diario\s+sin\s+resorte\s*\(normal\)|sin\s+resorte\s*\(normal\)|(con\s+)?pretina\s+normal|con\s+pretina\b|pretina\s+normal/gi,''); return x.replace(/\s*[.·,;]\s*([.·,;]\s*)+/g,'. ').replace(/^[\s.·,;]+|[\s.·,;]+$/g,'').trim(); }
+function notaPant(m,nt){ const x=String(nt||'').trim().replace(/[.\s]+$/,''); if(!x) return '¿Resorte o pretina?';
+  const n=x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  if(/^(pantalon( de)? diario )?(con )?(resorte|caucho)$/.test(n)) return 'Con resorte';
+  if(/^(pantalon( de)? diario )?sin resorte( \(normal\))?$/.test(n)||/^(pantalon( de)? diario )?(con )?pretina( normal)?$/.test(n)) return 'Con pretina';
+  return x; }
 function fixTextos(o){ let ch=false; (o.items||[]).forEach(i=>{ if(i.prenda==='pantalon'&&i.nota&&/(^|\. )Con bolsillo$/.test(i.nota)){ i.nota=i.nota.replace(/(^|\. )Con bolsillo$/,''); ch=true; } }); if(o.notas){ const n=textoBonito(o.notas); if(n!==o.notas){ o.notas=n; ch=true; } } (o.items||[]).forEach(i=>{ if(i.nota){ const n=textoBonito(i.nota); if(n!==i.nota){ i.nota=n; ch=true; } } }); return ch; }
 function obsItem(i){ return [i.nota,i.medidas?'Medidas: '+i.medidas:''].filter(Boolean).join(' · '); }
 function libroOrden(list){ return list.slice().sort((a,b)=>{ const ra=!!soloDig(a.recibo), rb=!!soloDig(b.recibo); if(ra!==rb) return ra?-1:1; return (ra?porRecibo(a,b):0)||num(a.num)-num(b.num); }); }
@@ -2242,8 +2246,8 @@ function pdfDebemos(){ const D=debemosData().filter(x=>x.falta>0), RS=resumenHac
   G.forEach(g=>{ const tot=k=>g.l.reduce((a,x)=>a+(x[k]||0),0); const head=()=>{ pdfBarra(P,g.nombre,'Hacer '+tot('hacer')); const f=pdfCabTabla(P,cols); f.draw(P.y); P.y+=f.h; };
     P.onNew=()=>{ pdfBarra(P,g.nombre+' (sigue)','Hacer '+tot('hacer')); const f=pdfCabTabla(P,cols); f.draw(P.y); P.y+=f.h; };
     const first=g.l[0]; const l0=lay(boxes(first)); P.cabe(26+22+Math.max(34,l0.h)); head();
-    g.l.forEach(x=>{ const ly=lay(boxes(x)); const h=Math.max(36,ly.h); P.cabe(h); const y=P.y; let cx=P.x0;
-      const cell=(w,s,o={})=>{ P.r(cx,y,w,h,{lw:o.lw||0.9,fill:o.fill}); if(s!=null){ const th=o.sub?28:16; P.t(s,cx+w/2,y+(h-th)/2,{sz:o.sz||14,b:1,al:'center'}); if(o.sub) P.t(o.sub,cx+w/2,y+(h-th)/2+18,{sz:9.5,b:1,al:'center',w:w-6}); } cx+=w; };
+    g.l.forEach(x=>{ const ly=lay(boxes(x)); const h=Math.max(36,ly.h,x.nota?24+P.h(x.nota,64,9.5,1)+8:0); P.cabe(h); const y=P.y; let cx=P.x0;
+      const cell=(w,s,o={})=>{ P.r(cx,y,w,h,{lw:o.lw||0.9,fill:o.fill}); if(s!=null){ const th=o.sub?18+P.h(o.sub,w-6,9.5,1):16; P.t(s,cx+w/2,y+(h-th)/2,{sz:o.sz||14,b:1,al:'center'}); if(o.sub) P.t(o.sub,cx+w/2,y+(h-th)/2+18,{sz:9.5,b:1,al:'center',w:w-6}); } cx+=w; };
       cell(70,x.talla,{sz:16,sub:x.nota||''}); cell(52,String(x.falta)); cell(58,x.local?String(x.local):''); cell(60,x.enr?String(x.enr):''); cell(66,x.hacer?String(x.hacer):'',{fill:225,lw:1.6,sz:17});
       P.r(cx,y,P.w-306,h,{lw:0.9}); const bx=cx+5;
       ly.L.forEach(it=>{ if(it.lab){ P.t(it.lab.toUpperCase(),bx,y+it.y,{sz:8.5,b:1}); return; } const yy=y+it.y+13-13+ (0); const X=bx+it.x, Y=y+it.y;
