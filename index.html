@@ -112,6 +112,12 @@ label,.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margi
 .q-hacer .rbx{border:2px solid var(--red);background:#FFF6F7}.q-hacer .rbx b{color:var(--red)}
 .rbx:active{background:var(--navy)}.rbx:active b,.rbx:active small{color:#fff}
 .btn.wa{background:#1FA855;border-color:#1FA855;color:#fff}.btn.wa:disabled{opacity:.6}
+.gan .k{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em}.gan .stat.okk .v{color:var(--ok)}
+.gh{margin:18px 0 8px;font:800 18px 'Barlow Condensed',sans-serif;color:var(--navy);border-top:1px solid var(--line);padding-top:14px}.gh2{margin:12px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.gpe{width:96px;text-align:right;padding:6px 8px;min-height:36px}
+.gsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.gsum div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#FAFAF7}.gsum span{display:block;font-size:12px;color:var(--muted);font-weight:700}.gsum b{font:800 21px/1.2 'Barlow Condensed',sans-serif;color:var(--navy)}.gsum .h{background:#FFF1F3;border-color:#EBBAC3}.gsum .h b{color:var(--red)}
+.gmov{display:grid;grid-template-columns:130px 1fr 110px 40px;gap:6px;margin-bottom:6px}.gmov input{min-width:0}
+@media(max-width:520px){.gmov{grid-template-columns:1fr 100px 40px}.gmov [data-gt]{grid-column:1/-1;grid-row:1}.gsum{grid-template-columns:1fr 1fr}}
 .pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:22px}
 .pcard{display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;font:inherit;color:inherit;box-shadow:var(--shadow);min-height:118px}
 .pcard b{font:800 19px/1.1 'Barlow Condensed',sans-serif;color:var(--navy)}.pcard span{font-size:14px;color:var(--muted);flex:1}.pcard{position:relative;padding-right:56px!important}.pcard em{position:absolute;top:12px;right:14px;font-style:normal;font:800 28px/1 'Barlow Condensed',sans-serif;color:var(--red)}
@@ -558,7 +564,7 @@ const KITS = [{"id": "k0", "nombre": "Diario niña 0° a 2°", "piezas": ["bata"
 const TALLAS_COT = ['4','6','8','10','12','14','16','S','M','L','XL','XXL'];
 function tallaPara(pid, t){ const p=prenda(pid); if(!p) return null; if(p.tallas[t]!=null && Number(p.tallas[t])>0) return t; const m={S:'28',M:'30',L:'32',XL:'34',XXL:'36'}[t]; return m && p.tallas[m]!=null && Number(p.tallas[m])>0 ? m : null; }
 function cotizar(kit, t){ const lineas=[]; for(const pid of kit.piezas){ const p=prenda(pid); const tt=tallaPara(pid,t); if(!p||!tt) return null; lineas.push({prenda:pid,nombre:p.nombre,talla:tt,precio:Number(p.tallas[tt])}); } return {lineas,total:lineas.reduce((a,l)=>a+l.precio,0)}; }
-const S = { cotTalla:'10', pedidos:new Map(), catalogo:clone(CATALOGO_BASE), stock:{}, tab:'pedidos', filtro:'entregar', q:'', desde:'2026-11-01', hasta:today(), carlos:{movs:[]}, cuaderno:{lineas:[],ok:[]}, inv:{prendas:{},dudas:[]}, modalId:null, modalKind:null };
+const S = { cotTalla:'10', pedidos:new Map(), catalogo:clone(CATALOGO_BASE), stock:{}, tab:'pedidos', filtro:'entregar', q:'', desde:'2026-11-01', hasta:today(), carlos:{movs:[]}, cuaderno:{lineas:[],ok:[]}, inv:{prendas:{},dudas:[]}, costos:{pe:{},gastos:[],pagosE:[]}, modalId:null, modalKind:null };
 let db = null, downloads = null, sampleFn = null, assetsCap = null, canImages = false, mcpCap = null;
 S.gs = {};
 S.borradores = new Map();
@@ -910,6 +916,54 @@ function carlosHtml(){ const c=carlosData(); const dif=c.tm-c.tr;
   </div>`; }
 function cuadreHtml(desde,hasta){ const D=cuadreDias(desde,hasta); if(!D.length) return ''; const t={nq:0,dv:0,ef:0}; D.forEach(([,d])=>{ t.nq+=d.nq; t.dv+=d.dv; t.ef+=d.ef; });
   return `<div class="panel scroll"><h3>Cuadre por día</h3><p class="sub" style="margin:2px 0 8px">Igual que el cuaderno: lo que entró cada día por Nequi, Daviplata y efectivo.</p><table class="t"><thead><tr><th>Día</th><th class="r">Recibos</th><th class="r">Nequi</th><th class="r">Daviplata</th><th class="r">Efectivo</th><th class="r">Total</th></tr></thead><tbody>${D.map(([f,d])=>`<tr><td style="white-space:nowrap">${esc(DSEM[new Date(f+'T12:00:00').getDay()])} ${esc(fdate(f))}</td><td class="r">${d.rec.size}</td><td class="r">${d.nq?money(d.nq):'—'}</td><td class="r">${d.dv?money(d.dv):'—'}</td><td class="r">${d.ef?money(d.ef):'—'}</td><td class="r"><b>${money(d.nq+d.dv+d.ef)}</b></td></tr>`).join('')}<tr class="tot"><td>Total</td><td></td><td class="r">${money(t.nq)}</td><td class="r">${money(t.dv)}</td><td class="r">${money(t.ef)}</td><td class="r">${money(t.nq+t.dv+t.ef)}</td></tr></tbody></table></div>`; }
+
+/* ---------- Ganancia de la temporada ---------- */
+function guardarCostos(){ try{ localStorage.setItem('mery_costos',JSON.stringify(S.costos)); }catch(e){} if(db) return enqueue('costos', ()=>db.doc('config/costos').set(clone(S.costos))); }
+function gananciaData(){ const C=S.costos||{}; const pe=C.pe||{};
+  const peds=ordenados(); let ventas=0, cobrado=0, desc=0; const porP={};
+  peds.forEach(o=>{ const c=calc(o); ventas+=c.total; cobrado+=c.pagado; desc+=num(o.descuento);
+    (o.items||[]).forEach(i=>{ const p=prenda(i.prenda); const k=p?p.id:'otro'; const x=porP[k]=porP[k]||{nombre:p?p.nombre:'Otras prendas',ord:p?S.catalogo.indexOf(p):999,u:0,v:0,ent:0}; x.u+=num(i.cant); x.v+=num(i.cant)*num(i.precio); x.ent+=Math.min(num(i.entregado),num(i.cant)); }); });
+  const porCobrar=peds.reduce((a,o)=>a+Math.max(0,calc(o).saldo),0);
+  const E=Object.entries((S.inv&&S.inv.prendas)||{}).map(([pid,x])=>{ const p=prenda(pid); const t=Object.values(entregadoDe(pid,'Enrique')).reduce((a,n)=>a+num(n),0); const fal=(enriqueData().find(e=>e.pid===pid)||{}).falta||0; return {pid,nombre:p?p.nombre:pid,ord:p?S.catalogo.indexOf(p):999,ent:t,falta:fal,precio:num(pe[pid])}; }).filter(x=>x.ent||x.falta).sort((a,b)=>a.ord-b.ord);
+  const eTotal=E.reduce((a,x)=>a+x.ent*x.precio,0), eFalta=E.reduce((a,x)=>a+x.falta*x.precio,0), ePag=(C.pagosE||[]).reduce((a,x)=>a+num(x.v),0);
+  const gastos=(C.gastos||[]).reduce((a,x)=>a+num(x.v),0);
+  const sinPrecio=E.filter(x=>!x.precio);
+  const stockV=Object.entries(S.stock||{}).reduce((a,[k,n])=>{ const [pid,t]=k.split('|'); return a+num(n)*precioDe(pid,t); },0);
+  return {ventas,cobrado,porCobrar,desc,porP:Object.values(porP).sort((a,b)=>a.ord-b.ord),E,eTotal,eFalta,ePag,eDebe:eTotal-ePag,gastos,gan:ventas-eTotal-gastos,sinPrecio,stockV,nPed:peds.length}; }
+function gananciaHtml(){ const g=gananciaData(); const C=S.costos||{};
+  const st=(l,v,cls)=>`<div class="stat ${cls||''}"><div class="l">${l}</div><div class="v">${money(v)}</div></div>`;
+  const fila=(arr,key)=>arr.map((x,ix)=>`<div class="gmov" data-g="${key}" data-gix="${ix}"><input type="date" data-gf value="${esc(x.d||'')}" aria-label="Fecha"><input data-gt value="${esc(x.t||'')}" placeholder="${key==='gastos'?'Qué se compró (tela, botones…)':'Nota'}" aria-label="Concepto"><input inputmode="numeric" data-gv value="${num(x.v)?num(x.v).toLocaleString('es-CO'):''}" placeholder="Valor" aria-label="Valor"><button type="button" class="btn sec sm" data-gdel aria-label="Borrar">✕</button></div>`).join('');
+  return `<section class="panel gan" style="margin-top:14px">
+   <span class="k">Toda la temporada · ${g.nPed} recibos</span><h3 style="margin:2px 0 10px">Ganancia</h3>
+   <div class="stats">${st('Vendido',g.ventas)}${st('Ya cobrado',g.cobrado,'efe')}${st('Falta por cobrar',g.porCobrar,'red')}${st('Pago a Enrique',g.eTotal)}${st('Tela y otros gastos',g.gastos)}${st('Ganancia',g.gan,g.gan>=0?'okk':'red')}</div>
+   <p class="sub" style="margin:6px 0 0">Ganancia = lo vendido − lo que se le paga a Enrique por lo que ya entregó − tela y otros gastos.${g.sinPrecio.length?` <b style="color:var(--red)">Faltan los precios de Enrique de: ${esc(g.sinPrecio.map(x=>x.nombre).join(', '))}.</b>`:''}${(C.gastos||[]).length?'':' <b style="color:var(--red)">Todavía no hay gastos anotados.</b>'}</p>
+   <p class="sub" style="margin:4px 0 0">Además, lo que queda en el local vale ${money(g.stockV)} a precio de venta.</p>
+
+   <h4 class="gh">Enrique</h4>
+   <div class="scroll"><table class="t"><thead><tr><th>Prenda</th><th class="r">Entregó</th><th class="r">Precio por prenda</th><th class="r">Total</th><th class="r">Le falta entregar</th></tr></thead><tbody>
+   ${g.E.map(x=>`<tr><td>${esc(x.nombre)}</td><td class="r">${x.ent}</td><td class="r"><input class="gpe" inputmode="numeric" data-pe="${esc(x.pid)}" value="${x.precio?x.precio.toLocaleString('es-CO'):''}" placeholder="$ c/u"></td><td class="r"><b>${x.precio?money(x.ent*x.precio):''}</b></td><td class="r">${x.falta||''}</td></tr>`).join('')}
+   <tr class="tot"><td>Total</td><td class="r">${g.E.reduce((a,x)=>a+x.ent,0)}</td><td></td><td class="r"><b>${money(g.eTotal)}</b></td><td class="r">${g.E.reduce((a,x)=>a+x.falta,0)}</td></tr></tbody></table></div>
+   <div class="gsum"><div><span>Por lo que ya entregó</span><b>${money(g.eTotal)}</b></div><div><span>Ya se le pagó</span><b>${money(g.ePag)}</b></div><div class="h"><span>Se le debe</span><b>${money(g.eDebe)}</b></div></div>
+   ${g.eFalta?`<p class="sub" style="margin:6px 0 0">Cuando entregue lo que le falta, se le deberán ${money(g.eFalta)} más.</p>`:''}
+   <h5 class="gh2">Pagos a Enrique</h5>${fila(C.pagosE||[],'pagosE')}<button type="button" class="btn sec sm" data-gadd="pagosE">+ Agregar pago a Enrique</button>
+
+   <h4 class="gh">Tela y otros gastos</h4>${fila(C.gastos||[],'gastos')}<button type="button" class="btn sec sm" data-gadd="gastos">+ Agregar gasto</button>
+
+   <h4 class="gh">Ventas por prenda</h4>
+   <div class="scroll"><table class="t"><thead><tr><th>Prenda</th><th class="r">Vendidas</th><th class="r">Valor</th></tr></thead><tbody>
+   ${g.porP.map(x=>`<tr><td>${esc(x.nombre)}</td><td class="r">${x.u}</td><td class="r">${money(x.v)}</td></tr>`).join('')}
+   <tr class="tot"><td>Total</td><td class="r">${g.porP.reduce((a,x)=>a+x.u,0)}</td><td class="r">${money(g.porP.reduce((a,x)=>a+x.v,0))}${g.desc?`<small style="display:block;color:var(--muted)">menos descuentos ${money(g.desc)}</small>`:''}</td></tr></tbody></table></div>
+  </section>`; }
+function gananciaBind(v){ const C=S.costos=S.costos||{pe:{},gastos:[],pagosE:[]}; C.pe=C.pe||{}; C.gastos=C.gastos||[]; C.pagosE=C.pagosE||[];
+  const val=x=>num(String(x).replace(/[^\d-]/g,''));
+  v.querySelectorAll('[data-pe]').forEach(i=>i.onchange=()=>{ const n=val(i.value); if(n) C.pe[i.dataset.pe]=n; else delete C.pe[i.dataset.pe]; guardarCostos(); viewCuentas(); });
+  v.querySelectorAll('.gmov').forEach(r=>{ const L=C[r.dataset.g], ix=num(r.dataset.gix);
+    r.querySelector('[data-gf]').onchange=e=>{ L[ix].d=e.target.value; guardarCostos(); };
+    r.querySelector('[data-gt]').onchange=e=>{ L[ix].t=e.target.value.trim(); guardarCostos(); };
+    r.querySelector('[data-gv]').onchange=e=>{ L[ix].v=val(e.target.value); guardarCostos(); viewCuentas(); };
+    r.querySelector('[data-gdel]').onclick=b=>confirmar(b.currentTarget,()=>{ L.splice(ix,1); guardarCostos(); viewCuentas(); }); });
+  v.querySelectorAll('[data-gadd]').forEach(b=>b.onclick=()=>{ C[b.dataset.gadd].push({d:today(),t:'',v:0}); guardarCostos(); viewCuentas(); const r=[...document.querySelectorAll('.gmov[data-g="'+b.dataset.gadd+'"]')].pop(); if(r) r.querySelector('[data-gt]').focus(); }); }
+
 function viewCuentas(){
   const d=cuentasData(S.desde,S.hasta);
   $('#view').innerHTML = `<h1>Cuentas</h1>
@@ -919,7 +973,7 @@ function viewCuentas(){
     <p class="sub" style="margin:0 0 14px">${d.nPed} pedido(s) anotados en estas fechas por ${money(d.ventas)}${d.desc?' · descuentos '+money(d.desc):''}.</p>
     <div class="toolbar"><button class="btn navy sm" type="button" data-print="cuentas">Imprimir cuentas</button></div>
     ${cuadreHtml(S.desde,S.hasta)}
-    ${carlosHtml()}
+    ${carlosHtml()}${gananciaHtml()}
     ${estadisticasHtml()}
     <div class="panel scroll"><h3>Pagos recibidos</h3>${d.pagos.length?`<table class="t"><thead><tr><th>Fecha</th><th>Pedido</th><th>Medio</th><th class="r">Valor</th></tr></thead><tbody>${d.pagos.map(p=>`<tr><td>${esc(fdate(p.fecha))}</td><td>${p.recibo?'Recibo '+esc(p.recibo):'#'+esc(p.num)} · ${esc(p.cliente)}</td><td>${esc(p.medio||'Efectivo')}${p.cuenta?' · <b>'+esc(p.cuenta)+'</b>':''}</td><td class="r">${money(p.valor)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sin pagos en estas fechas.</div>'}</div>
     <div class="panel scroll"><h3>Quién debe</h3>${d.deudores.length?`<table class="t"><thead><tr><th>Cliente</th><th>Grado</th><th>Teléfono</th><th class="r">Debe</th></tr></thead><tbody>${d.deudores.map(({o,c})=>`<tr><td>#${esc(o.num)} ${esc(o.cliente)}</td><td>${esc(o.grado)}</td><td>${esc(o.telefono)}</td><td class="r"><b>${money(c.saldo)}</b></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nadie debe. Todo al día.</div>'}</div>`;
@@ -927,7 +981,7 @@ function viewCuentas(){
   $('#hasta').onchange=e=>{ S.hasta=e.target.value||today(); viewCuentas(); };
   $('#rng').onclick=e=>{ const b=e.target.closest('[data-r]'); if(!b) return; const t=today(), d0=new Date(); const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
     if(b.dataset.r==='hoy'){ S.desde=t; S.hasta=t; } else if(b.dataset.r==='semana'){ const x=new Date(d0); x.setDate(x.getDate()-6); S.desde=iso(x); S.hasta=t; } else if(b.dataset.r==='mes'){ S.desde=t.slice(0,8)+'01'; S.hasta=t; } else { S.desde=INICIO_VENTAS; S.hasta=t; } viewCuentas(); };
-  const cv=$('#view'); const leerC=()=>cv.querySelectorAll('.cmov').forEach(r=>{ const x=S.carlos.movs[num(r.dataset.cix)]; if(!x) return; const raw=r.querySelector('[data-cv]').value; x.valor=(/^\s*-/.test(raw)?-1:1)*Math.abs(num(raw)); x.recibo=r.querySelector('[data-cr]').value.trim(); x.nota=r.querySelector('[data-cn]').value.trim(); });
+  const cv=$('#view'); gananciaBind(cv); const leerC=()=>cv.querySelectorAll('.cmov').forEach(r=>{ const x=S.carlos.movs[num(r.dataset.cix)]; if(!x) return; const raw=r.querySelector('[data-cv]').value; x.valor=(/^\s*-/.test(raw)?-1:1)*Math.abs(num(raw)); x.recibo=r.querySelector('[data-cr]').value.trim(); x.nota=r.querySelector('[data-cn]').value.trim(); });
   cv.querySelectorAll('.cmov input').forEach(i=>i.addEventListener('change',()=>{ leerC(); guardarCarlos(); viewCuentas(); }));
   cv.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=()=>{ leerC(); S.carlos.movs.splice(num(b.closest('.cmov').dataset.cix),1); guardarCarlos(); viewCuentas(); });
   const ca=cv.querySelector('[data-cadd]'); if(ca) ca.onclick=()=>{ leerC(); S.carlos.movs.push({id:uid('c'),valor:0,recibo:'',nota:''}); guardarCarlos(); viewCuentas(); const l=cv.querySelectorAll('.cmov [data-cv]'); if(l.length) l[l.length-1].focus(); };
@@ -2358,6 +2412,7 @@ async function init(){
   db.doc('config/precios2027').onSnapshot(s=>{ const d=s.exists?s.data():null; if(d && Array.isArray(d.catalogo) && d.catalogo.length){ S.catalogo=clone(d.catalogo); S.catalogo.forEach(p=>{ if(!p.icono) p.icono=(CATALOGO_BASE.find(c=>c.id===p.id)||{}).icono||'camibuso'; }); if(S.tab!=='precios') render(); } }, ()=>{});
   db.doc('config/cuaderno').onSnapshot(s=>{ const d=s.exists?s.data():null; S.cuaderno={lineas:clone((d&&d.lineas)||[]),ok:clone((d&&d.ok)||[])}; if(S.tab==='revisar'&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.cq-add'))) render(); }, ()=>{});
   db.doc('config/inventario').onSnapshot(s=>{ const d=s.exists?s.data():null; S.inv={...(d||{}),prendas:clone((d&&d.prendas)||{}),dudas:clone((d&&d.dudas)||[])}; if(S.tab==='produccion'&&!(document.activeElement&&document.activeElement.classList.contains('stock'))) render(); }, ()=>{});
+  db.doc('config/costos').onSnapshot(s=>{ const d=s.exists?s.data():null; S.costos={pe:clone((d&&d.pe)||{}),gastos:clone((d&&d.gastos)||[]),pagosE:clone((d&&d.pagosE)||[])}; if(S.tab==='cuentas'&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.gan'))) render(); }, ()=>{});
   db.doc('config/carlos').onSnapshot(s=>{ const d=s.exists?s.data():null; S.carlos={movs:clone((d&&d.movs)||[])}; if(S.tab==='cuentas'&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.cmov'))) render(); }, ()=>{});
   db.doc('config/existencias').onSnapshot(s=>{ S.stock=s.exists?clone(s.data().stock||{}):{}; if(S.tab==='produccion' && !(document.activeElement&&document.activeElement.classList.contains('stock'))) render(); }, ()=>{});
 }
