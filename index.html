@@ -108,7 +108,7 @@ label,.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margi
 .rgb{display:flex;flex-wrap:wrap;gap:6px}
 .rbx{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:64px;padding:5px 8px;border:1.5px solid #CFCAC1;border-radius:10px;background:#fff;font-family:inherit;cursor:pointer;line-height:1.1}
 .rbx b{font:800 18px/1 'Barlow Condensed',sans-serif;color:var(--navy)}.rbx small{font-size:11px;font-weight:700;color:var(--muted);margin-top:2px}.rbx em{font-style:normal;font-size:11.5px;font-weight:700;color:var(--navy);margin-top:3px;text-align:center}.rbx em.sm{color:#7A5200}
-.rbx.w{min-width:150px;align-items:flex-start}
+.rbx.w{min-width:150px;align-items:flex-start}.rbx em.spx{font-size:11px;color:#7A5200}
 .q-hacer .rbx{border:2px solid var(--red);background:#FFF6F7}.q-hacer .rbx b{color:var(--red)}
 .rbx:active{background:var(--navy)}.rbx:active b,.rbx:active small{color:#fff}
 .btn.wa{background:#1FA855;border-color:#1FA855;color:#fff}.btn.wa:disabled{opacity:.6}
@@ -1224,12 +1224,12 @@ function inventarioData(){
 function bolsasData(){ const L=[]; libroOrden(pedidosTodos()).forEach(o=>{ const pend=(o.items||[]).filter(i=>num(i.cant)-num(i.entregado)>0); if(!pend.length) return;
   const lista=pend.every(i=>i.separado); L.push({o,pend,lista,c:calc(o)}); }); return L; }
 function debemosData(){ const R={}; pedidosTodos().forEach(o=>(o.items||[]).forEach(i=>{ const f=num(i.cant)-num(i.entregado); if(f<=0) return; const p=prenda(i.prenda); const nt0=textoBonito(i.nota||''); const md=i.prenda==='pantalon'?modeloPant(o,i):''; const nt=(i.prenda==='jardinera'&&/medid/i.test(nt0))?'':md?notaPant(md,nt0):nt0; const k=(p?p.id:'otro:'+i.nombre)+'|'+(i.talla||'?')+'|'+md+'|'+nt.toLowerCase();
-  const x=R[k]=R[k]||{nombre:md?PANT_N[md]:p?p.nombre:i.nombre,mod:md,talla:i.talla||'?',nota:nt,ord:p?S.catalogo.indexOf(p):999,deb:0,bolsa:0,falta:0,ex:p?num(S.stock[p.id+'|'+i.talla]):0,qu:[],quN:[]}; x.deb+=f; if(i.separado) x.bolsa+=f; else { x.falta+=f; x.qu.push((o.recibo||'#'+o.num)); x.quN.push({id:o.id,r:o.recibo||'#'+o.num,n:f,m:i.prenda==='jardinera'?(medTxt(i)||'sin medidas'):''}); } }));
+  const x=R[k]=R[k]||{nombre:md?PANT_N[md]:p?p.nombre:i.nombre,mod:md,talla:i.talla||'?',nota:nt,ord:p?S.catalogo.indexOf(p):999,deb:0,bolsa:0,falta:0,ex:p?num(S.stock[p.id+'|'+i.talla]):0,qu:[],quN:[]}; x.deb+=f; if(i.separado) x.bolsa+=f; else { x.falta+=f; x.qu.push((o.recibo||'#'+o.num)); x.quN.push({id:o.id,r:o.recibo||'#'+o.num,n:f,sp:md?nt:'',m:i.prenda==='jardinera'?(medTxt(i)||'sin medidas'):''}); } }));
   const B={}; Object.entries(R).forEach(([k,x])=>{ const b=k.split('|').slice(0,2).join('|'); (B[b]=B[b]||[]).push(x); });
   Object.entries(B).forEach(([b,L])=>{ const [pid,t]=b.split('|'); const bol=L.reduce((a,x)=>a+x.bolsa,0); let loc=Math.max(0,L[0].ex-bol), enr=prenda(pid)?porLlegar(pid,t):0;
     const dm=pid==='pantalon'?((parseInt(t,10)>=28)?'gris':'azul'):''; L.sort((a,c)=>((a.mod||'')===dm?0:1)-((c.mod||'')===dm?0:1)||(a.nota?1:0)-(c.nota?1:0)).forEach(x=>{ const uL=Math.min(x.falta,loc); loc-=uL; const r=x.falta-uL; const uE=Math.min(r,enr); enr-=uE; x.local=uL; x.enr=uE; x.hacer=r-uE;
       const cola=x.quN.slice().sort((a,c)=>(num(a.r)||1e9)-(num(c.r)||1e9)); const rp={local:[],enr:[],hacer:[]}; let qL=uL,qE=uE;
-      cola.forEach(q=>{ let n=q.n; const a=Math.min(n,qL); qL-=a; n-=a; const e=Math.min(n,qE); qE-=e; n-=e; if(a) rp.local.push({id:q.id,r:q.r,n:a,m:q.m}); if(e) rp.enr.push({id:q.id,r:q.r,n:e,m:q.m}); if(n) rp.hacer.push({id:q.id,r:q.r,n,m:q.m}); }); x.rep=rp; }); });
+      cola.forEach(q=>{ let n=q.n; const a=Math.min(n,qL); qL-=a; n-=a; const e=Math.min(n,qE); qE-=e; n-=e; if(a) rp.local.push({id:q.id,r:q.r,n:a,m:q.m,sp:q.sp}); if(e) rp.enr.push({id:q.id,r:q.r,n:e,m:q.m,sp:q.sp}); if(n) rp.hacer.push({id:q.id,r:q.r,n,m:q.m,sp:q.sp}); }); x.rep=rp; }); });
   return Object.values(R).sort((a,b)=>(a.ord-b.ord)||String(a.nombre).localeCompare(String(b.nombre))||(a.talla===b.talla?0:(sortTallas([a.talla,b.talla])[0]===a.talla?-1:1))); }
 function viewBolsas(){
   const seg=S.bolSeg||'bolsas'; const B=bolsasData(); const Dm=debemosData();
@@ -1267,7 +1267,7 @@ const REPN={hacer:'Hay que hacerlas',enr:'Las trae Enrique',local:'Ya están en 
 function cantTxt(n){ return n>1?' ('+n+' prendas)':''; }
 function repTxt(l){ return (l||[]).map(q=>q.r+cantTxt(q.n)+(q.m?' — '+(q.m==='sin medidas'?'faltan las medidas':q.m):'')).join(', '); }
 function repHtml(x,app){ const R=x.rep||{}; const L=['hacer','enr','local'].filter(k=>(R[k]||[]).length); if(!L.length) return '—';
-  const box=q=>{ const med=q.m?(q.m==='sin medidas'?'<em class="sm">Faltan medidas</em>':`<em>${esc(q.m)}</em>`):''; const inn=`<b>${esc(q.r)}</b>${q.n>1?`<small>${q.n} prendas</small>`:''}${med}`;
+  const box=q=>{ const med=q.m?(q.m==='sin medidas'?'<em class="sm">Faltan medidas</em>':`<em>${esc(q.m)}</em>`):''; const inn=`<b>${esc(q.r)}</b>${q.n>1?`<small>${q.n} prendas</small>`:''}${q.sp?`<em class="spx">${esc(q.sp)}</em>`:''}${med}`;
     return app&&q.id?`<button type="button" class="rbx${q.m?' w':''}" data-ver="${esc(q.id)}">${inn}</button>`:`<span class="rbx${q.m?' w':''}">${inn}</span>`; };
   return L.map(k=>{ const n=R[k].reduce((a,q)=>a+q.n,0); return `<div class="rg q-${k}"><div class="rgl">${REPN[k]} <span>${n}</span></div><div class="rgb">${R[k].map(box).join('')}</div></div>`; }).join(''); }
 function resumenHacer(){ const D=debemosData(); const r={pend:0,local:0,enr:0,hacer:0}; D.forEach(x=>{ r.pend+=x.falta; r.local+=x.local||0; r.enr+=x.enr||0; r.hacer+=x.hacer; }); return r; }
@@ -2216,7 +2216,7 @@ function pdfPorEntregar(){ const list=libroOrden(pedidosTodos().filter(faltaO));
   ['Primaria','Bachillerato'].forEach(nv=>{ const L=list.filter(o=>nivelDe(o)===nv); if(!L.length) return;
     P.onNew=cab; if(!P.cabe(22+22+60)){} P.t(nv+' · '+L.length+' recibos',P.x0,P.y,{sz:13,b:1}); P.y+=19; cab();
     L.forEach((o,oi)=>{ const c=calc(o); const it=(o.items||[]).filter(i=>num(i.cant)-num(i.entregado)>0); const lb=o.libreta||libretaDe(o.recibo)||''; const nt=notaImpresa(o);
-      const rows=it.map(i=>{ const nota=textoBonito(obsItem(i)); return {i,nombre:nombreItem(o,i),nota,h:Math.max(24,P.h(nombreItem(o,i),136-10,11)+10,P.h(nota,96-10,9.5)+10)}; });
+      const rows=it.map(i=>{ const nota=i.prenda==='pantalon'?notaPant(modeloPant(o,i),textoBonito(i.nota||'')):textoBonito(obsItem(i)); return {i,nombre:nombreItem(o,i),nota,h:Math.max(24,P.h(nombreItem(o,i),136-10,11)+10,P.h(nota,96-10,9.5)+10)}; });
       const tels=[o.telefono,o.telefono2].filter(Boolean).map(telBonito);
       const nomH=10+P.h(o.cliente||'',132,12.5,1)+(gradoTxt(o)?13:0)+tels.length*16+(nt?P.h(nt,132,9)+4:0);
       const h=Math.max(rows.reduce((a,r)=>a+r.h,0),nomH,70); P.cabe(h); const y=P.y; const fill=oi%2?245:null;
@@ -2241,7 +2241,7 @@ function pdfDebemos(){ const D=debemosData().filter(x=>x.falta>0), RS=resumenHac
   const G=[]; D.forEach(x=>{ let g=G[G.length-1]; if(!g||g.nombre!==x.nombre){ g={nombre:x.nombre,l:[]}; G.push(g); } g.l.push(x); });
   const RW=P.w-306-10;
   const boxes=(x)=>{ const R=x.rep||{}; const out=[]; ['hacer','enr','local'].forEach(k=>{ if(!(R[k]||[]).length) return; out.push({lab:REPN[k]+' ('+R[k].reduce((a,q)=>a+q.n,0)+')',k,items:R[k]}); }); return out; };
-  const lay=(gs)=>{ let h=4; const L=[]; gs.forEach(g=>{ L.push({lab:g.lab,y:h}); h+=13; let cx=0, rowH=0; g.items.forEach(q=>{ const med=q.m?(q.m==='sin medidas'?'Faltan medidas':q.m):''; const bw2=med?200:(q.n>1?58:50); const bh=(q.n>1||med)?30:22;
+  const lay=(gs)=>{ let h=4; const L=[]; gs.forEach(g=>{ L.push({lab:g.lab,y:h}); h+=13; let cx=0, rowH=0; g.items.forEach(q=>{ const med=q.m?(q.m==='sin medidas'?'Faltan medidas':q.m):''; const bw2=med?200:q.sp?84:(q.n>1?58:50); const bh=med?30:q.sp?(q.n>1?40:31):(q.n>1?30:22);
         if(cx+bw2>RW){ cx=0; h+=rowH+4; rowH=0; } L.push({q,k:g.k,x:cx,y:h,w:bw2,h:bh,med}); cx+=bw2+5; rowH=Math.max(rowH,bh); }); h+=rowH+6; }); return {L,h:h}; };
   G.forEach(g=>{ const tot=k=>g.l.reduce((a,x)=>a+(x[k]||0),0); const head=()=>{ pdfBarra(P,g.nombre,'Hacer '+tot('hacer')); const f=pdfCabTabla(P,cols); f.draw(P.y); P.y+=f.h; };
     P.onNew=()=>{ pdfBarra(P,g.nombre+' (sigue)','Hacer '+tot('hacer')); const f=pdfCabTabla(P,cols); f.draw(P.y); P.y+=f.h; };
@@ -2253,7 +2253,7 @@ function pdfDebemos(){ const D=debemosData().filter(x=>x.falta>0), RS=resumenHac
       ly.L.forEach(it=>{ if(it.lab){ P.t(it.lab.toUpperCase(),bx,y+it.y,{sz:8.5,b:1}); return; } const yy=y+it.y+13-13+ (0); const X=bx+it.x, Y=y+it.y;
         P.rr(X,Y,it.w,it.h,{lw:it.k==='hacer'?2.2:1,dash:it.k==='enr',fill:it.k==='hacer'?232:null});
         if(it.med){ P.t(it.q.r+(it.q.n>1?'  ('+it.q.n+' prendas)':''),X+6,Y+3,{sz:12,b:1}); P.t(it.med,X+6,Y+17,{sz:9,b:1}); }
-        else { P.t(it.q.r,X+it.w/2,Y+4,{sz:13,b:1,al:'center'}); if(it.q.n>1) P.t(it.q.n+' prendas',X+it.w/2,Y+18,{sz:7.5,al:'center'}); } });
+        else { P.t(it.q.r,X+it.w/2,Y+4,{sz:13,b:1,al:'center'}); let yy2=Y+18; if(it.q.n>1){ P.t(it.q.n+' prendas',X+it.w/2,yy2,{sz:7.5,al:'center'}); yy2+=9; } if(it.q.sp) P.t(it.q.sp,X+it.w/2,yy2,{sz:8.5,b:1,al:'center'}); } });
       P.y+=h; });
     const f=pdfFila(P,cols,[{s:'TOTAL',b:1,al:'center',fill:240},{s:String(tot('falta')),b:1,al:'center',fill:240},{s:String(tot('local')||''),b:1,al:'center',fill:240},{s:String(tot('enr')||''),b:1,al:'center',fill:240},{s:String(tot('hacer')||''),b:1,al:'center',sz:14,fill:210},{s:'',fill:240}],{lw:1.4}); P.cabe(f.h); f.draw(P.y); P.y+=f.h+14; P.onNew=null; });
   if(!G.length) P.t('No hay prendas por entregar.',P.x0,P.y,{sz:13});
@@ -2261,11 +2261,11 @@ function pdfDebemos(){ const D=debemosData().filter(x=>x.falta>0), RS=resumenHac
 
 /* 3. Bolsas */
 function pdfBolsas(){ const B=bolsasData(); const np=B.reduce((a,x)=>a+x.pend.reduce((s,i)=>s+num(i.cant)-num(i.entregado),0),0); const P=PdfHoja('Bolsas por cliente', B.length+' bolsas · '+np+' prendas');
-  const cw=(P.w-14)/2; const alto=x=>{ const o=x.o; const tels=[o.telefono,o.telefono2].filter(Boolean); let h=8+22+P.h(o.cliente||'',cw-16,13,1)+(gradoTxt(o)?13:0)+tels.length*16+6; x.pend.forEach(i=>{ h+=Math.max(20,P.h(nombreItem(o,i)+'  '+tTxt(i.talla),cw-70,11.5,1)+6)+(i.nota?12:0)+(i.medidas?12:0); }); return h+34; };
+  const cw=(P.w-14)/2; const alto=x=>{ const o=x.o; const tels=[o.telefono,o.telefono2].filter(Boolean); let h=8+22+P.h(o.cliente||'',cw-16,13,1)+(gradoTxt(o)?13:0)+tels.length*16+6; x.pend.forEach(i=>{ h+=Math.max(20,P.h(nombreItem(o,i)+'  '+tTxt(i.talla),cw-70,11.5,1)+6)+((i.nota||i.prenda==='pantalon')?12:0)+(i.medidas?12:0); }); return h+34; };
   const card=(x,X,Y,h)=>{ const o=x.o; P.rr(X,Y,cw,h,{lw:1.8}); let y=Y+8; P.t('N° '+(o.recibo||o.num),X+8,y,{sz:18,b:1}); y+=22; y+=P.t(o.cliente||'',X+8,y,{sz:13,b:1,w:cw-16}); if(gradoTxt(o)){ P.t(gradoTxt(o),X+8,y,{sz:9}); y+=13; } [o.telefono,o.telefono2].filter(Boolean).forEach(t=>{ P.t(telBonito(t),X+8,y,{sz:13,b:1}); y+=16; });
     P.ln(X+8,y+2,X+cw-8,y+2,0.6); y+=8;
     x.pend.forEach(i=>{ const tx=nombreItem(o,i)+'  '+tTxt(i.talla); const th=P.h(tx,cw-70,11.5,1); const rh=Math.max(20,th+6); P.chk(X+10,y+3,12); if(i.separado){ P.t('X',X+16,y+3,{sz:10,b:1,al:'center'}); } P.t(String(num(i.cant)-num(i.entregado)),X+38,y+1,{sz:15,b:1,al:'center'}); P.t(tx,X+54,y+3,{sz:11.5,b:1,w:cw-70}); y+=rh;
-      if(i.nota){ P.t(textoBonito(i.nota),X+54,y-3,{sz:9}); y+=12; } if(i.medidas){ P.t('Medidas: '+i.medidas,X+54,y-3,{sz:9}); y+=12; } });
+      const nb=i.prenda==='pantalon'?notaPant(modeloPant(o,i),textoBonito(i.nota||'')):textoBonito(i.nota||''); if(nb){ P.t(nb,X+54,y-3,{sz:9.5,b:1}); y+=12; } if(i.medidas){ P.t('Medidas: '+i.medidas,X+54,y-3,{sz:9}); y+=12; } });
     const fy=Y+h-26; P.ln(X+8,fy-4,X+cw-8,fy-4,0.6); if(x.c.saldo>0){ P.t('Debe',X+8,fy+4,{sz:10,b:1}); const s=money(x.c.saldo); P.font(13,1); const tw=P.doc.getTextWidth(pdfTxt(s))+8; P.r(X+38,fy,tw,19,{lw:1.4}); P.t(s,X+42,fy+3,{sz:13,b:1}); } else P.t('Pagado',X+8,fy+3,{sz:13,b:1});
     P.chk(X+cw/2-30,fy+3,11); P.t('Bolsa lista',X+cw/2-15,fy+3,{sz:10}); P.t('Entregó:',X+cw-120,fy+3,{sz:10}); P.ln(X+cw-78,fy+14,X+cw-10,fy+14,0.6); };
   let lb=null;
