@@ -113,7 +113,7 @@ label,.lbl{font-size:13px;font-weight:700;color:var(--muted);display:block;margi
 .rbx:active{background:var(--navy)}.rbx:active b,.rbx:active small{color:#fff}
 .pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:22px}
 .pcard{display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;font:inherit;color:inherit;box-shadow:var(--shadow);min-height:118px}
-.pcard b{font:800 19px/1.1 'Barlow Condensed',sans-serif;color:var(--navy)}.pcard span{font-size:14px;color:var(--muted);flex:1}.pcard em{font-style:normal;font-weight:800;color:var(--red);font-size:14px}
+.pcard b{font:800 19px/1.1 'Barlow Condensed',sans-serif;color:var(--navy)}.pcard span{font-size:14px;color:var(--muted);flex:1}.pcard{position:relative;padding-right:56px!important}.pcard em{position:absolute;top:12px;right:14px;font-style:normal;font:800 28px/1 'Barlow Condensed',sans-serif;color:var(--red)}
 .pcard:hover{border-color:var(--navy)}
 .rv-h{margin:6px 0 10px;font-size:20px}.rv-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .rv-sum{border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:16px}.rv-sum.bad{background:#FBE0E5;color:#8A0F24}.rv-sum.ok{background:#D7F0DF;color:#1E7B45}
@@ -858,34 +858,36 @@ function viewRevisar(){
   const R=cuadreCuaderno(); const pend=R.items.filter(x=>!x.ok), hechos=R.items.filter(x=>x.ok);
   const nPend=pedidosTodos().filter(faltaO).length, Dm=debemosData(), nHacer=Dm.reduce((a,x)=>a+x.hacer,0), nDeb=Dm.reduce((a,x)=>a+x.deb,0), nB=bolsasData().length, nL=ordenados().filter(porLlamar).length, nJ=medidasData().filter(x=>!x.listo).length;
   const card=(k,t,d,n,extra)=>`<button type="button" class="pcard" ${k==='excel'?'id="rvExcel"':`data-print="${k}"`}><b>${t}</b><span>${d}</span>${n!==''?`<em>${n}</em>`:''}${extra||''}</button>`;
-  $('#view').innerHTML=`<h1>Revisar</h1><p class="sub">Lo que hay que imprimir para la abuelita y lo que no cuadra con el cuaderno.</p>
-  <h2 class="rv-h">Para imprimir</h2>
+  const nE=enriqueData().reduce((a,x)=>a+x.falta,0);
+  $('#view').innerHTML=`<h1>Revisar</h1><p class="sub">Las hojas para imprimir y lo que no cuadra con el cuaderno.</p>
+  <h2 class="rv-h">Imprimir</h2>
   <div class="pcards">
-    ${card('libro','Lo que falta entregar','Cada recibo con sus prendas pendientes y espacio para anotar cuándo entregó y si canceló.',nPend+' recibo'+(nPend===1?'':'s'))}
-    ${card('debemos','Lo que hay que hacer','Lo que falta por entregar, cuánto hay en el local, cuánto trae Enrique y cuánto hay que hacer.',nHacer+' por hacer de '+nDeb)}
-    ${card('bolsas','Bolsas por cliente','Una bolsa por recibo con lo que hay que meter.',nB+' bolsa'+(nB===1?'':'s'))}
-    ${card('llamar','Clientes por llamar','Con teléfono, para qué llamar y espacio para anotar.',nL+' cliente'+(nL===1?'':'s'))}
-    ${card('jardineras','Jardineras a la medida','Cada jardinera con sus medidas y el teléfono. Las que no tienen medidas salen para llamar.',nJ+' por hacer')}
-    ${card('excel','Descargar Excel','El libro completo, como su Excel: por recibo, bolsas y conteo por prenda.','')}
+    ${card('libro','Pedidos por entregar','Cada recibo con lo que falta.',nPend)}
+    ${card('debemos','Lo que hay que hacer','Por prenda y talla, con los recibos.',nHacer)}
+    ${card('bolsas','Bolsas','Lo que va en cada bolsa.',nB)}
+    ${card('llamar','Por llamar','Teléfono y motivo.',nL)}
+    ${card('jardineras','Jardineras','Medidas de cada una.',nJ)}
+    ${card('enrique','Lo que debe Enrique','Por prenda y talla.',nE)}
+    ${card('excel','Excel','Todo el libro.','')}
   </div>
   <div class="rv-top"><h2 class="rv-h">Cuadre con el cuaderno</h2>${R.n?`<button type="button" class="btn sec sm" data-print="revisar">Imprimir lista</button>`:''}</div>
-  ${!R.n?'<div class="panel"><div class="empty">Todavía no hay líneas del cuaderno.</div></div>':`
+  ${!R.n?'<div class="panel"><div class="empty">Todavía no hay líneas del cuaderno.</div></div><details class="panel" id="cuadDet"><summary>Agregar líneas del cuaderno</summary>':`
   <div class="rv-sum ${pend.length?'bad':'ok'}">${pend.length?`<b>${pend.length}</b> cosa${pend.length===1?'':'s'} por revisar`:'<b>Todo cuadra con el cuaderno</b>'}</div>
   ${TIPOS_REV.map(([t,l])=>{ const L=pend.filter(x=>x.tipo===t); return L.length?`<div class="panel rv-g"><h3>${esc(l)} <span class="cnt2">${L.length}</span></h3>${L.map(x=>`<div class="rv-i"><span>${esc(x.txt)}</span><span class="rv-b">${x.o&&x.o.id&&S.pedidos.has(x.o.id)?`<button type="button" class="btn sec sm" data-rvopen="${esc(x.o.id)}">Ver</button>`:''}<button type="button" class="btn sec sm" data-rvok="${esc(x.key)}">Ya está</button></span></div>`).join('')}</div>`:''; }).join('')}
-  <div class="panel scroll"><h3>Totales por día</h3><table class="t"><thead><tr><th>Día</th><th class="r">Recibos</th><th class="r">Cuaderno</th><th class="r">App</th><th class="r">Diferencia</th></tr></thead><tbody>${R.dias.map(([f,x])=>`<tr><td style="white-space:nowrap">${esc(DSEM[new Date(f+'T12:00:00').getDay()])} ${esc(fdate(f))}</td><td class="r">${x.recs.size}</td><td class="r">${money(x.c)}</td><td class="r">${money(x.a)}</td><td class="r" style="font-weight:800;color:${x.a===x.c?'var(--ok)':'var(--red)'}">${x.a===x.c?'Cuadra':money(x.a-x.c)}</td></tr>`).join('')}</tbody></table></div>
-  ${hechos.length?`<details class="panel"><summary>Ya revisados (${hechos.length})</summary>${hechos.map(x=>`<div class="rv-i done"><span>${esc(x.txt)}</span><button type="button" class="btn sec sm" data-rvundo="${esc(x.key)}">Volver a mostrar</button></div>`).join('')}</details>`:''}`}
-  <details class="panel" id="cuadLines"><summary>Líneas del cuaderno (${R.n})</summary>
+  <details class="panel" id="cuadDet"><summary>Ver detalle del cuaderno</summary><div class="scroll"><h3>Totales por día</h3><table class="t"><thead><tr><th>Día</th><th class="r">Recibos</th><th class="r">Cuaderno</th><th class="r">App</th><th class="r">Diferencia</th></tr></thead><tbody>${R.dias.map(([f,x])=>`<tr><td style="white-space:nowrap">${esc(DSEM[new Date(f+'T12:00:00').getDay()])} ${esc(fdate(f))}</td><td class="r">${x.recs.size}</td><td class="r">${money(x.c)}</td><td class="r">${money(x.a)}</td><td class="r" style="font-weight:800;color:${x.a===x.c?'var(--ok)':'var(--red)'}">${x.a===x.c?'Cuadra':money(x.a-x.c)}</td></tr>`).join('')}</tbody></table></div>
+  ${hechos.length?`<h3 style="margin-top:16px">Ya revisados (${hechos.length})</h3><div>${hechos.map(x=>`<div class="rv-i done"><span>${esc(x.txt)}</span><button type="button" class="btn sec sm" data-rvundo="${esc(x.key)}">Volver a mostrar</button></div>`).join('')}</div>`:''}`}
+  <div id="cuadLines"><h3 style="margin-top:16px">Líneas del cuaderno (${R.n})</h3>
     <div class="cq-add"><input type="date" id="cqD" value="${esc(today())}" aria-label="Día"><input id="cqR" placeholder="Recibo" aria-label="Recibo"><select id="cqP" aria-label="Pago"><option value="A">Abonó</option><option value="C">Canceló</option><option value="S">Sin abono</option></select><select id="cqE" aria-label="Entrega"><option value="P">Pendiente</option><option value="E">Entregado</option><option value="">—</option></select><select id="cqM" aria-label="Medio"><option>Efectivo</option><option>Nequi</option><option>Daviplata</option><option value="">No dice</option></select><input id="cqV" inputmode="numeric" placeholder="Valor" aria-label="Valor"><label class="cq-c"><input type="checkbox" id="cqC"> Carlos</label><button type="button" class="btn sm" id="cqAdd">Agregar</button></div>
     <div class="scroll"><table class="t cq-t"><thead><tr><th>Día</th><th>Recibo</th><th>Pago</th><th>Entrega</th><th>Medio</th><th class="r">Valor</th><th></th></tr></thead><tbody>${((S.cuaderno&&S.cuaderno.lineas)||[]).map((l,ix)=>({l,ix})).sort((a,b)=>String(a.l.d).localeCompare(String(b.l.d))||String(rec4(a.l.r)).localeCompare(String(rec4(b.l.r)))).map(({l,ix})=>`<tr><td style="white-space:nowrap">${esc(fdate(l.d))}</td><td>${esc(l.r)}</td><td>${esc(P_TXT[l.p]||'')}</td><td>${esc(E_TXT[l.e]||'—')}</td><td>${esc(l.m||'No dice')}${l.c?' · <b>Carlos</b>':''}</td><td class="r">${l.v===null||l.v===''?'—':money(num(l.v))}</td><td><button type="button" class="rmx" data-cqdel="${ix}" aria-label="Quitar">×</button></td></tr>`).join('')}</tbody></table></div>
-  </details>`;
+  </div></details>`;
   const v=$('#view');
   v.querySelectorAll('[data-rvopen]').forEach(b=>b.onclick=()=>detalle(b.dataset.rvopen));
   v.querySelectorAll('[data-rvok]').forEach(b=>b.onclick=()=>{ S.cuaderno.ok=[...new Set([...(S.cuaderno.ok||[]),b.dataset.rvok])]; guardarCuaderno(); viewRevisar(); });
   v.querySelectorAll('[data-rvundo]').forEach(b=>b.onclick=()=>{ S.cuaderno.ok=(S.cuaderno.ok||[]).filter(k=>k!==b.dataset.rvundo); guardarCuaderno(); viewRevisar(); });
-  v.querySelectorAll('[data-cqdel]').forEach(b=>b.onclick=()=>confirmar(b,()=>{ S.cuaderno.lineas.splice(num(b.dataset.cqdel),1); guardarCuaderno(); viewRevisar(); const d=$('#cuadLines'); if(d) d.open=true; }));
+  v.querySelectorAll('[data-cqdel]').forEach(b=>b.onclick=()=>confirmar(b,()=>{ S.cuaderno.lineas.splice(num(b.dataset.cqdel),1); guardarCuaderno(); viewRevisar(); const d=$('#cuadDet'); if(d) d.open=true; }));
   const ex=$('#rvExcel'); if(ex) ex.onclick=libroExcel;
   const ad=$('#cqAdd'); if(ad) ad.onclick=()=>{ const r=$('#cqR').value.trim(); if(!r){ toast('Escriba el número de recibo'); return; } const vv=$('#cqV').value.trim();
-    S.cuaderno.lineas=S.cuaderno.lineas||[]; S.cuaderno.lineas.push({d:$('#cqD').value||today(),r,p:$('#cqP').value,e:$('#cqE').value,m:$('#cqM').value,v:vv?num(vv):($('#cqP').value==='S'?0:null),c:$('#cqC').checked}); guardarCuaderno(); viewRevisar(); const d=$('#cuadLines'); if(d) d.open=true; toast('Línea agregada'); };
+    S.cuaderno.lineas=S.cuaderno.lineas||[]; S.cuaderno.lineas.push({d:$('#cqD').value||today(),r,p:$('#cqP').value,e:$('#cqE').value,m:$('#cqM').value,v:vv?num(vv):($('#cqP').value==='S'?0:null),c:$('#cqC').checked}); guardarCuaderno(); viewRevisar(); const d=$('#cuadDet'); if(d) d.open=true; toast('Línea agregada'); };
 }
 
 const medioK=p=>p.medio==='Nequi'?'nq':p.medio==='Daviplata'?'dv':p.medio==='Llave'?'nq':'ef';
@@ -2148,11 +2150,16 @@ async function descargarPdf(html){
     const els=pages.map(us=>{ const d=document.createElement('div'); d.className=pr.className||'pr'; d.style.cssText='background:#fff;width:'+PW+'px;box-sizing:border-box';
       us.forEach(u=>{ let node=u.el; for(let k=u.chain.length-1;k>=0;k--){ const w=u.chain[k].cloneNode(false); w.appendChild(node); node=w; } d.appendChild(node); }); wrap.appendChild(d); return d; });
     box.remove();
-    const opt={margin:[8,8,10,8],filename:nombre,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true},jsPDF:{unit:'mm',format:'letter',orientation:'landscape'},pagebreak:{mode:['css']}};
-    let w=html2pdf().set(opt).from(els[0]).toPdf();
-    for(let i=1;i<els.length;i++){ const el=els[i]; w=w.get('pdf').then(pdf=>{ pdf.addPage(); }).from(el).toContainer().toCanvas().toPdf(); }
-    w=w.get('pdf').then(pdf=>{ const n=pdf.internal.getNumberOfPages(); for(let i=1;i<=n;i++){ pdf.setPage(i); pdf.setFontSize(10); pdf.setTextColor(60); pdf.text('Página '+i+' de '+n, 271.4, 211.5, {align:'right'}); } });
-    const blob=await w.outputPdf('blob');
+    const opt={margin:0,image:{type:'jpeg',quality:0.95},html2canvas:{scale:2,backgroundColor:'#ffffff',useCORS:true,scrollX:0,scrollY:0,windowWidth:PW+40},jsPDF:{unit:'mm',format:'letter',orientation:'landscape'}};
+    const sy=window.scrollY; window.scrollTo(0,0);
+    let doc=null; const MW=263.4, MH=197.9;
+    for(let i=0;i<els.length;i++){ const wk=html2pdf().set(opt).from(els[i]).toCanvas(); const cv=await wk.get('canvas');
+      if(!doc){ doc=await wk.toPdf().get('pdf'); const k=doc.internal.getNumberOfPages(); doc.addPage(); for(let j=k;j>=1;j--) doc.deletePage(j); } else doc.addPage();
+      let w=MW, h=cv.height*MW/cv.width; if(h>MH){ w=w*MH/h; h=MH; }
+      doc.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',8+(MW-w)/2,8,w,h); }
+    window.scrollTo(0,sy);
+    const n=doc.internal.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFontSize(10); doc.setTextColor(60); doc.text('Página '+i+' de '+n, 271.4, 211.5, {align:'right'}); }
+    const blob=doc.output('blob');
     await descargar(nombre, blob); toast('PDF listo');
   }catch(e){ console.error(e); toast('No se pudo hacer el PDF.'); }
   wrap.remove(); if(b){ b.disabled=false; b.textContent='Descargar PDF'; }
